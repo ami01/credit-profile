@@ -1,0 +1,390 @@
+/* credit-profile core: offline importers. Every parser returns Work records:
+
+   { key, doi, title, year, venue, type, abstract, keywords:[], url,
+     authors: [{name, family, given, orcid, roles:[slug], degree:{slug:lead|equal|supporting}}],
+     nAuthors, position, target,          // target = index into authors (set by CP.attachTarget)
+     hasRoles, statement, subjects:[{sub, score, how}], cited, oa:{status,url}, from:[source] }
+
+   No network. Formats: BibTeX, RIS, CSL-JSON, JATS XML, credit-profile .jsonl,
+   and plain text (reference lists, or one DOI per line). */
+(function (CP) {
+  "use strict";
+
+  CP.makeWork = function (w) {
+    const authors = (w.authors || []).map((a) => {
+      const n = a.family !== undefined ? a : CP.splitName(a.name || a);
+      return { name: n.name || [n.given, n.family].filter(Boolean).join(" "), family: n.family || "", given: n.given || "",
+               orcid: CP.bareOrcid(a.orcid), roles: a.roles || [], degree: a.degree || {} };
+    });
+    const out = {
+      doi: CP.normDoi(w.doi), title: clean(w.title), year: +w.year || null, venue: clean(w.venue),
+      type: w.type || null, abstract: clean(w.abstract), keywords: (w.keywords || []).map(clean).filter(Boolean),
+      url: w.url || null, authors, nAuthors: authors.length || w.nAuthors || null, position: w.position || null,
+      target: w.target ?? null, storedTarget: w.target ?? null, storedPosition: w.position || null, statement: w.statement || null, subjects: w.subjects || [],
+      cited: w.cited ?? null, oa: w.oa || null, from: [].concat(w.from || []), openalex: w.openalex || null,
+    };
+    out.hasRoles = authors.some((a) => a.roles.length);
+    // no structured roles, but a CRediT-style free-text statement: read the roles from it
+    if (!out.hasRoles && out.statement && authors.length && CP.parseStatement(authors, out.statement).assigned) {
+      out.hasRoles = true; out.rolesFrom = "statement";
+    }
+    out.key = workKey(out);
+    return out;
+  };
+
+  /* ------------------------------------------------------------------ free-text CRediT statements */
+  // Two common shapes:
+  //   role first (MDPI, Frontiers): "Conceptualization, R.C., A.A. (Alireza Arabameri) and Q.B.P.; data curation, R.C."
+  //   name first (Elsevier):       "Romulus Costache: Conceptualization, Methodology. Alireza Arabameri: Data curation."
+  // Only CRediT role names are read; prose such as "R.C. designed the study" yields nothing.
+  const letters = (s) => CP.fold(s).split(" ").filter(Boolean).map((p) => p[0]).join("");
+
+  /** "R.C." | "A.A. (Aman Arora)" | "Romulus Costache" -> index into authors, or null when not unique */
+  function whoIs(authors, tok) {
+    const full = /\(([^)]+)\)/.exec(tok), bare = tok.replace(/\(.*\)/, "").trim();
+    if (full || !/^(?:[A-Z][a-z]?\.?[\s-]*){1,5}$/.test(bare)) {   // a written-out name
+      const [i] = CP.matchAuthor({ names: [full ? full[1] : bare] }, authors);
+      return i;
+    }
+    const ini = bare.replace(/[^A-Za-z]/g, "").toLowerCase();
+    const parts = authors.map((a) => ({ all: letters((a.given || CP.splitName(a.name).given) + " " + (a.family || CP.splitName(a.name).family)),
+      fam: letters(a.family || CP.splitName(a.name).family).slice(0, 1) }));
+    // exact initials first ("Q.B.P." = Quoc Bao Pham); then first + family initial ("R.C." = Romulus Dumitru Costache)
+    for (const ok of [(p) => p.all === ini, (p) => ini.length >= 2 && p.all[0] === ini[0] && p.fam === ini[ini.length - 1]]) {
+      const hits = parts.map((p, i) => (ok(p) ? i : -1)).filter((i) => i >= 0);
+      if (hits.length === 1) return hits[0];
+      if (hits.length > 1) return null;
+    }
+    return null;
+  }
+  const roleList = (s) => s.split(/[,;]|\band\b|&(?!\s*editing)/i).map((p) => CP.roleSlug(p.replace(/[—–-]/g, " "))).filter(Boolean);
+  const people = (s) => s.replace(/\.\s*$/, ".").split(/,\s*|\s+and\s+|\s*&\s*/).map((x) => x.trim()).filter(Boolean);
+
+  /** Assign roles from a statement onto authors (in place). -> {assigned, unresolved:[tokens]} */
+  CP.parseStatement = function (authors, statement) {
+    const text = CP.decodeEntities(String(statement || "")).replace(/^\s*author(?:s'?|'s)? contributions?:?\s*/i, "")
+      .replace(/\s*All authors (?:have )?read[\s\S]*$/i, "").replace(/\s+/g, " ").trim();
+    const found = authors.map(() => new Set()), unresolved = [];
+    const give = (i, slugs) => slugs.forEach((s) => found[i].add(s));
+    // role first: clauses split on ";", the role label ends at the first ", " ": " or ". " before the names
+    for (const clause of text.split(";")) {
+      const m = /^\s*([A-Za-z][^,:.]*?)\s*[,:.]\s+(.+)$/.exec(clause);
+      const slug = m && CP.roleSlug(m[1].replace(/[—–-]/g, " "));
+      if (!slug) continue;
+      for (const tok of people(m[2])) {
+        const i = whoIs(authors, tok);
+        i == null ? unresolved.push(tok) : give(i, [slug]);
+      }
+    }
+    // name first: "Name: role, role. Name2: role."
+    if (!found.some((s) => s.size)) {
+      const parts = text.split(/:\s*/);
+      let name = parts[0];
+      for (let k = 1; k < parts.length; k++) {
+        const last = k === parts.length - 1, cut = last ? -1 : parts[k].search(/[.;]\s+(?=[^.;]*$)/);
+        const roles = last ? parts[k] : cut >= 0 ? parts[k].slice(0, cut) : "", next = last ? "" : parts[k].slice(cut + 1).replace(/^[.;\s]+/, "");
+        const slugs = roleList(roles), i = slugs.length ? whoIs(authors, name.trim()) : null;
+        if (slugs.length) i == null ? unresolved.push(name.trim()) : give(i, slugs);
+        name = next;
+      }
+    }
+    let assigned = 0;
+    authors.forEach((a, i) => { if (found[i].size && !a.roles.length) { a.roles = [...found[i]]; assigned++; } });
+    return { assigned, unresolved };
+  };
+
+  function clean(s) { return s ? CP.decodeEntities(String(s)).replace(/\s+/g, " ").trim() : null; }
+  function titleKey(w) { return w.title ? "t:" + CP.fold(w.title).slice(0, 90) + "|" + (w.year || "") : null; }
+  function workKey(w) { return w.doi ? "doi:" + w.doi : titleKey(w) || "x:" + Math.random().toString(36).slice(2); }
+
+  /** Merge records describing the same paper (DOI, else folded title + year). Later
+      sources fill gaps; role data replaces an author list that has none. */
+  CP.mergeWorks = function (works) {
+    const byKey = new Map(), alias = new Map();
+    for (const w of works) {
+      const keys = [w.doi && "doi:" + w.doi, titleKey(w)].filter(Boolean);
+      let hit = keys.map((k) => alias.get(k)).find(Boolean);
+      // two different DOIs are two papers, even with the same title and year (series parts "I", "II"; replies)
+      if (hit && w.doi && hit.doi && w.doi !== hit.doi) hit = null;
+      if (!hit) { byKey.set(w.key, w); keys.forEach((k) => alias.has(k) || alias.set(k, w)); continue; }
+      for (const f of ["doi", "title", "year", "venue", "type", "abstract", "url", "statement", "cited", "oa", "openalex", "position", "storedPosition"])
+        if (hit[f] == null && w[f] != null) hit[f] = w[f];
+      if (!hit.keywords.length) hit.keywords = w.keywords;
+      if (w.subjects.length && !hit.subjects.some((s) => s.how === "openalex")) hit.subjects = w.subjects;
+      if ((w.hasRoles && !hit.hasRoles) || (!hit.authors.length && w.authors.length)) {
+        hit.authors = w.authors; hit.hasRoles = w.hasRoles; hit.target = w.target; hit.storedTarget = w.storedTarget; hit.rolesFrom = w.rolesFrom;
+      }
+      hit.nAuthors = hit.authors.length || hit.nAuthors || w.nAuthors;
+      hit.from = [...new Set(hit.from.concat(w.from))];
+      keys.forEach((k) => alias.set(k, hit));
+    }
+    return [...byKey.values()];
+  };
+
+  /** Pick a parser from the file name and content. -> Work[] */
+  CP.importText = function (text, filename = "") {
+    const ext = (filename.split(".").pop() || "").toLowerCase(), head = text.trimStart().slice(0, 400);
+    if (ext === "bib" || /^@\w+\s*[{(]/m.test(head)) return CP.parseBibTeX(text);
+    if (ext === "ris" || /^TY  - /m.test(head)) return CP.parseRIS(text);
+    if (ext === "jsonl" || head.startsWith('{"_author"')) return CP.parseJSONL(text);
+    if (ext === "xml" || ext === "nxml" || /<article[\s>]/.test(head) || head.startsWith("<?xml")) {
+      const w = CP.parseJATS(text); return w ? [w] : [];
+    }
+    if (ext === "json" || head.startsWith("[") || head.startsWith("{")) return CP.parseCSLJSON(text);
+    return CP.parseRefText(text);
+  };
+
+  /* ------------------------------------------------------------------ BibTeX */
+  const TEX = { '"': "\u0308", "'": "\u0301", "`": "\u0300", "^": "\u0302", "~": "\u0303", "=": "\u0304",
+                ".": "\u0307", u: "\u0306", v: "\u030c", H: "\u030b", c: "\u0327", k: "\u0328" };
+  const TEXSYM = { ss: "ß", o: "ø", O: "Ø", ae: "æ", AE: "Æ", aa: "å", AA: "Å", l: "ł", L: "Ł", i: "ı" };
+  function detex(s) {
+    return String(s || "")
+      .replace(/\\([a-zA-Z]+)\s*\{(\w)\}|\\([^a-zA-Z\s])\s*\{?(\w)\}?/g, (m, c1, l1, c2, l2) => {
+        const c = c1 || c2, l = l1 || l2; return TEX[c] ? (l + TEX[c]).normalize("NFC") : l; })
+      .replace(/\\([a-zA-Z]+)\b\s*/g, (m, c) => TEXSYM[c] ?? (/^(textendash|textemdash)$/.test(c) ? "–" : ""))
+      .replace(/--/g, "–").replace(/[{}]/g, "").replace(/\\&/g, "&").replace(/~/g, " ");
+  }
+
+  CP.parseBibTeX = function (text) {
+    const out = [], strings = {};
+    let i = 0;
+    while ((i = text.indexOf("@", i)) !== -1) {
+      const m = /^@(\w+)\s*([{(])/.exec(text.slice(i, i + 60));
+      if (!m) { i++; continue; }
+      const type = m[1].toLowerCase(), close = m[2] === "{" ? "}" : ")";
+      let j = i + m[0].length, depth = 1;
+      const start = j;
+      while (j < text.length && depth) {
+        const ch = text[j];
+        if (ch === "{" || (ch === "(" && close === ")")) depth++;
+        else if (ch === "}" || (ch === ")" && close === ")")) depth--;
+        j++;
+      }
+      const body = text.slice(start, j - 1);
+      i = j;
+      if (type === "comment" || type === "preamble") continue;
+      const fields = bibFields(type === "string" ? "," + body : body.slice(body.indexOf(",") + 1), strings);
+      if (type === "string") { Object.assign(strings, fields); continue; }
+      const orcids = {};  // Web of Science: ORCID-Numbers = {Doe, Jane/0000-...; Roe, R/...}
+      for (const part of (fields["orcid-numbers"] || "").split(";")) {
+        const [nm, id] = part.split("/"); if (nm && id) orcids[CP.nameKey(CP.splitName(nm))] = id;
+      }
+      const authors = splitBibAuthors(fields.author || "").map((a) => {
+        const n = CP.splitName(a); return Object.assign(n, { orcid: orcids[CP.nameKey(n)] || null });
+      });
+      out.push(CP.makeWork({
+        title: detex(fields.title), year: (/\d{4}/.exec(fields.year || fields.date || "") || [])[0],
+        venue: detex(fields.journal || fields.journaltitle || fields.booktitle || fields.publisher), type,
+        doi: fields.doi || (CP.DOI_RE.exec(fields.url || "") || [])[1], abstract: detex(fields.abstract),
+        keywords: detex(fields.keywords || fields["author-keywords"] || "").split(/[;,]/), url: fields.url,
+        authors, from: "bibtex",
+      }));
+    }
+    return out;
+  };
+
+  function bibFields(s, strings) {
+    const f = {}, re = /,?\s*([\w:+.-]+)\s*=\s*/g;
+    let m;
+    while ((m = re.exec(s))) {
+      let j = re.lastIndex, val = "";
+      for (;;) {   // value parts joined with #
+        while (/\s/.test(s[j])) j++;
+        if (s[j] === "{") {
+          let d = 1, k = j + 1; while (k < s.length && d) { if (s[k] === "{") d++; else if (s[k] === "}") d--; k++; }
+          val += s.slice(j + 1, k - 1); j = k;
+        } else if (s[j] === '"') {
+          let k = j + 1, d = 0; while (k < s.length && !(s[k] === '"' && d === 0)) { if (s[k] === "{") d++; if (s[k] === "}") d--; k++; }
+          val += s.slice(j + 1, k); j = k + 1;
+        } else {
+          const w = /^[^,#}\s]+/.exec(s.slice(j)); const tok = w ? w[0] : "";
+          val += strings[tok.toLowerCase()] ?? tok; j += tok.length;
+        }
+        while (/\s/.test(s[j])) j++;
+        if (s[j] === "#") { j++; continue; }
+        break;
+      }
+      f[m[1].toLowerCase()] = val.replace(/\s+/g, " ").trim();
+      re.lastIndex = j;
+    }
+    return f;
+  }
+
+  function splitBibAuthors(s) {   // split on top-level " and "
+    const out = []; let d = 0, cur = "";
+    const toks = s.split(/(\s+and\s+|[{}])/i);
+    for (const t of toks) {
+      if (t === "{") d++; else if (t === "}") d--;
+      if (d === 0 && /^\s+and\s+$/i.test(t)) { out.push(cur); cur = ""; } else cur += t;
+    }
+    out.push(cur);
+    return out.map((a) => detex(a).trim()).filter((a) => a && a.toLowerCase() !== "others");
+  }
+
+  /* ------------------------------------------------------------------ RIS */
+  CP.parseRIS = function (text) {
+    const out = [];
+    let r = null;
+    for (const line of text.split(/\r?\n/)) {
+      const m = /^([A-Z][A-Z0-9])  -\s?(.*)$/.exec(line);
+      if (!m) { if (r && r._last && line.trim()) r[r._last][r[r._last].length - 1] += " " + line.trim(); continue; }
+      const [, tag, val] = m;
+      if (tag === "TY") { r = { TY: [val] }; continue; }
+      if (!r) continue;
+      if (tag === "ER") { out.push(risWork(r)); r = null; continue; }
+      (r[tag] = r[tag] || []).push(val.trim()); r._last = tag;
+    }
+    if (r) out.push(risWork(r));
+    return out;
+  };
+  function risWork(r) {
+    const g = (...tags) => { for (const t of tags) if (r[t] && r[t][0]) return r[t][0]; return null; };
+    return CP.makeWork({
+      title: g("TI", "T1", "CT"), year: (/\d{4}/.exec(g("PY", "Y1", "DA") || "") || [])[0],
+      venue: g("JO", "T2", "JF", "JA", "BT"), type: (g("TY") || "").toLowerCase(), doi: g("DO") || (CP.DOI_RE.exec(g("UR") || "") || [])[1],
+      abstract: g("AB", "N2"), keywords: r.KW || [], url: g("UR", "L2"),
+      authors: (r.AU || r.A1 || []).map((a) => CP.splitName(a)), from: "ris",
+    });
+  }
+
+  /* ------------------------------------------------------------------ CSL-JSON */
+  CP.parseCSLJSON = function (text) {
+    let d = JSON.parse(text);
+    if (!Array.isArray(d)) d = d.items || d.results || [d];
+    return d.filter((x) => x && (x.title || x.DOI)).map((x) => CP.makeWork({
+      title: Array.isArray(x.title) ? x.title[0] : x.title,
+      year: ((x.issued || x.published || {})["date-parts"] || [[]])[0][0],
+      venue: [].concat(x["container-title"] || [])[0], type: x.type, doi: x.DOI, abstract: stripTags(x.abstract),
+      keywords: [].concat(x.keyword || x.subject || []).join(";").split(/[;,]/), url: x.URL,
+      authors: (x.author || []).map((a) => ({ name: a.literal || [a.given, a.family].filter(Boolean).join(" "),
+        family: a.family || a.literal || "", given: a.given || "", orcid: a.ORCID })),
+      from: "csl-json",
+    }));
+  };
+  function stripTags(s) { return s ? String(s).replace(/<[^>]+>/g, " ") : null; }
+
+  /* ------------------------------------------------------------------ credit-profile .jsonl */
+  CP.parseJSONL = function (text) {
+    const out = []; let who = null;
+    for (const line of text.split("\n")) {
+      if (!line.trim()) continue;
+      const r = JSON.parse(line);
+      if (r._author) { who = r._author; continue; }
+      const sf = r.subfield;
+      out.push(CP.makeWork({
+        title: r.title, year: r.year, type: r.type, doi: r.doi, openalex: r.openalex,
+        venue: r.venue, cited: r.cited, oa: r.oa ? { status: r.oa } : null,
+        authors: (r.contributors || []).map((c) => ({ name: c.name, family: c.family, given: "", orcid: c.orcid, roles: c.roles, degree: c.degree })),
+        nAuthors: r.n_authors, position: r.position, target: r.target_index, statement: r.statement,
+        subjects: sf ? [{ sub: String(sf.id), score: 1, how: "openalex" }] : [], from: "credit-profile",
+      }));
+    }
+    if (who) out.author = { name: who.name, names: who.names || [who.name], orcid: who.orcid, openalex: who.id, fromFile: true };
+    return out;
+  };
+
+  /* ------------------------------------------------------------------ JATS XML */
+  // Regex-level reader: JATS front matter is regular enough, and DOMParser does not
+  // exist in extension service workers.
+  // (?=[\s>]) not \b: "\b" would let <fn> match <fn-group> and <contrib> match <contrib-group>
+  const tagRe = (t) => new RegExp("<" + t + "(?=[\\s>])([^>]*)>([\\s\\S]*?)</" + t + ">", "g");
+  const first = (xml, t) => { const m = tagRe(t).exec(xml); return m ? m[2] : null; };
+  const all = (xml, t) => [...xml.matchAll(tagRe(t))].map((m) => ({ attrs: m[1], body: m[2] }));
+  const attr = (attrs, name) => { const m = new RegExp("(?:^|\\s)(?:[\\w-]+:)?" + name + '\\s*=\\s*["\']([^"\']*)', "i").exec(attrs || ""); return m ? m[1] : null; };
+  const txt = (s) => s == null ? "" : CP.decodeEntities(String(s).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+
+  CP.parseJATS = function (xml) {
+    xml = xml.replace(/<!DOCTYPE[^>]*>/, "").replace(/<(\/?)[\w-]+:([\w-]+)/g, "<$1$2");  // drop namespaces
+    const meta = first(xml, "article-meta") || xml;
+    const authors = [];
+    for (const c of all(meta, "contrib")) {
+      if ((attr(c.attrs, "contrib-type") || "author") !== "author") continue;
+      const fam = txt(first(c.body, "surname")), giv = txt(first(c.body, "given-names"));
+      let orcid = null;
+      for (const id of all(c.body, "contrib-id")) orcid = orcid || CP.bareOrcid(txt(id.body));
+      const roles = [], degree = {};
+      for (const r of all(c.body, "role")) {
+        const uri = attr(r.attrs, "vocab-term-identifier") || attr(r.attrs, "content-type") || "";
+        const deg = attr(r.attrs, "degree-contribution") || attr(r.attrs, "specific-use");
+        for (const s of CP.roleSlugs(attr(r.attrs, "vocab-term") || txt(r.body), uri))
+          if (!roles.includes(s)) { roles.push(s); if (deg) degree[s] = deg; }
+      }
+      authors.push({ name: [giv, fam].filter(Boolean).join(" ") || txt(first(c.body, "collab")), family: fam, given: giv, orcid, roles, degree });
+    }
+    let statement = null;
+    const body = (s) => txt(s.replace(tagRe("title"), " "));   // the section's text without its heading
+    for (const fn of all(xml, "fn")) if (attr(fn.attrs, "fn-type") === "con") { statement = body(fn.body); break; }
+    // <sec>, or <notes> as MDPI uses in PMC: <notes><title>Author Contributions</title>
+    if (!statement) for (const s of all(xml, "sec").concat(all(xml, "notes"))) {
+      if (/contribution/i.test(attr(s.attrs, "sec-type") || attr(s.attrs, "notes-type") || "") || /contribution/i.test(txt(first(s.body, "title"))))
+        { statement = body(s.body); break; }
+    }
+    const ids = all(meta, "article-id"), id = (t) => (ids.find((x) => attr(x.attrs, "pub-id-type") === t) || {}).body;
+    const title = txt(first(first(meta, "title-group") || meta, "article-title"));
+    if (!title && !authors.length) return null;
+    const pd = all(meta, "pub-date").map((p) => txt(first(p.body, "year"))).filter(Boolean);
+    return CP.makeWork({
+      title, doi: txt(id("doi")), year: pd.sort()[0], venue: txt(first(xml, "journal-title")),
+      abstract: txt(first(meta, "abstract")), keywords: all(meta, "kwd").map((k) => txt(k.body)),
+      authors, statement: statement && statement.slice(0, 4000), type: "article", from: "jats",
+    });
+  };
+
+  /* ------------------------------------------------------------------ plain text */
+  // A pasted reference list (APA, Vancouver, numbered, ...) or one DOI per line.
+  CP.parseRefText = function (text) {
+    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    let entries;
+    if (lines.length && lines.every((l) => /^(doi:\s*|https?:\/\/(dx\.)?doi\.org\/)?10\.\d{4,9}\/\S+$/i.test(l))) entries = lines;
+    else if (/\n\s*\n/.test(text)) entries = text.split(/\n\s*\n/).map((e) => e.replace(/\s*\n\s*/g, " ").trim());
+    else if (lines.filter((l) => /^(\[\d+\]|\d+[.)])\s/.test(l)).length >= lines.length / 2) {
+      entries = [];
+      for (const l of lines) /^(\[\d+\]|\d+[.)])\s/.test(l) || !entries.length ? entries.push(l) : (entries[entries.length - 1] += " " + l);
+    } else entries = lines;
+    return entries.map(parseReference).filter(Boolean);
+  };
+
+  function parseReference(e) {
+    e = e.replace(/^(\[\d+\]|\d+[.)])\s+/, "").trim();
+    const doi = CP.normDoi(e);
+    let rest = e.replace(/\s*(doi:\s*|https?:\/\/(dx\.)?doi\.org\/)?10\.\d{4,9}\/\S+/i, "").replace(/https?:\/\/\S+/g, "").trim();
+    if (!rest || rest.length < 8) return doi ? CP.makeWork({ doi, from: "text" }) : null;
+    let authorsPart = "", title = "", venue = "", year = null;
+    const apa = /^(.+?)\s*\((\d{4})[a-z]?(?:,[^)]*)?\)\.?\s*(.*)$/.exec(rest);
+    if (apa) {                                  // Doe, J., & Roe, R. (2020). Title. Journal, 1(2).
+      authorsPart = apa[1]; year = apa[2];
+      [title, venue] = sentences(apa[3]);
+    } else {                                    // Doe J, Roe R. Title. Journal. 2020;1:2.
+      // Vancouver initials carry no dots, so "Roe R." ends the author list, not an initial
+      const v = /^((?:[\p{L}'’ -]+ [A-Z]{1,3}, )*[\p{L}'’ -]+ [A-Z]{1,3}(?:,? et al)?)\.\s+(.*)$/u.exec(rest);
+      const parts = v ? [v[1]].concat(sentences(v[2])) : sentences(rest);
+      authorsPart = parts[0] || ""; title = parts[1] || ""; venue = parts[2] || "";
+      year = (/\b(19|20)\d{2}\b/.exec(rest) || [])[0];
+    }
+    const authors = splitRefAuthors(authorsPart);
+    if (!authors.length && !doi) return null;
+    return CP.makeWork({ doi, title, year, venue: venue.replace(/[,;]?\s*\d.*$/, ""), authors, from: "text" });
+  }
+
+  /** Split on ". " that ends a sentence, not an initial ("J. Doe") or abbreviation. */
+  function sentences(s) {
+    const out = []; let cur = "";
+    for (const tok of s.split(/(?<=[.?!])\s+/)) {
+      cur += (cur ? " " : "") + tok;
+      if (!/(\b[A-Z]|\bet al|\b(?:vol|no|pp|eds?|Jr|Dr))\.$/.test(cur)) { out.push(cur.replace(/[.]$/, "")); cur = ""; }
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+
+  function splitRefAuthors(s) {
+    s = s.replace(/\bet al\.?/g, "").replace(/\s*(?:,\s*)?(?:&|\band\b)\s*/g, ", ").replace(/[,.\s]+$/, "");
+    if (!s) return [];
+    // "Doe, J. A., Roe, R." -> pairs of (family, initials)
+    const pairs = [...s.matchAll(/([^,]+?),\s*((?:[A-Z][a-z]?\.?[\s-]*){1,4})(?=,|$)/g)];
+    if (pairs.length && pairs.map((m) => m[0]).join(",").replace(/\s|,/g, "") === s.replace(/\s|,/g, ""))
+      return pairs.map((m) => ({ family: m[1].trim(), given: m[2].trim(), name: m[2].trim() + " " + m[1].trim() }));
+    return s.split(/\s*[,;]\s*/).filter((x) => /[A-Za-z]/.test(x) && x.split(" ").length <= 5).map((x) => CP.splitName(x));
+  }
+})(globalThis.CP = globalThis.CP || {});

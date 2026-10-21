@@ -1,0 +1,444 @@
+"""Offline tests for credit-profile. Run: python3 -m unittest discover tests"""
+import io, json, os, sys, tempfile, unittest
+from contextlib import redirect_stdout, redirect_stderr
+from unittest import mock
+import importlib.util
+from importlib.machinery import SourceFileLoader
+from types import SimpleNamespace
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+_path = os.path.join(HERE, "..", "credit-profile")
+_spec = importlib.util.spec_from_loader("credit_profile", SourceFileLoader("credit_profile", _path))
+cp = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(cp)   # load_module() was removed in Python 3.15
+
+AID = "https://openalex.org/A111"
+JATS = """<?xml version="1.0"?>
+<!DOCTYPE article PUBLIC "-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.1 20151215//EN" "JATS-archivearticle1.dtd">
+<article xmlns:xlink="http://www.w3.org/1999/xlink"><front><article-meta>
+<contrib-group>
+ <contrib contrib-type="author">
+  <contrib-id contrib-id-type="orcid" authenticated="true">https://orcid.org/0000-0002-1825-0097</contrib-id>
+  <name><surname>Müller</surname><given-names>Anna</given-names></name>
+  <role content-type="http://credit.casrai.org/">Conceptualization</role>
+  <role content-type="http://credit.casrai.org/">Writing – original draft</role>
+  <role vocab="credit" vocab-term-identifier="https://credit.niso.org/contributor-roles/methodology/"
+        specific-use="lead">Methodology</role>
+ </contrib>
+ <contrib contrib-type="author">
+  <name><surname>Rossi</surname><given-names>Bruno</given-names></name>
+  <role content-type="http://credit.casrai.org/">Methodology</role>
+  <role content-type="http://credit.casrai.org/">Writing – review &amp; editing</role>
+ </contrib>
+ <contrib contrib-type="editor"><name><surname>Ed</surname><given-names>X</given-names></name></contrib>
+</contrib-group></article-meta></front>
+<back><fn-group><fn fn-type="con"><p>AM and BR designed the study.</p></fn></fn-group></back></article>"""
+
+CROSSREF_ROLES = {"message": {"author": [
+    {"given": "Chen", "family": "Li", "sequence": "first",
+     "role": [{"role": "data-curation", "vocabulary": "credit"}, {"role": "software", "vocabulary": "credit"}]},
+    {"given": "Anna", "family": "Muller", "ORCID": "http://orcid.org/0000-0002-1825-0097",
+     "role": [{"role": "supervision", "vocabulary": "credit", "degree": "lead"},
+              {"role": "funding-acquisition", "vocabulary": "credit"}]}]}}
+CROSSREF_PLAIN = {"message": {"author": [{"given": "Anna", "family": "Müller", "sequence": "first"}]}}
+
+def oa_work(i, doi, pos, n, pmcid=None, year=2024):
+    auths = [{"author": {"id": f"https://openalex.org/A9{k}"}, "author_position": "middle"} for k in range(n)]
+    auths[pos] = {"author": {"id": AID}, "author_position": ["first", "middle", "last"][min(pos, 2) if pos < n - 1 else 2],
+                  "raw_author_name": "A. Müller"}
+    if pos == 0: auths[0]["author_position"] = "first"
+    return {"id": f"https://openalex.org/W{i}", "doi": f"https://doi.org/{doi}", "title": f"Paper {i}",
+            "publication_year": year, "type": "article", "authorships": auths,
+            "primary_location": {"source": {"display_name": "J. Tests"}}, "cited_by_count": 10 * i,
+            "open_access": {"oa_status": "gold"},
+            "ids": {"pmcid": f"https://www.ncbi.nlm.nih.gov/pmc/articles/{pmcid}"} if pmcid else {}}
+
+AUTHOR = {"id": AID, "display_name": "Anna Müller", "orcid": "https://orcid.org/0000-0002-1825-0097",
+          "works_count": 3, "display_name_alternatives": ["A. Muller"]}
+WORKS = {"meta": {"next_cursor": "abc"}, "results": [
+    oa_work(1, "10.1/jats", 0, 2, pmcid="PMC123"),     # roles via Europe PMC
+    oa_work(2, "10.1/cr", 1, 2),                        # roles via Crossref (last author)
+    oa_work(3, "10.1/none", 0, 1)]}                     # nothing
+FAKE = {
+    "authors/orcid:0000-0002-1825-0097": json.dumps(AUTHOR),
+    "cursor=%2A": json.dumps(WORKS),
+    "cursor=abc": json.dumps({"meta": {"next_cursor": None}, "results": []}),
+    "page=1&": json.dumps(WORKS),              # no API key: page= paging (cursor now needs a key)
+    "works/10.1/jats": json.dumps(CROSSREF_PLAIN),
+    "works/10.1/cr": json.dumps(CROSSREF_ROLES),
+    "works/10.1/none": json.dumps(CROSSREF_PLAIN),
+    "PMC123/fullTextXML": JATS,
+}
+
+def pargs(**kw):
+    return SimpleNamespace(**dict(dict(csv=None, svg=None, min_year=None, index_svg=None, cohort=None), **kw))
+
+def fake_get(url, accept=None):
+    for k, v in FAKE.items():
+        if k in url: return v
+    return None
+
+class RoleSlug(unittest.TestCase):
+    def test_labels_and_uris(self):
+        self.assertEqual(cp.role_slug("Writing – review & editing"), "writing-review-editing")
+        self.assertEqual(cp.role_slug("Writing - Original Draft Preparation"), "writing-original-draft")
+        self.assertEqual(cp.role_slug("Visualisation"), "visualization")
+        self.assertEqual(cp.role_slug("formal analysis"), "formal-analysis")
+        self.assertEqual(cp.role_slug("", "https://credit.niso.org/contributor-roles/data-curation/"), "data-curation")
+        self.assertIsNone(cp.role_slug("Author"))
+        self.assertIsNone(cp.role_slug("corresponding-author"))
+
+class Parsers(unittest.TestCase):
+    def test_jats(self):
+        r = cp.roles_from_jats(JATS)
+        self.assertEqual(len(r["contributors"]), 2)          # editor skipped
+        a = r["contributors"][0]
+        self.assertEqual(a["orcid"], "0000-0002-1825-0097")
+        self.assertEqual(a["roles"], ["conceptualization", "writing-original-draft", "methodology"])
+        self.assertEqual(a["degree"], {"methodology": "lead"})
+        self.assertIn("designed the study", r["statement"])
+
+    def test_jats_statement_only(self):
+        r = cp.roles_from_jats("<article><body><sec sec-type='author-contributions'><title>Author contributions</title>"
+                               "<p>AM wrote it.</p></sec></body></article>")
+        self.assertEqual(r["contributors"], [])
+        self.assertIn("AM wrote it", r["statement"])
+        self.assertIsNone(cp.roles_from_jats("<article/>"))
+        self.assertIsNone(cp.roles_from_jats("not xml <"))
+
+    def test_jats_statement_in_notes(self):
+        # MDPI in PMC: <notes><title>Author Contributions</title>, no <role> tags
+        x = ('<article><front><article-meta><contrib-group><contrib contrib-type="author"><name><surname>Doe</surname>'
+             '<given-names>Jane</given-names></name></contrib></contrib-group></article-meta></front><back>'
+             '<notes><title>Author Contributions</title><p>Conceptualization, J.D.</p></notes></back></article>')
+        r = cp.roles_from_jats(x)
+        self.assertEqual((r["contributors"], r["statement"]), ([], "Conceptualization, J.D."))
+
+    def test_jats_comma_packed_roles(self):
+        # Europe PMC style: every role in one <role> tag
+        r = cp.roles_from_jats("<article><front><article-meta><contrib-group><contrib contrib-type='author'>"
+                               "<name><surname>Zu</surname><given-names>A</given-names></name>"
+                               "<role>Conceptualization, Data curation, Writing – review &amp; editing</role>"
+                               "</contrib></contrib-group></article-meta></front></article>")
+        self.assertEqual(r["contributors"][0]["roles"],
+                         ["conceptualization", "data-curation", "writing-review-editing"])
+
+    def test_crossref_generic_author_role_ignored(self):
+        msg = {"author": [{"family": "Eisen", "role": [{"vocabulary": "crossref", "role": "author"}]}]}
+        self.assertIsNone(cp.roles_from_crossref(msg))
+
+    def test_env_strips_smart_quotes(self):
+        os.environ["_CP_T"] = "“me@example.org”"
+        try: self.assertEqual(cp.env("_CP_T"), "me@example.org")
+        finally: del os.environ["_CP_T"]
+
+    def test_crossref(self):
+        r = cp.roles_from_crossref(CROSSREF_ROLES["message"])
+        self.assertEqual(r["contributors"][1]["roles"], ["supervision", "funding-acquisition"])
+        self.assertEqual(r["contributors"][1]["degree"], {"supervision": "lead"})
+        self.assertIsNone(cp.roles_from_crossref(CROSSREF_PLAIN["message"]))
+
+class Match(unittest.TestCase):
+    C = [{"name": "Anna Müller", "family": "Müller", "orcid": None},
+         {"name": "Bruno Rossi", "family": "Rossi", "orcid": "0000-0001-0000-0001"}]
+    def test_orcid_first(self):
+        self.assertEqual(cp.match({"orcid": "0000-0001-0000-0001", "names": ["X"]}, self.C, 0, 2), (1, "orcid"))
+    def test_name_folds_accents(self):
+        self.assertEqual(cp.match({"orcid": None, "names": ["Anna Muller"]}, self.C, 1, 2), (0, "name"))
+        self.assertEqual(cp.match({"orcid": None, "names": ["A. Muller"]}, self.C, None, 2), (0, "name"))
+    def test_initial_must_agree(self):
+        self.assertEqual(cp.match({"orcid": None, "names": ["Zoe Rossi"]}, self.C, None, 3), (None, None))
+    def test_position_fallback_only_when_counts_agree(self):
+        self.assertEqual(cp.match({"orcid": None, "names": ["Q Nobody"]}, self.C, 1, 2), (1, "position"))
+        self.assertEqual(cp.match({"orcid": None, "names": ["Q Nobody"]}, self.C, 1, 5), (None, None))
+
+class EndToEnd(unittest.TestCase):
+    def setUp(self):
+        self._get, cp.get = cp.get, fake_get
+        self.tmp = tempfile.mkdtemp()
+    def tearDown(self):
+        cp.get = self._get
+
+    def test_fetch_and_profile(self):
+        out = os.path.join(self.tmp, "w.jsonl")
+        with redirect_stderr(io.StringIO()):
+            cp.cmd_fetch(SimpleNamespace(orcid="0000-0002-1825-0097", openalex=None, output=out, limit=0))
+        who, rows = cp.load(out)
+        self.assertEqual(who["name"], "Anna Müller")
+        by = {r["doi"]: r for r in rows}
+        self.assertEqual((by["10.1/jats"]["source"], by["10.1/jats"]["match"]), ("europepmc", "orcid"))
+        self.assertEqual(by["10.1/cr"]["roles"], ["supervision", "funding-acquisition"])
+        self.assertEqual(by["10.1/cr"]["position"], "last")
+        self.assertEqual(by["10.1/none"]["roles"], [])
+        # no role source: the OpenAlex author list, venue, citations and OA status are still kept
+        none = by["10.1/none"]
+        self.assertEqual((len(none["contributors"]), none["target_index"]), (1, 0))
+        self.assertEqual((none["venue"], none["cited"], none["oa"]), ("J. Tests", 30, "gold"))
+        self.assertEqual(len(by["10.1/cr"]["contributors"]), 2)   # the role source's list replaces it
+
+        ag = cp.aggregate(rows)
+        self.assertEqual((ag["works"], ag["covered"]), (3, 2))
+        self.assertEqual(ag["sources"], {"europepmc": 1, "crossref": 1})
+        m = ag["roles"]["methodology"]   # shared with Rossi -> half credit
+        self.assertEqual((m["papers"], m["fractional"], m["first"], m["lead"]), (1, 0.5, 1, 1))
+        self.assertEqual(ag["roles"]["supervision"]["last"], 1)
+        self.assertEqual(ag["roles"]["software"]["papers"], 0)  # Li's role, not the target's
+
+        csv_p, svg_p = os.path.join(self.tmp, "r.csv"), os.path.join(self.tmp, "r.svg")
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            cp.cmd_profile(pargs(jsonl=out, csv=csv_p, svg=svg_p, min_year=None, index_svg=None))
+        self.assertIn("with CRediT roles for this author: 2 (67%)", buf.getvalue())
+        self.assertEqual(len(open(csv_p).read().strip().splitlines()), 15)
+        s = open(svg_p, encoding="utf-8").read()
+        self.assertTrue(s.startswith("<svg") and s.endswith("</svg>"))
+        import xml.etree.ElementTree as ET; ET.fromstring(s)   # well-formed
+
+    def test_profile_no_coverage(self):
+        out = os.path.join(self.tmp, "e.jsonl")
+        with open(out, "w") as f:
+            f.write(json.dumps({"_author": {"name": "X"}}) + "\n")
+            f.write(json.dumps({"roles": [], "source": None, "statement": None, "year": 2020}) + "\n")
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            cp.cmd_profile(pargs(jsonl=out, csv=None, svg=None, min_year=None, index_svg=None))
+        self.assertIn("nothing to profile", buf.getvalue())
+
+def paper(contribs, ti, roles=None):
+    cs = [{"name": f"P{i}", "family": f"P{i}", "orcid": None, "roles": r, "degree": {}} for i, r in enumerate(contribs)]
+    return {"contributors": cs, "target_index": ti, "roles": cs[ti]["roles"], "n_authors": len(cs),
+            "role_counts": {}, "position": cp.slot(ti, len(cs)), "source": "europepmc", "degree": {}}
+
+class Baseline(unittest.TestCase):
+    def test_helpers(self):
+        self.assertEqual([cp.slot(i, 3) for i in range(3)], ["first", "middle", "last"])
+        self.assertEqual(cp.slot(0, 1), "first")
+        self.assertEqual([cp.band(n) for n in (1, 2, 3, 6, 11, 21)], ["1-2", "1-2", "3-5", "6-10", "11-20", "21+"])
+        lo, hi = cp.byar(10, 10)                       # O = E -> CI straddles 1
+        self.assertTrue(lo < 1 < hi)
+        self.assertAlmostEqual(lo, 0.48, places=2); self.assertAlmostEqual(hi, 1.84, places=2)
+        self.assertEqual(cp.byar(0, 2)[0], 0.0)
+        self.assertEqual(cp.byar(3, 0), (None, None))
+
+    def test_pooled_backoff_hand_computed(self):
+        # target always middle: no co-author in a middle slot -> falls back to the pooled cell
+        cov = [paper([["conceptualization", "writing-original-draft"], ["methodology"], ["supervision"]], 1)
+               for _ in range(4)]
+        cov.append(paper([["conceptualization", "writing-original-draft"],
+                          ["methodology", "conceptualization"], ["supervision"]], 1))
+        idx, groups, info = cp.coauthor_index(cov, {})
+        self.assertEqual((info["slots"], info["levels"]["all"]), (10, 5))
+        c = idx["conceptualization"]                   # pooled rate 5/10 per paper -> E = 2.5, O = 1
+        self.assertAlmostEqual(c["expected"], 2.5); self.assertAlmostEqual(c["index"], 0.4)
+        self.assertEqual(idx["supervision"]["index"], 0.0)
+        self.assertIsNone(idx["methodology"]["index"])  # no co-author held it: no baseline
+        self.assertEqual(groups["breadth"], {"above": 0, "clearly_above": 0, "of": 3})
+
+    def test_sparse_cells_fall_back_to_pooled(self):
+        # 6 co-author slots per position < MIN_CELL (10) -> every paper uses the pooled cell
+        cov = [paper([["supervision"], ["investigation"], ["supervision"]], 1) for _ in range(6)]
+        cov += [paper([["investigation"], ["investigation"], ["supervision"]], 0) for _ in range(6)]
+        _, _, info = cp.coauthor_index(cov, {})
+        self.assertEqual(info["levels"], {"position+band": 0, "position": 0, "all": 12, "none": 0})
+
+    def test_cells_respect_min_cell(self):
+        old = cp.MIN_CELL; cp.MIN_CELL = 3
+        try:
+            cov = [paper([["supervision"], ["investigation"], ["supervision"]], 1) for _ in range(5)]
+            cov += [paper([["conceptualization"], ["investigation"], ["supervision"]], 0) for _ in range(5)]
+            idx, groups, info = cp.coauthor_index(cov, {})
+            self.assertEqual(info["levels"]["position+band"], 10)
+            # target as middle (5 papers): co-author middles (5, from target-first papers) all investigation
+            # target as first (5 papers): co-author firsts (5) all supervision
+            self.assertAlmostEqual(idx["investigation"]["expected"], 5.0)
+            self.assertAlmostEqual(idx["supervision"]["expected"], 5.0)
+            self.assertAlmostEqual(idx["investigation"]["index"], 1.0)   # held on 5, expected 5
+            self.assertIsNone(idx["conceptualization"]["index"])          # no co-author first/middle held it
+        finally:
+            cp.MIN_CELL = old
+
+    def test_old_jsonl_without_target_index(self):
+        cov = [paper([["supervision"], ["investigation"]], 1) for _ in range(5)]
+        for r in cov:
+            del r["target_index"]; r["contributors"][1]["name"] = "Anna Muller"; r["contributors"][1]["family"] = "Muller"
+        idx, _, info = cp.coauthor_index(cov, {"names": ["Anna Müller"]})
+        self.assertEqual(info["slots"], 5)              # target recognised by name, not counted as co-author
+
+    def test_profile_prints_index_and_warning(self):
+        tmp = tempfile.mkdtemp(); out = os.path.join(tmp, "b.jsonl")
+        cov = [paper([["supervision"], ["investigation"], ["methodology", "supervision"]], 2) for _ in range(6)]
+        with open(out, "w") as f:
+            f.write(json.dumps({"_author": {"name": "T"}}) + "\n")
+            for r in cov: f.write(json.dumps(r) + "\n")
+        buf, svg_p, csv_p = io.StringIO(), os.path.join(tmp, "i.svg"), os.path.join(tmp, "i.csv")
+        with redirect_stdout(buf):
+            cp.cmd_profile(pargs(jsonl=out, csv=csv_p, svg=None, min_year=None, index_svg=svg_p))
+        o = buf.getvalue()
+        self.assertIn("co-author baseline: 12 co-author slots", o)
+        self.assertIn("mostly pooled", o)                # always last author
+        self.assertIn("leadership index", o)
+        import xml.etree.ElementTree as ET; ET.fromstring(open(svg_p, encoding="utf-8").read())
+        self.assertIn("ci_low", open(csv_p).readline())
+
+    def test_profile_below_min_papers(self):
+        tmp = tempfile.mkdtemp(); out = os.path.join(tmp, "s.jsonl")
+        with open(out, "w") as f:
+            f.write(json.dumps({"_author": {"name": "T"}}) + "\n")
+            for r in [paper([["supervision"], ["investigation"]], 1)] * 2: f.write(json.dumps(r) + "\n")
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            cp.cmd_profile(pargs(jsonl=out, csv=None, svg=None, min_year=None, index_svg=None))
+        self.assertIn("index not shown: needs >= 5", buf.getvalue())
+        self.assertNotIn("95% CI", buf.getvalue())
+
+def cohort_file(tmp, papers, sid="2312", name="Water Science and Technology"):
+    meta = {"subfield": {"id": sid, "name": name}, "filter": "f", "population": 900, "sampled": len(papers),
+            "scanned": len(papers), "with_roles": len(papers), "seed": 42, "years": None, "pmc_only": True,
+            "built": "2026-10-20"}
+    path = os.path.join(tmp, f"cohort-{sid}.json")
+    with open(path, "w") as f: json.dump({"_cohort": meta, "papers": papers}, f)
+    return path
+
+FIELD_PAPER = [["conceptualization"], ["investigation"], ["supervision"]]
+
+class Field(unittest.TestCase):
+    def rows(self):
+        rows = []
+        for i in range(5):     # author in the middle of 3, doing investigation + methodology
+            r = paper([["conceptualization"], ["investigation", "methodology"], ["supervision"]], 1)
+            r.update(doi=f"10.9/own{i}", subfield={"id": "2312", "name": "Water"})
+            rows.append(r)
+        r = paper([["supervision"], ["investigation"]], 1); r.update(doi="10.9/x", subfield={"id": "9999", "name": "Other"})
+        rows.append(r)
+        return rows
+
+    def cohort(self):
+        papers = [{"doi": f"10.8/c{i}", "roles": FIELD_PAPER} for i in range(10)]
+        papers.append({"doi": "10.9/OWN0", "roles": [["methodology"]] * 3})   # author's own paper (case differs)
+        return [(json.load(open(cohort_file(tempfile.mkdtemp(), papers)))["_cohort"], papers)]
+
+    def test_field_index_hand_computed(self):
+        rows = self.rows()
+        fi = cp.field_index(rows, {}, rows, self.cohort())
+        self.assertEqual(fi["compared"], 5)
+        self.assertEqual(fi["levels"]["position+band"], 5)        # 10 middle slots in (middle, 3-5)
+        self.assertEqual(fi["levels"]["none"], 1)                 # subfield 9999 has no cohort
+        inv = fi["roles"]["investigation"]
+        self.assertEqual((inv["observed"], inv["expected"], inv["index"]), (5, 5.0, 1.0))
+        self.assertIsNone(fi["roles"]["methodology"]["index"])   # own paper excluded -> no field baseline
+        c = fi["cohorts"][0]
+        self.assertEqual((c["slots"], c["own_dropped"], c["compared"]), (30, 1, 5))
+        self.assertEqual(fi["missing"], [(("9999", "Other"), 1)])
+        self.assertTrue(fi["indexed"])
+
+    def test_old_rows_without_subfield_use_single_cohort(self):
+        rows = self.rows()[:5]
+        for r in rows: del r["subfield"]
+        self.assertEqual(cp.field_index(rows, {}, rows, self.cohort())["compared"], 5)
+
+    def test_profile_with_cohort_prints_and_plots(self):
+        tmp = tempfile.mkdtemp(); out = os.path.join(tmp, "a.jsonl")
+        rows = self.rows()
+        with open(out, "w") as f:
+            f.write(json.dumps({"_author": {"name": "T"}}) + "\n")
+            for r in rows: f.write(json.dumps(r) + "\n")
+        papers = [{"doi": f"10.8/c{i}", "roles": FIELD_PAPER} for i in range(10)]
+        ck, svg_p, csv_p = cohort_file(tmp, papers), os.path.join(tmp, "f.svg"), os.path.join(tmp, "f.csv")
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            cp.cmd_profile(pargs(jsonl=out, cohort=[ck], index_svg=svg_p, csv=csv_p))
+        o = buf.getvalue()
+        self.assertIn("field baseline", o)
+        self.assertIn("5 of this author's papers compared", o)
+        self.assertIn("not compared: 1 paper in 9999 Other", o)
+        self.assertIn("small cohort", o)
+        self.assertRegex(o, r"Investigation\s+5\s+5.0\s+1.00")
+        s = open(svg_p, encoding="utf-8").read()
+        import xml.etree.ElementTree as ET; ET.fromstring(s)
+        self.assertIn("Field cohort", s); self.assertIn("Co-authors", s)
+        row = [l for l in open(csv_p) if l.startswith("Investigation")][0].strip().split(",")
+        self.assertEqual(row[-3], "1.0")                            # field_index column
+
+    def test_profile_without_cohort_suggests_one(self):
+        tmp = tempfile.mkdtemp(); out = os.path.join(tmp, "a.jsonl")
+        with open(out, "w") as f:
+            f.write(json.dumps({"_author": {"name": "T"}}) + "\n")
+            for r in self.rows(): f.write(json.dumps(r) + "\n")
+        buf = io.StringIO()
+        with redirect_stdout(buf): cp.cmd_profile(pargs(jsonl=out))
+        self.assertIn("credit-profile cohort --subfield 2312", buf.getvalue())
+
+class CohortCommand(unittest.TestCase):
+    def setUp(self):
+        import urllib.error
+        self.calls = []
+        def w(i, pm=True):
+            return {"id": f"https://openalex.org/W{i}", "doi": f"https://doi.org/10.7/{i}", "publication_year": 2022,
+                    "ids": {"pmcid": f"PMC{i}"} if pm else {},
+                    "primary_topic": {"subfield": {"id": "https://openalex.org/subfields/2312"}}}
+        def fake(url, accept=None):
+            self.calls.append(url)
+            if "primary_topic.subfield.id" in url:
+                raise urllib.error.HTTPError(url, 400, "bad filter", {}, None)
+            if "subfields/2312" in url: return json.dumps({"display_name": "Water Science and Technology"})
+            if "sample=" in url and "seed=42" in url:
+                return json.dumps({"results": [w(1), w(2), w(3, pm=False)]})
+            if "sample=" in url: return json.dumps({"results": [w(1), w(2)]})   # duplicates -> stop
+            if "works?" in url: return json.dumps({"meta": {"count": 900}, "results": []})
+            if "api.crossref.org" in url: return json.dumps(CROSSREF_PLAIN)
+            if "PMC1/" in url: return JATS
+            return None
+        self._get, cp.get = cp.get, fake
+    def tearDown(self):
+        cp.get = self._get
+
+    def test_cohort_build(self):
+        out = os.path.join(tempfile.mkdtemp(), "c.json")
+        err = io.StringIO()
+        with redirect_stderr(err):
+            cp.cmd_cohort(SimpleNamespace(subfield="https://openalex.org/subfields/2312", years="2018-2025",
+                                          sample=3, seed=42, any_source=False, output=out))
+        meta, papers = cp.load_cohort(out)
+        self.assertTrue(meta["filter"].startswith("topics.subfield.id:2312"))   # fell back after 400
+        self.assertIn("has_pmcid:true", meta["filter"])
+        self.assertEqual((meta["population"], meta["sampled"], meta["scanned"], meta["with_roles"]), (900, 3, 2, 1))
+        self.assertEqual(papers[0]["source"], "europepmc")
+        self.assertEqual(papers[0]["roles"][0], ["conceptualization", "writing-original-draft", "methodology"])
+        self.assertIn("small cohort", err.getvalue())
+
+    def test_sampling_stops_when_exhausted(self):
+        ws = cp.sample_works("topics.subfield.id:2312", 50, 7)   # every batch returns W1, W2
+        self.assertEqual(len(ws), 2)
+        self.assertEqual(sum("sample=" in u for u in self.calls), 2)
+        self.assertTrue(all("per-page=50" in u for u in self.calls if "sample=" in u))
+
+class Paging(unittest.TestCase):
+    def test_page_without_key_cursor_with_key(self):
+        seen = []
+        def fake(url, accept=None):
+            seen.append(url); return fake_get(url)
+        with mock.patch.object(cp, "get", fake), mock.patch.object(cp, "OA_KEY", ""):
+            self.assertEqual(len(list(cp.author_works(AID, 0))), 3)
+        self.assertTrue(any("page=1&" in u for u in seen) and not any("cursor=" in u for u in seen))
+        seen.clear()
+        with mock.patch.object(cp, "get", fake), mock.patch.object(cp, "OA_KEY", "k"):
+            self.assertEqual(len(list(cp.author_works(AID, 0))), 3)
+        self.assertTrue(any("cursor=%2A" in u for u in seen))
+
+class Cache(unittest.TestCase):
+    def test_404_cached(self):
+        import urllib.error
+        d = tempfile.mkdtemp(); old, cp.CACHE = cp.CACHE, d
+        calls = []
+        def boom(req, timeout=0):
+            calls.append(req.full_url); raise urllib.error.HTTPError(req.full_url, 404, "nf", {}, None)
+        orig, cp.urllib.request.urlopen = cp.urllib.request.urlopen, boom
+        try:
+            self.assertIsNone(cp.get("https://example.org/x"))
+            self.assertIsNone(cp.get("https://example.org/x"))
+            self.assertEqual(len(calls), 1)
+        finally:
+            cp.urllib.request.urlopen, cp.CACHE = orig, old
+
+if __name__ == "__main__":
+    unittest.main()

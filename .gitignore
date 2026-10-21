@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+# outputs
+*.jsonl
+cohort-*.json
+*.svg
+*.csv
+.DS_Store
+# run outputs: fetched data, downloaded full text, built reports
+runs/

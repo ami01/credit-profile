@@ -1,0 +1,178 @@
+# credit-profile
+
+CRediT contributor-role profiles for researchers: what roles an author actually
+declared across their published papers (Conceptualization, Methodology, Data
+curation, …), compared with their co-authors and with their field.
+
+Single Python file, standard library only. No API key required.
+
+**Status: prototype.** Tested offline against fixtures; the first live runs may
+surface API-format surprises (see *Known unknowns*).
+
+## Report page (offline, no install)
+
+Open **`web/dist/credit-profile.html`** in any browser: it is one self-contained file
+(it works from a USB stick, by email, or with no internet). Drop files on it:
+
+| You have | What you get |
+|---|---|
+| `.bib`, `.ris`, CSL-JSON / Zotero export, a pasted reference list or DOI list | output over time, author position, subjects, co-authors, venues |
+| JATS article XML from PubMed Central (`.xml`) | the above **plus CRediT roles** |
+| a `.jsonl` from `./credit-profile fetch` (online) | the above with roles from Crossref / Europe PMC and OpenAlex subjects |
+| `cohort-*.json` from `./credit-profile cohort` | role index against the field |
+
+Nothing is uploaded. Click **Demo** to try it with a fictional author.
+
+**Whose profile.** The page suggests the person who appears on most papers (in a list of
+someone's own publications that is the owner). Add name variants (`Jane Doe; J. A. Doe`)
+or an ORCID iD to fix misses; papers where the author can't be found are listed, not hidden.
+
+**Subjects.** Each paper gets an OpenAlex subfield: from OpenAlex itself when online,
+otherwise by ranking the 4,516 OpenAlex topics against its title, keywords and abstract
+(BM25). Short, ambiguous titles are resolved with the author's other papers (marked "·",
+hover for the evidence). Abstracts help a lot: titles alone are often too short.
+
+**Profile in one subject only** (e.g. meteorology for someone who also publishes in
+physics): Subject → *Custom subject…*, type words (`meteorology, monsoon, cyclone,
+precipitation`), press *Find topics*, untick anything off-target. You can also star
+example papers. The relevance slider and per-paper *auto → in → out* override decide the
+final set; every chart, tile and the role index follow it. OpenAlex spreads such subjects
+over several subfields (most climate work sits under *Environmental Science*), which is
+why the custom subject usually beats picking one field.
+
+URL options, for sharing a view: `credit-profile.html#custom=meteorology,monsoon&from=2015&position=last`
+(also `subject=field:19`, `min=0.5`, `to=`, `theme=dark`, `demo`).
+
+**One report, any source.** Every chart card is always shown, whether the data came from an
+online fetch or from offline exports; a card with nothing to show says what is missing. To
+write a report that opens with its data already loaded (to email or archive):
+
+```bash
+python3 web/tools/build.py --data jane.jsonl -o jane.html                      # online fetch
+python3 web/tools/build.py --data refs.ris PMC1234567.xml -o profile.html       # offline files
+```
+
+**Data checks.** Records are set aside, with the reason shown in the table, when they are
+editorial items (book reviews, announcements, contents), when the DOI carries a year well before
+the recorded one, or when a small tail of papers follows a 10+ year gap in output (typically old
+papers re-dated when a publisher put its archive online). Set *Use* to *in* to count one anyway.
+
+Source files live in `web/` (`core/` is shared logic, `app/` the page). Rebuild the single file
+with `python3 web/tools/build.py`; refresh the topic lexicon with `python3 web/tools/build_lexicon.py`.
+Tests: `node --test web/test/*.test.js`.
+
+## Command line (online fetch)
+
+```bash
+./credit-profile search "Jane Doe"                        # find the OpenAlex author id
+./credit-profile fetch --orcid 0000-0002-1825-0097 -o jane.jsonl
+./credit-profile profile jane.jsonl --csv jane.csv --svg jane.svg
+```
+
+Add a field baseline:
+
+```bash
+./credit-profile subfields "water science"                # -> subfield id, e.g. 2312
+./credit-profile cohort --subfield 2312 --years 2018-2025 --sample 1000
+./credit-profile profile jane.jsonl --cohort cohort-2312.json --index-svg jane-index.svg
+```
+
+Optional environment variables:
+
+| Variable | Purpose |
+|---|---|
+| `OPENALEX_MAILTO` / `CROSSREF_MAILTO` | your email, for the APIs' "polite pool" (faster, more reliable) |
+| `OPENALEX_API_KEY` | recommended. Free at openalex.org/settings/api. Without one, all keyless users on your network share a small daily budget, and paging falls back to `page=` (fine up to 10,000 works) |
+| `CREDIT_CACHE` | response cache directory (default `~/.cache/credit-profile`) |
+
+Every HTTP response is cached per URL, so re-running `fetch` or `cohort` is free.
+
+## Where the data comes from
+
+1. **OpenAlex** — author lookup (ORCID or id), their works, author position,
+   PMCID, and each paper's primary-topic subfield.
+2. **Crossref** `/works/{doi}` — CRediT contributor roles (schema 5.5+; still sparse).
+3. **Europe PMC** full-text JATS — `<role>` tags on open-access PMC papers. This is
+   where most structured roles live today.
+
+Structured CRediT metadata is used first. Free-text "Author contributions" statements are
+stored in the `.jsonl`; the report page reads CRediT roles from them when they follow one of
+the two common shapes (role first, MDPI: `Conceptualization, R.C. and A.A.; …`; name first,
+Elsevier: `Jane Doe: Conceptualization, Methodology. …`) and marks such roles with `*`.
+The CLI's own `profile` command does not parse them yet.
+
+`fetch` also keeps each work's OpenAlex author list, venue, citation count and open-access
+status, so co-author, team-size and venue charts work without role data.
+
+**Read the coverage line first.** Papers without role data count as *no data*,
+not *no contribution*. Coverage is typically well under half of an author's
+papers and lower for older or non-biomedical work.
+
+## What `profile` reports
+
+Per CRediT role:
+
+| Column | Meaning |
+|---|---|
+| `papers` | covered papers in which the author held the role |
+| `% cov` | share of covered papers |
+| `fract` | fractional credit: a role shared by k authors gives each 1/k |
+| `first/middle/last` | split by author position |
+| `index` | observed ÷ expected vs. co-authors (below) |
+| field `index` | observed ÷ expected vs. the field cohort (below) |
+
+Plus a leadership index (conceptualization, supervision, funding acquisition,
+project administration), a hands-on index (investigation, data curation,
+software, formal analysis, validation), and breadth (roles at or above 1.0).
+There is deliberately **no single overall score**.
+
+### Co-author index
+
+Expected = how often the author's own co-authors, in the same author position and
+team-size band (1-2, 3-5, 6-10, 11-20, 21+), held the role on the same papers.
+1.0 = typical among their collaborators. 95% CIs use Byar's approximation. Shown
+from 5 covered papers. Sparse cells (< 10 slots) back off to position only, then
+to all positions pooled, with a warning when pooling dominates (e.g. an author
+who is nearly always last author: their baseline is then mostly their students).
+
+### Field-cohort index
+
+`cohort` draws a seeded random sample of a subfield's articles, keeps those with
+structured roles, and stores each paper's roles per author slot. `profile
+--cohort` compares each of the author's papers with the cohort for *that paper's*
+subfield, same position and team-size band. Repeat `--cohort` for authors who
+publish across subfields. The author's own papers are excluded from the cohort;
+papers with no matching cohort are listed as not compared.
+
+By default the cohort samples only papers with a PMCID, which skews it toward
+biomedical and open-access venues. `--any-source` widens it (Crossref roles only
+for non-PMC papers, still rare). Under ~100 papers with roles, the field index is
+noisy and `cohort` says so.
+
+Percentiles against other authors are not computed: a random sample of papers
+rarely contains enough papers per author to rank them.
+
+## Limits worth stating whenever you share results
+
+- CRediT roles are **self-reported** by author teams; gift roles happen.
+- Many teams list "Writing – review & editing" for everyone.
+- Degree (lead / equal / supporting) is rarely recorded.
+- Coverage bias: authors who publish in CRediT-tagging journals look more complete.
+- Use profiles for context, not for ranking people (see DORA / CoARA).
+
+## Known unknowns (check on first real run)
+
+- **Crossref role JSON shape** is not yet documented in a stable form; the parser
+  accepts any author key containing `role`.
+- **OpenAlex filters**: `primary_topic.subfield.id` and `has_pmcid` are tried first,
+  with fallback to `topics.subfield.id` and local PMCID filtering on HTTP 400.
+- **OpenAlex paging**: `per_page` is capped at 100 and `sample` uses separately
+  seeded batches rather than paging, to work under either documented behaviour.
+
+## Tests
+
+```bash
+python3 -m unittest discover tests      # CLI: offline, fixtures only
+node --test web/test/*.test.js           # report page core: offline
+```
+
