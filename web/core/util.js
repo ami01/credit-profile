@@ -104,6 +104,30 @@
 
   CP.slot = (i, n) => (n === 1 ? "first" : i === 0 ? "first" : i === n - 1 ? "last" : "middle");
 
+  /* Authorship categories shown in the report: first author and corresponding author, kept apart
+     because they often differ (first = did the work, corresponding = answers for it). When the
+     source does not say who is corresponding (BibTeX, RIS, most older papers) that stays visible
+     as "not recorded" instead of being counted as "not corresponding".
+     The role index still uses author slots (CP.slot): cohorts and offline files have no corresponding flag. */
+  CP.AUTHORSHIP = [
+    ["first-corr", "First & corresponding"], ["first", "First only"], ["corr", "Corresponding only"], ["coauthor", "Co-author"],
+    ["first-nr", "First, corresponding not recorded"], ["coauthor-nr", "Not first, corresponding not recorded"],
+  ];
+  CP.AUTHORSHIP_LABEL = Object.fromEntries(CP.AUTHORSHIP);
+  /** w.position + w.corresponding (true | false | null = not recorded) -> category key */
+  CP.authorship = function (w) {
+    const first = w.position === "first";
+    if (w.corresponding === true) return first ? "first-corr" : "corr";
+    if (w.corresponding === false) return first ? "first" : "coauthor";
+    return first ? "first-nr" : "coauthor-nr";
+  };
+  /** filter values: "first" and "corresponding" include papers that are both */
+  CP.authorshipIs = function (w, f) {
+    const c = CP.authorship(w);
+    return f === "all" || (f === "first" ? c.startsWith("first") : f === "corresponding" ? c === "first-corr" || c === "corr"
+      : f === "both" ? c === "first-corr" : f === "coauthor" ? c === "coauthor" : false);
+  };
+
   CP.band = function (n) {
     for (const [hi, lab] of [[2, "1-2"], [5, "3-5"], [10, "6-10"], [20, "11-20"]]) if (n <= hi) return lab;
     return "21+";

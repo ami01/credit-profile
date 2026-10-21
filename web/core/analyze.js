@@ -122,6 +122,8 @@
 
   /* ---------------------------------------------------------------- the report */
   const inc = (m, k, n = 1) => m.set(k, (m.get(k) || 0) + n);
+  /** -> {category: n} with every CP.AUTHORSHIP key present */
+  const countBy = (ws, f) => ws.reduce((o, w) => (o[f(w)]++, o), Object.fromEntries(CP.AUTHORSHIP.map(([k]) => [k, 0])));
 
   /** works: the filtered set (target attached). all: every loaded work (for cohort self-exclusion). */
   CP.analyze = function (works, { all = works, cohorts = [], groupBy = "field", topGroups = 5 } = {}) {
@@ -142,15 +144,13 @@
         papers: held.length, share: cov.length ? held.length / cov.length : 0,
         fractional: held.reduce((a, w) => a + 1 / Math.max(1, w.authors.filter((x) => x.roles.includes(s)).length), 0),
         lead: held.filter((w) => (w.degree || {})[s] === "lead").length,
-        first: held.filter((w) => w.position === "first").length,
-        middle: held.filter((w) => w.position === "middle").length,
-        last: held.filter((w) => w.position === "last").length,
+        by: countBy(held, CP.authorship),   // papers per authorship category
       }, co.roles[s]);
     }
     R.groups = co.groups; R.baseline = Object.assign(co.baseline, { levels: co.levels }); R.indexed = co.indexed;
     R.field = cohorts.length ? fieldIndex(cov, all, cohorts) : null;
 
-    // timeline, by subject group and by author position
+    // timeline, by subject group and by authorship category
     const years = works.map((w) => w.year).filter(Boolean);
     R.yearRange = years.length ? [Math.min(...years), Math.max(...years)] : null;
     const groupOf = (w) => {
@@ -166,18 +166,18 @@
     R.groupsOrder = ranked.slice(0, topGroups).map((g) => g[0]);
     if (ranked.length > topGroups) R.groupsOrder.push("Other");
     if (gTot.has("Unclassified")) R.groupsOrder.push("Unclassified");
-    R.perYear = []; R.positionsPerYear = [];
+    R.perYear = []; R.authorshipPerYear = [];
     if (R.yearRange) for (let y = R.yearRange[0]; y <= R.yearRange[1]; y++) {
-      const ws = works.filter((w) => w.year === y), g = {}, p = { first: 0, middle: 0, last: 0, unknown: 0 };
+      const ws = works.filter((w) => w.year === y), g = {};
       for (const w of ws) {
         const k = keep.has(groupOf(w)) || groupOf(w) === "Unclassified" ? groupOf(w) : "Other";
-        g[k] = (g[k] || 0) + 1; p[w.position || "unknown"]++;
+        g[k] = (g[k] || 0) + 1;
       }
       R.perYear.push({ year: y, total: ws.length, groups: g });
-      R.positionsPerYear.push(Object.assign({ year: y }, p));
+      R.authorshipPerYear.push(Object.assign({ year: y }, countBy(ws, CP.authorship)));
     }
-    R.positions = { first: 0, middle: 0, last: 0, unknown: 0 };
-    for (const w of works) R.positions[w.position || "unknown"]++;
+    R.authorship = countBy(works, CP.authorship);
+    R.corrRecorded = works.filter((w) => w.corresponding != null).length;
     R.solo = works.filter((w) => (w.authors.length || w.nAuthors) === 1).length;
 
     // roles over time: share of covered papers per role, in year bins (>= 2 bins, ~5 years each)

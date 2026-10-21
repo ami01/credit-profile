@@ -14,13 +14,13 @@
     const authors = (w.authors || []).map((a) => {
       const n = a.family !== undefined ? a : CP.splitName(a.name || a);
       return { name: n.name || [n.given, n.family].filter(Boolean).join(" "), family: n.family || "", given: n.given || "",
-               orcid: CP.bareOrcid(a.orcid), roles: a.roles || [], degree: a.degree || {} };
+               orcid: CP.bareOrcid(a.orcid), roles: a.roles || [], degree: a.degree || {}, corresponding: a.corresponding ?? null };
     });
     const out = {
       doi: CP.normDoi(w.doi), title: clean(w.title), year: +w.year || null, venue: clean(w.venue),
       type: w.type || null, abstract: clean(w.abstract), keywords: (w.keywords || []).map(clean).filter(Boolean),
       url: w.url || null, authors, nAuthors: authors.length || w.nAuthors || null, position: w.position || null,
-      target: w.target ?? null, storedTarget: w.target ?? null, storedPosition: w.position || null, statement: w.statement || null, subjects: w.subjects || [],
+      target: w.target ?? null, storedTarget: w.target ?? null, storedPosition: w.position || null, storedCorresponding: w.corresponding ?? null, statement: w.statement || null, subjects: w.subjects || [],
       cited: w.cited ?? null, oa: w.oa || null, from: [].concat(w.from || []), openalex: w.openalex || null,
     };
     out.hasRoles = authors.some((a) => a.roles.length);
@@ -107,12 +107,14 @@
       // two different DOIs are two papers, even with the same title and year (series parts "I", "II"; replies)
       if (hit && w.doi && hit.doi && w.doi !== hit.doi) hit = null;
       if (!hit) { byKey.set(w.key, w); keys.forEach((k) => alias.has(k) || alias.set(k, w)); continue; }
-      for (const f of ["doi", "title", "year", "venue", "type", "abstract", "url", "statement", "cited", "oa", "openalex", "position", "storedPosition"])
+      for (const f of ["doi", "title", "year", "venue", "type", "abstract", "url", "statement", "cited", "oa", "openalex", "position", "storedPosition", "storedCorresponding"])
         if (hit[f] == null && w[f] != null) hit[f] = w[f];
       if (!hit.keywords.length) hit.keywords = w.keywords;
       if (w.subjects.length && !hit.subjects.some((s) => s.how === "openalex")) hit.subjects = w.subjects;
       if ((w.hasRoles && !hit.hasRoles) || (!hit.authors.length && w.authors.length)) {
         hit.authors = w.authors; hit.hasRoles = w.hasRoles; hit.target = w.target; hit.storedTarget = w.storedTarget; hit.rolesFrom = w.rolesFrom;
+      } else if (!hit.authors.some((a) => a.corresponding) && w.authors.some((a) => a.corresponding) && w.authors.length === hit.authors.length) {
+        hit.authors.forEach((a, i) => (a.corresponding = w.authors[i].corresponding));   // same list, only w knows who corresponds
       }
       hit.nAuthors = hit.authors.length || hit.nAuthors || w.nAuthors;
       hit.from = [...new Set(hit.from.concat(w.from))];
@@ -275,7 +277,8 @@
       out.push(CP.makeWork({
         title: r.title, year: r.year, type: r.type, doi: r.doi, openalex: r.openalex,
         venue: r.venue, cited: r.cited, oa: r.oa ? { status: r.oa } : null,
-        authors: (r.contributors || []).map((c) => ({ name: c.name, family: c.family, given: "", orcid: c.orcid, roles: c.roles, degree: c.degree })),
+        authors: (r.contributors || []).map((c) => ({ name: c.name, family: c.family, given: "", orcid: c.orcid, roles: c.roles, degree: c.degree, corresponding: c.corresponding })),
+        corresponding: r.corresponding,
         nAuthors: r.n_authors, position: r.position, target: r.target_index, statement: r.statement,
         subjects: sf ? [{ sub: String(sf.id), score: 1, how: "openalex" }] : [], from: "credit-profile",
       }));
@@ -310,8 +313,10 @@
         for (const s of CP.roleSlugs(attr(r.attrs, "vocab-term") || txt(r.body), uri))
           if (!roles.includes(s)) { roles.push(s); if (deg) degree[s] = deg; }
       }
-      authors.push({ name: [giv, fam].filter(Boolean).join(" ") || txt(first(c.body, "collab")), family: fam, given: giv, orcid, roles, degree });
+      const corresponding = attr(c.attrs, "corresp") === "yes" || all(c.body, "xref").some((x) => attr(x.attrs, "ref-type") === "corresp") || null;
+      authors.push({ name: [giv, fam].filter(Boolean).join(" ") || txt(first(c.body, "collab")), family: fam, given: giv, orcid, roles, degree, corresponding });
     }
+    if (!authors.some((a) => a.corresponding)) correspFromNote(authors, xml);
     let statement = null;
     const body = (s) => txt(s.replace(tagRe("title"), " "));   // the section's text without its heading
     for (const fn of all(xml, "fn")) if (attr(fn.attrs, "fn-type") === "con") { statement = body(fn.body); break; }
@@ -330,6 +335,22 @@
       authors, statement: statement && statement.slice(0, 4000), type: "article", from: "jats",
     });
   };
+
+  /** MDPI-style <corresp>: "*Correspondence: a.arabameri@modares.ac.ir (A.A.); x@y.vn (Q.B.P.)". Initials first,
+      then the e-mail name when initials are ambiguous. Marks authors only when every address resolves. */
+  function correspFromNote(authors, xml) {
+    const note = all(xml, "corresp").map((c) => txt(c.body)).join(" ");
+    const pairs = [...note.matchAll(/([\w.+-]+)@[\w.-]+\s*\(([^)]+)\)/g)];
+    if (!pairs.length) return;
+    const hits = pairs.map(([, user, ini]) => {
+      const i = whoIs(authors, ini);
+      if (i != null) return i;
+      const u = CP.fold(user.replace(/[._-]/g, " ")).replace(/ /g, "");
+      const by = authors.map((a, k) => (CP.fold(a.family || CP.splitName(a.name).family).replace(/ /g, "").length > 2 && u.includes(CP.fold(a.family || CP.splitName(a.name).family).replace(/ /g, "")) ? k : -1)).filter((k) => k >= 0);
+      return by.length === 1 ? by[0] : null;
+    });
+    if (hits.every((i) => i != null)) authors.forEach((a, k) => (a.corresponding = hits.includes(k)));
+  }
 
   /* ------------------------------------------------------------------ plain text */
   // A pasted reference list (APA, Vancouver, numbered, ...) or one DOI per line.

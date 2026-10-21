@@ -16,7 +16,7 @@ Open **`web/dist/credit-profile.html`** in any browser: it is one self-contained
 
 | You have | What you get |
 |---|---|
-| `.bib`, `.ris`, CSL-JSON / Zotero export, a pasted reference list or DOI list | output over time, author position, subjects, co-authors, venues |
+| `.bib`, `.ris`, CSL-JSON / Zotero export, a pasted reference list or DOI list | output over time, authorship (first / corresponding), subjects, co-authors, venues |
 | JATS article XML from PubMed Central (`.xml`) | the above **plus CRediT roles** |
 | a `.jsonl` from `./credit-profile fetch` (online) | the above with roles from Crossref / Europe PMC and OpenAlex subjects |
 | `cohort-*.json` from `./credit-profile cohort` | role index against the field |
@@ -89,7 +89,7 @@ Every HTTP response is cached per URL, so re-running `fetch` or `cohort` is free
 
 ## Where the data comes from
 
-1. **OpenAlex** — author lookup (ORCID or id), their works, author position,
+1. **OpenAlex** — author lookup (ORCID or id), their works, author position, corresponding author,
    PMCID, and each paper's primary-topic subfield.
 2. **Crossref** `/works/{doi}` — CRediT contributor roles (schema 5.5+; still sparse).
 3. **Europe PMC** full-text JATS — `<role>` tags on open-access PMC papers. This is
@@ -117,7 +117,7 @@ Per CRediT role:
 | `papers` | covered papers in which the author held the role |
 | `% cov` | share of covered papers |
 | `fract` | fractional credit: a role shared by k authors gives each 1/k |
-| `first/middle/last` | split by author position |
+| `first+corr/first/corr/co/not recorded` | split by authorship (below) |
 | `index` | observed ÷ expected vs. co-authors (below) |
 | field `index` | observed ÷ expected vs. the field cohort (below) |
 
@@ -125,6 +125,18 @@ Plus a leadership index (conceptualization, supervision, funding acquisition,
 project administration), a hands-on index (investigation, data curation,
 software, formal analysis, validation), and breadth (roles at or above 1.0).
 There is deliberately **no single overall score**.
+
+### Authorship
+
+Each paper is put in one category: **first & corresponding**, **first only**, **corresponding only**,
+or **co-author**. First and corresponding author are kept apart because they often differ: the first
+author usually did the work, the corresponding author answers for it. The corresponding author comes
+from OpenAlex (`is_corresponding`) online, or from JATS (`corresp="yes"`, a corresponding `xref`, or an
+MDPI-style correspondence note) offline. BibTeX and RIS do not record it, and OpenAlex rarely does for
+older papers: such papers are shown as **corresponding not recorded**, never as "not corresponding".
+
+The role index below still compares like with like by author *slot* (first, middle, last): field
+cohorts and offline files carry no corresponding flag to build that baseline from.
 
 ### Co-author index
 

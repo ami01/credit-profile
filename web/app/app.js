@@ -5,7 +5,10 @@
   const { h } = UI, $ = (id) => document.getElementById(id);
   /** replaceChildren that skips null/false (replaceChildren itself would print "null") */
   const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
-  const POS = [["first", "First author", "var(--s1)"], ["middle", "Middle author", "var(--s2)"], ["last", "Last author", "var(--s3)"]];
+  // authorship categories in fixed order; "not recorded" shares are neutral grey (missing information, not a category)
+  const AUTH_COLOR = { "first-corr": "var(--s1)", first: "var(--s2)", corr: "var(--s3)", coauthor: "var(--s4)", "first-nr": "var(--other)", "coauthor-nr": "var(--unk)" };
+  const AUTH = CP.AUTHORSHIP.map(([key, label]) => ({ key, label, color: AUTH_COLOR[key] }));
+  const AUTH_FILTER = [["all", "Any authorship"], ["first", "First author"], ["corresponding", "Corresponding author"], ["both", "First & corresponding"], ["coauthor", "Co-author"]];
   const GROUP_COLORS = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)"];
   const ROLE_SHORT = { "conceptualization": "Concept", "data-curation": "Data", "formal-analysis": "Analysis", "funding-acquisition": "Funding",
     "investigation": "Investigation", "methodology": "Method", "project-administration": "Admin", "resources": "Resources", "software": "Software",
@@ -89,7 +92,7 @@
     if (w.flag && S.overrides.get(w.key) !== "in") return "set aside: " + w.flag;
     if (S.years[0] && (!w.year || w.year < S.years[0])) return "before year range";
     if (S.years[1] && (!w.year || w.year > S.years[1])) return "after year range";
-    if (S.position !== "all" && w.position !== S.position) return "different author position";
+    if (S.position !== "all" && !CP.authorshipIs(w, S.position)) return "different authorship";
     if (S.rolesOnly && !(w.roles && w.roles.length)) return "no CRediT roles";
     const o = S.overrides.get(w.key);
     if (o === "out") return "excluded by you";
@@ -162,8 +165,8 @@
       onchange: (e) => { S.years[0] = +e.target.value || null; renderAll(); } });
     const y1 = h("input", { type: "number", value: S.years[1] || "", placeholder: yMax, min: 1900, max: 2100, "aria-label": "To year",
       onchange: (e) => { S.years[1] = +e.target.value || null; renderAll(); } });
-    const pos = h("select", { "aria-label": "Author position", onchange: (e) => { S.position = e.target.value; renderAll(); } },
-      [["all", "Any position"], ...POS.map(([k, l]) => [k, l])].map(([k, l]) => h("option", { value: k, selected: S.position === k }, l)));
+    const pos = h("select", { "aria-label": "Authorship", onchange: (e) => { S.position = e.target.value; renderAll(); } },
+      AUTH_FILTER.map(([k, l]) => h("option", { value: k, selected: S.position === k }, l)));
     const roles = h("input", { type: "checkbox", checked: S.rolesOnly, onchange: (e) => { S.rolesOnly = e.target.checked; renderAll(); } });
     const reset = h("button", { onclick: () => {
       Object.assign(S, { sel: { level: "all" }, threshold: 0.4, years: [null, null], position: "all", rolesOnly: false }); renderAll();
@@ -173,7 +176,7 @@
       h("label", { class: "field-label" }, "Years", h("span", { class: "row", style: { gap: "4px" } }, y0, "–", y1)),
       h("label", { class: "field-label" }, "Subject", subject),
       S.sel.level !== "all" ? h("label", { class: "field-label" }, "Min. relevance", h("span", { class: "row", style: { gap: "6px" } }, rel, relOut)) : null,
-      h("label", { class: "field-label" }, "Author position", pos),
+      h("label", { class: "field-label" }, "Authorship", pos),
       h("label", { class: "field-label" }, "Role data", h("span", { class: "row", style: { gap: "6px", height: "34px" } }, roles, h("span", null, "only papers with CRediT roles"))),
       reset);
   }
@@ -243,6 +246,14 @@
         h("span", { style: { width: Math.round(meter * 100) + "%" } })) : null);
   }
 
+  /** first / corresponding counts; corresponding only out of the papers where the source records it */
+  function authorshipTile(R) {
+    const a = R.authorship, first = a["first-corr"] + a.first + a["first-nr"], corr = a["first-corr"] + a.corr;
+    return tile("First / corresponding", R.corrRecorded ? `${first} / ${corr}` : `${first} / –`,
+      (R.corrRecorded ? `${a["first-corr"]} both · corresponding recorded on ${R.corrRecorded} of ${R.works}` : "corresponding author not recorded in these files")
+      + (R.solo ? ` · ${R.solo} solo` : ""));
+  }
+
   function renderTiles(R) {
     const total = mine().length, cov = R.works ? R.covered / R.works : 0;
     const scope = S.sel.level === "all" ? "all subjects" : "this subject";
@@ -250,7 +261,7 @@
       tile("Papers in view", String(R.works), `of ${total} by this author · ${scope}`),
       tile("Years active", R.yearRange ? (R.yearRange[0] === R.yearRange[1] ? String(R.yearRange[0]) : R.yearRange[0] + "–" + R.yearRange[1]) : "–",
         R.yearRange ? `${R.yearRange[1] - R.yearRange[0] + 1} years` : ""),
-      tile("First / last author", `${R.positions.first} / ${R.positions.last}`, `${R.positions.middle} middle${R.positions.unknown ? ", " + R.positions.unknown + " unknown" : ""}${R.solo ? " · " + R.solo + " solo" : ""}`),
+      authorshipTile(R),
       tile("Distinct co-authors", String(R.coauthors.distinct), R.coauthors.top[0] ? "most often: " + R.coauthors.top[0].name : ""),
       tile("With CRediT role data", `${R.covered}`, `${Math.round(cov * 100)}% of papers in view — read this first`, cov),
     ];
@@ -290,26 +301,26 @@
     }, [["Year", "Papers", ...groups.map((g) => g.label)], R.perYear.map((y) => [y.year, y.total, ...groups.map((g) => y.groups[g.key] || 0)])], [gToggle]));
 
     // 2. author position over time
-    const ps = POS.map(([key, label, color]) => ({ key, label, color })).concat(R.positions.unknown ? [{ key: "unknown", label: "Unknown", color: "var(--unk)" }] : []);
-    cards.push(card("positions", "Author position over time", "First author usually means led the work; last author often means senior or supervising (varies by field).", (el) => {
+    const ps = AUTH.filter((c) => R.authorship[c.key]);   // only categories that occur: colors stay fixed per category
+    cards.push(card("positions", "Authorship over time", "First author usually did the work; the corresponding author answers for the paper. Grey: the source does not say who is corresponding.", (el) => {
       if (!years.length) return empty("No publication years in view.")(el);
       fill(el, UI.legend(ps), h("div"));
-      UI.columns(el.lastChild, { cats: years, series: ps, value: (i, k) => R.positionsPerYear[i][k] || 0 });
-    }, [["Year", ...ps.map((p) => p.label)], R.positionsPerYear.map((y) => [y.year, ...ps.map((p) => y[p.key] || 0)])]));
+      UI.columns(el.lastChild, { cats: years, series: ps, value: (i, k) => R.authorshipPerYear[i][k] || 0 });
+    }, [["Year", ...ps.map((p) => p.label)], R.authorshipPerYear.map((y) => [y.year, ...ps.map((p) => y[p.key] || 0)])]));
 
     // 3. CRediT roles by position
     const order = CP.ROLE_KEYS.slice().sort((a, b) => R.roles[b].papers - R.roles[a].papers);
-    const pos3 = POS.map(([key, label, color]) => ({ key, label, color }));
+    const pos3 = AUTH.filter((c) => CP.ROLE_KEYS.some((s) => R.roles[s].by[c.key]));
     cards.push(card("roles", "CRediT roles", R.covered ? `Papers in which the author held each role, of ${R.covered} with role data (${Math.round(100 * R.covered / Math.max(1, R.works))}% of papers in view).` : "",
       R.covered ? (el) => {
         fill(el, UI.legend(pos3), h("div"));
         UI.hbars(el.lastChild, { max: R.covered, series: pos3, valueText: (r) => `${r.total} (${Math.round(100 * r.total / R.covered)}%)`,
-          rows: order.map((s) => ({ label: CP.ROLES[s], total: R.roles[s].papers, parts: { first: R.roles[s].first, middle: R.roles[s].middle, last: R.roles[s].last },
+          rows: order.map((s) => ({ label: CP.ROLES[s], total: R.roles[s].papers, parts: R.roles[s].by,
             tip: () => [{ value: R.roles[s].papers, label: "papers" }, { value: R.roles[s].fractional.toFixed(1), label: "fractional credit (shared roles split)" }]
-              .concat(pos3.filter((p) => R.roles[s][p.key]).map((p) => ({ value: R.roles[s][p.key], label: p.label, color: p.color }))) })) });
+              .concat(pos3.filter((p) => R.roles[s].by[p.key]).map((p) => ({ value: R.roles[s].by[p.key], label: p.label, color: p.color }))) })) });
       } : empty("No structured CRediT roles for this author in the papers in view. Add JATS XML files from PubMed Central, or a credit-profile .jsonl (online fetch) to get roles."),
-      R.covered ? [["Role", "Papers", "% of covered", "Fractional", "First", "Middle", "Last"], order.map((s) => { const r = R.roles[s];
-        return [CP.ROLES[s], r.papers, Math.round(100 * r.share) + "%", r.fractional.toFixed(1), r.first, r.middle, r.last]; })] : null));
+      R.covered ? [["Role", "Papers", "% of covered", "Fractional", ...AUTH.map((c) => c.label)], order.map((s) => { const r = R.roles[s];
+        return [CP.ROLES[s], r.papers, Math.round(100 * r.share) + "%", r.fractional.toFixed(1), ...AUTH.map((c) => r.by[c.key])]; })] : null));
 
     // 4. role index
     const fi = R.field && R.field.indexed ? R.field : null;
@@ -374,7 +385,7 @@
     const key = { year: (w) => -(w.year || 0), relevance: (w) => -relevanceOf(w), title: (w) => (w.title || "").toLowerCase() }[S.sort];
     rows.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
     const inN = S.view.length;
-    const head = ["Use", custom ? "★" : null, "Year", "Title", "Position", "Subject", showRel ? "Relevance" : null, "Roles", "Status"].filter((x) => x != null);
+    const head = ["Use", custom ? "★" : null, "Year", "Title", "Authorship", "Subject", showRel ? "Relevance" : null, "Roles", "Status"].filter((x) => x != null);
     const LIMIT = 600;
     const body = rows.slice(0, LIMIT).map((w) => {
       const reason = why(w), o = S.overrides.get(w.key) || "auto";
@@ -393,7 +404,7 @@
       return h("tr", { class: reason ? "off" : "" }, [
         h("td", null, tri), custom ? h("td", null, star) : null, h("td", null, w.year || "–"),
         h("td", null, title, w.venue ? h("div", { class: "small muted" }, w.venue) : null),
-        h("td", null, w.position || "–"), h("td", null, subj),
+        h("td", { title: w.position ? `author slot: ${w.position}` : "" }, w.position ? CP.AUTHORSHIP_LABEL[CP.authorship(w)] : "–"), h("td", null, subj),
         showRel ? h("td", null, h("span", { class: "relbar" }, h("span", { style: { width: Math.round(rel * 100) + "%" } })), Math.round(rel * 100) + "%") : null,
         h("td", null, (w.roles || []).map((r) => h("span", { class: "chip role", title: CP.ROLES[r] + (w.rolesFrom === "statement" ? " (read from the free-text statement)" : "") },
           ROLE_SHORT[r] + (w.rolesFrom === "statement" ? "*" : "")))),
@@ -435,10 +446,10 @@
   }
   function exportCsv() {
     const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-    const head = ["in_view", "reason", "year", "title", "venue", "doi", "position", "n_authors", "subfield", "field", "relevance", "roles", "citations"];
+    const head = ["in_view", "reason", "year", "title", "venue", "doi", "position", "authorship", "n_authors", "subfield", "field", "relevance", "roles", "citations"];
     const lines = [head.join(",")].concat(S.works.map((w) => {
       const r = why(w), sf = w.subjects[0] ? CP.subfield(w.subjects[0].sub) : null;
-      return [!r, r || "", w.year, w.title, w.venue, w.doi, w.position, w.authors.length || w.nAuthors, sf && sf.name, sf && sf.fieldName,
+      return [!r, r || "", w.year, w.title, w.venue, w.doi, w.position, w.position ? CP.authorship(w) : "", w.authors.length || w.nAuthors, sf && sf.name, sf && sf.fieldName,
         relevanceOf(w).toFixed(2), (w.roles || []).join(";"), w.cited].map(q).join(",");
     }));
     download(slug() + "-papers.csv", lines.join("\n"), "text/csv");
@@ -486,7 +497,7 @@
     applyHash(demo);
     addEventListener("hashchange", () => applyHash(demo));
   }
-  /** URL settings, e.g. report.html#demo&custom=meteorology,monsoon&from=2015&position=last
+  /** URL settings, e.g. report.html#demo&custom=meteorology,monsoon&from=2015&authorship=corresponding
       (used for sharing a view and by the browser extension). */
   function applyHash(demo) {
     const q = new URLSearchParams(location.hash.slice(1));
@@ -495,7 +506,7 @@
     if (!S.works.length) return;
     if (q.get("from")) S.years[0] = +q.get("from") || null;
     if (q.get("to")) S.years[1] = +q.get("to") || null;
-    if (["first", "middle", "last"].includes(q.get("position"))) S.position = q.get("position");
+    if (AUTH_FILTER.some(([k]) => k === q.get("authorship"))) S.position = q.get("authorship");
     if (q.get("custom")) { S.sel = { level: "custom" }; findTopics(q.get("custom")); }
     else if (/^(field|subfield|domain):\w+$/.test(q.get("subject") || "")) { const [level, id] = q.get("subject").split(":"); S.sel = { level, id }; }
     if (q.get("min")) S.threshold = Math.min(1, Math.max(0.1, +q.get("min") || 0.4));

@@ -309,12 +309,16 @@ def work_record(w, target):
     # parsing need it. A role source, when found, replaces it (its order and names are the paper's own).
     oa_authors = [{"name": (au.get("author") or {}).get("display_name") or au.get("raw_author_name") or "",
                    "family": None, "orcid": bare_orcid((au.get("author") or {}).get("orcid")),
-                   "roles": [], "degree": {}} for au in auths]
+                   "roles": [], "degree": {}, "corresponding": bool(au.get("is_corresponding"))} for au in auths]
+    # OpenAlex marks everyone False when it does not know: only a True somewhere makes False mean "not corresponding"
+    known = any(au.get("is_corresponding") for au in auths)
     rec = {"openalex": w["id"], "doi": doi_of(w), "subfield": subfield_of(w),
            "title": w.get("title"), "year": w.get("publication_year"), "type": w.get("type"),
            "venue": src.get("display_name"), "cited": w.get("cited_by_count"),
            "oa": (w.get("open_access") or {}).get("oa_status"),
-           "n_authors": len(auths), "position": pos, "source": None, "match": None,
+           "n_authors": len(auths), "position": pos,
+           "corresponding": bool(auths[pos_i].get("is_corresponding")) if known and pos_i is not None else None,
+           "source": None, "match": None,
            "roles": [], "degree": {}, "role_counts": {}, "statement": None, "contributors": oa_authors,
            "target_index": pos_i}
     for src, r in role_sources(rec["doi"], pmcid_of(w)):
@@ -411,6 +415,19 @@ MIN_PAPERS = 5    # no index below this many covered papers
 MIN_CELL = 10     # co-author slots needed before trusting a (position, band) cell
 LEADERSHIP = ("conceptualization", "supervision", "funding-acquisition", "project-administration")
 HANDS_ON = ("investigation", "data-curation", "software", "formal-analysis", "validation")
+
+# Authorship categories, as in the report page (web/core/util.js CP.AUTHORSHIP). First and corresponding
+# author are kept apart; "nr" = the source does not say who is corresponding (never read as "not corresponding").
+# The role index keeps using author slots (slot()): cohorts have no corresponding flag.
+AUTHORSHIP = {"first-corr": "first & corresponding", "first": "first only", "corr": "corresponding only",
+              "coauthor": "co-author", "first-nr": "first, corresponding not recorded",
+              "coauthor-nr": "not first, corresponding not recorded"}
+
+def authorship(r):
+    first, c = r.get("position") == "first", r.get("corresponding")
+    if c is True: return "first-corr" if first else "corr"
+    if c is False: return "first" if first else "coauthor"
+    return "first-nr" if first else "coauthor-nr"
 
 def slot(i, n):
     return "first" if i == 0 else "last" if i == n - 1 else "middle"
@@ -576,7 +593,7 @@ def aggregate(rows, min_year=None, who=None, cohorts=None):
             # fractional credit: a role shared by k authors gives each 1/k
             "fractional": sum(1 / max(r["role_counts"].get(s, 1), 1) for r in held),
             "lead": sum(1 for r in held if (r.get("degree") or {}).get(s) == "lead"),
-            **{p: sum(1 for r in held if r.get("position") == p) for p in ("first", "middle", "last")},
+            "by": {k: sum(1 for r in held if authorship(r) == k) for k in AUTHORSHIP},
         }
     srcs = {}
     for r in cov: srcs[r["source"]] = srcs.get(r["source"], 0) + 1
@@ -623,7 +640,7 @@ def cmd_profile(args):
     else:
         print("index not shown: no co-authors with recorded roles\n")
     print(f"{'Role':<28}{'papers':>7}{'% cov':>7}{'fract':>7}" + (f"{'index':>7}  {'95% CI':<11}" if ix else "")
-          + "  first/middle/last")
+          + "  first+corr/first/corr/co/not recorded")
     key = (lambda kv: -(kv[1]["index"] or 0)) if ix else (lambda kv: -kv[1]["papers"])
     for s, st in sorted(ag["roles"].items(), key=key):
         col = ""
@@ -631,7 +648,8 @@ def cmd_profile(args):
             col = (f"{st['index']:>7.2f}  {st['lo']:.2f}-{st['hi']:<6.2f}" if st["index"] is not None
                    else f"{'-':>7}  {'':<11}")
         print(f"{ROLES[s]:<28}{st['papers']:>7}{100*st['share']:>6.0f}%{st['fractional']:>7.1f}{col}"
-              f"  {st['first']}/{st['middle']}/{st['last']}")
+              f"  {st['by']['first-corr']}/{st['by']['first']}/{st['by']['corr']}/{st['by']['coauthor']}"
+              f"/{st['by']['first-nr'] + st['by']['coauthor-nr']}")
     if ix:
         g = ag["groups"]
         for name in ("leadership", "hands-on"):
@@ -684,14 +702,14 @@ def cmd_profile(args):
     if args.csv:
         with open(args.csv, "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
-            w.writerow(["role", "papers", "share_of_covered", "fractional", "first", "middle", "last", "lead",
+            w.writerow(["role", "papers", "share_of_covered", "fractional", *(k.replace("-", "_") for k in AUTHORSHIP), "lead",
                         "expected", "index", "ci_low", "ci_high",
                         "field_expected", "field_index", "field_ci_low", "field_ci_high"])
             r4 = lambda x: "" if x is None or not ag["indexed"] else round(x, 4)
             f4 = lambda x: "" if x is None else round(x, 4)
             for s, st in ag["roles"].items():
                 w.writerow([ROLES[s], st["papers"], round(st["share"], 4), round(st["fractional"], 3),
-                            st["first"], st["middle"], st["last"], st["lead"],
+                            *(st["by"][k] for k in AUTHORSHIP), st["lead"],
                             r4(st["expected"]), r4(st["index"]), r4(st["lo"]), r4(st["hi"])]
                            + ([f4(fi["roles"][s][k]) for k in ("expected", "index", "lo", "hi")]
                               if fi and fi["indexed"] else ["", "", "", ""]))
@@ -711,9 +729,12 @@ def esc(s):
     return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 def svg(who, ag):
-    """Horizontal stacked bars: papers per role, split by author position."""
+    """Horizontal stacked bars: papers per role, split by authorship category (same colours as the page)."""
     order = sorted(ROLES, key=lambda s: -ag["roles"][s]["papers"])
-    parts = [("first", "First author"), ("middle", "Middle author"), ("last", "Last author")]
+    short = {"first-corr": "First & corr.", "first": "First only", "corr": "Corr. only", "coauthor": "Co-author",
+             "first-nr": "First, corr. not recorded", "coauthor-nr": "Other, corr. not recorded"}
+    cls = dict(zip(AUTHORSHIP, ("s1", "s2", "s3", "s4", "g1", "g2")))
+    parts = [(k, short[k]) for k in AUTHORSHIP if any(ag["roles"][s]["by"][k] for s in ROLES)]
     W, L, R, top, row, bar = 760, 190, 96, 92, 28, 16
     H = top + row * len(order) + 24
     scale = (W - L - R) / max(ag["covered"], 1)
@@ -721,9 +742,11 @@ def svg(who, ag):
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
          f'font-family="system-ui,-apple-system,Segoe UI,sans-serif" role="img">',
          "<style>", ".bg{fill:#fcfcfb}.t1{fill:#0b0b0b}.t2{fill:#52514e}.grid{stroke:#e4e3df}"
-         ".s1{fill:#2a78d6}.s2{fill:#eb6834}.s3{fill:#1baf7a}.gap{stroke:#fcfcfb;stroke-width:2}"
-         "@media (prefers-color-scheme:dark){.bg{fill:#1a1a19}.t1{fill:#f0efec}.t2{fill:#c3c2b7}"
-         ".grid{stroke:#3a3a37}.s1{fill:#3987e5}.s2{fill:#d95926}.s3{fill:#199e70}.gap{stroke:#1a1a19}}",
+         ".s1{fill:#2a78d6}.s2{fill:#eb6834}.s3{fill:#1baf7a}.s4{fill:#eda100}.g1{fill:#a3a29b}.g2{fill:#d4d3cc}"
+         ".gap{stroke:#fcfcfb;stroke-width:2}"
+         "@media (prefers-color-scheme:dark){.bg{fill:#1a1a19}.t1{fill:#f0efec}.t2{fill:#c3c2b7}.grid{stroke:#3a3a37}"
+         ".s1{fill:#3987e5}.s2{fill:#d95926}.s3{fill:#199e70}.s4{fill:#c98500}.g1{fill:#6f6e69}.g2{fill:#3f3f3c}"
+         ".gap{stroke:#1a1a19}}",
          "</style>",
          f'<title>CRediT roles: {esc(who.get("name", ""))}</title>',
          f'<rect class="bg" width="{W}" height="{H}"/>',
@@ -732,10 +755,10 @@ def svg(who, ag):
          f'<text class="t2" x="16" y="48" font-size="12.5">Papers in which the author held each role, '
          f'of {ag["covered"]} with structured role data ({pct:.0f}% of {ag["works"]} works)</text>']
     lx = 16
-    for i, (_, lab) in enumerate(parts):
-        o.append(f'<rect class="s{i+1}" x="{lx}" y="62" width="11" height="11" rx="2"/>'
+    for k, lab in parts:
+        o.append(f'<rect class="{cls[k]}" x="{lx}" y="62" width="11" height="11" rx="2"/>'
                  f'<text class="t2" x="{lx+16}" y="72" font-size="12">{lab}</text>')
-        lx += 120
+        lx += 30 + 6.6 * len(lab)
     for k in range(0, ag["covered"] + 1, max(1, ag["covered"] // 5)):
         x = L + k * scale
         o.append(f'<line class="grid" x1="{x:.1f}" x2="{x:.1f}" y1="{top-6}" y2="{H-20}"/>'
@@ -744,11 +767,11 @@ def svg(who, ag):
         st, y = ag["roles"][s], top + j * row
         o.append(f'<text class="t1" x="{L-10}" y="{y+bar-3}" font-size="12.5" text-anchor="end">{esc(ROLES[s])}</text>')
         x = L
-        for i, (p, lab) in enumerate(parts):
-            n = st[p]
+        for p, lab in parts:
+            n = st["by"][p]
             if not n: continue
             w = n * scale
-            o.append(f'<rect class="s{i+1} gap" x="{x:.1f}" y="{y}" width="{w:.1f}" height="{bar}" rx="3">'
+            o.append(f'<rect class="{cls[p]} gap" x="{x:.1f}" y="{y}" width="{w:.1f}" height="{bar}" rx="3">'
                      f'<title>{esc(ROLES[s])} · {lab}: {n} paper{"s" if n != 1 else ""}</title></rect>')
             x += w
         o.append(f'<text class="t1" x="{L + st["papers"]*scale + 6:.1f}" y="{y+bar-3}" font-size="12">'

@@ -181,7 +181,8 @@ test("analysis: hand-computed co-author index and report aggregates", () => {
   CP.attachTarget(ws, { names: ["Anna Muller"] });
   const R = CP.analyze(ws);
   assert.equal(R.covered, 5);
-  assert.equal(R.positions.first, 5);
+  assert.equal(R.authorship["first-nr"], 5);   // first author; nothing says who is corresponding
+  assert.equal(R.roles.conceptualization.by["first-nr"], 5);
   // co-author slots are all "last", so the target (first) backs off to pooled: expected = 5 * 1/5 = 1
   assert.equal(R.baseline.levels.all, 5);
   assert.equal(R.roles.conceptualization.expected, 1);
@@ -282,4 +283,31 @@ test("merge: same title and year but different DOIs stay separate; statement rol
   const jats = CP.makeWork({ title: "T", year: 2021, doi: "10.1000/x", authors: [{ name: "Jane Doe" }], statement: "Methodology, J.D." });
   const [m] = CP.mergeWorks([ris, jats]);
   assert.deepEqual([m.rolesFrom, m.authors[0].roles], ["statement", ["methodology"]]);
+});
+
+test("authorship: first and corresponding kept apart, 'not recorded' never counted as 'not corresponding'", () => {
+  const contrib = (sur, giv, extra = "") => `<contrib contrib-type="author"${extra}><name><surname>${sur}</surname><given-names>${giv}</given-names></name></contrib>`;
+  const jats = (contribs, back = "") => `<article><front><article-meta><title-group><article-title>T</article-title></title-group>` +
+    `<contrib-group>${contribs}</contrib-group></article-meta></front><back>${back}</back></article>`;
+  // corresp="yes" on the second author: the target (first) is first only
+  const a = CP.parseJATS(jats(contrib("Doe", "Jane") + contrib("Roe", "Rita", ' corresp="yes"')));
+  // MDPI note: "A.A." is ambiguous (Arabameri, Arora), the e-mail name settles it
+  const b = CP.parseJATS(jats(contrib("Doe", "Jane") + contrib("Arabameri", "Alireza") + contrib("Arora", "Aman"),
+    "<corresp>*Correspondence: a.arabameri@x.ir (A.A.); jd@y.org (J.D.)</corresp>"));
+  const c = CP.parseJATS(jats(contrib("Roe", "Rita") + contrib("Doe", "Jane", ' corresp="yes"')));
+  const d = CP.parseJATS(jats(contrib("Doe", "Jane") + contrib("Roe", "Rita")));      // nobody flagged
+  const ws = [a, b, c, d];
+  CP.attachTarget(ws, { names: ["Jane Doe"] });
+  assert.deepEqual(b.authors.map((x) => x.corresponding), [true, true, false]);
+  assert.deepEqual(ws.map(CP.authorship), ["first", "first-corr", "corr", "first-nr"]);
+  assert.deepEqual(["first", "corresponding", "both", "coauthor"].map((f) => ws.filter((w) => CP.authorshipIs(w, f)).length), [3, 2, 1, 0]);
+  const R = CP.analyze(ws);
+  assert.deepEqual([R.authorship["first-corr"], R.authorship.first, R.authorship.corr, R.authorship["first-nr"], R.corrRecorded], [1, 1, 1, 1, 3]);
+  // .jsonl: the CLI's own verdict for its author is kept
+  const jl = [JSON.stringify({ _author: { id: "A1", name: "Jane Doe" } }),
+    JSON.stringify({ doi: "10.1000/j", title: "J", year: 2020, position: "first", target_index: 0, corresponding: false,
+      contributors: [{ name: "Jane Doe", roles: [] }, { name: "Rita Roe", roles: [] }] })].join("\n");
+  const js = CP.parseJSONL(jl);
+  CP.attachTarget(js, js.author);
+  assert.equal(CP.authorship(js[0]), "first");
 });

@@ -59,6 +59,8 @@ WORKS = {"meta": {"next_cursor": "abc"}, "results": [
     oa_work(1, "10.1/jats", 0, 2, pmcid="PMC123"),     # roles via Europe PMC
     oa_work(2, "10.1/cr", 1, 2),                        # roles via Crossref (last author)
     oa_work(3, "10.1/none", 0, 1)]}                     # nothing
+WORKS["results"][1]["authorships"][1]["is_corresponding"] = True     # target corresponds on 10.1/cr
+WORKS["results"][0]["authorships"][1]["is_corresponding"] = True     # a co-author corresponds on 10.1/jats
 FAKE = {
     "authors/orcid:0000-0002-1825-0097": json.dumps(AUTHOR),
     "cursor=%2A": json.dumps(WORKS),
@@ -180,8 +182,10 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual((ag["works"], ag["covered"]), (3, 2))
         self.assertEqual(ag["sources"], {"europepmc": 1, "crossref": 1})
         m = ag["roles"]["methodology"]   # shared with Rossi -> half credit
-        self.assertEqual((m["papers"], m["fractional"], m["first"], m["lead"]), (1, 0.5, 1, 1))
-        self.assertEqual(ag["roles"]["supervision"]["last"], 1)
+        self.assertEqual((m["papers"], m["fractional"], m["by"]["first"], m["lead"]), (1, 0.5, 1, 1))   # first, not corresponding
+        self.assertEqual(ag["roles"]["supervision"]["by"]["corr"], 1)       # last author who corresponds
+        self.assertEqual([by[d]["corresponding"] for d in ("10.1/jats", "10.1/cr", "10.1/none")], [False, True, None])
+        self.assertEqual([cp.authorship(by[d]) for d in ("10.1/jats", "10.1/cr", "10.1/none")], ["first", "corr", "first-nr"])
         self.assertEqual(ag["roles"]["software"]["papers"], 0)  # Li's role, not the target's
 
         csv_p, svg_p = os.path.join(self.tmp, "r.csv"), os.path.join(self.tmp, "r.svg")

@@ -44,6 +44,12 @@
         const [given, family] = nm.split(" ");
         return { name: nm, given, family, roles };
       });
+      // corresponding author: not recorded before 2011; later one per paper, Asha herself more often as her career goes on
+      if (year >= 2011) {
+        const mine = rnd() < (career < 0.35 ? 0.3 : career < 0.6 ? 0.55 : 0.9);
+        const k = mine ? names.indexOf("ME") : names.findIndex((nm) => nm !== "ME");
+        authors.forEach((a, i) => (a.corresponding = i === k));
+      }
       works.push({ title: title + (works.length % 3 ? "" : ": a case study"), year, venue, keywords: kw.split("; "), authors,
         doi: "10.5555/demo." + (works.length + 1), cited: Math.floor(rnd() * 40 * (2026 - year) / 6),
         oa: { status: pick(["gold", "green", "closed", "hybrid", "bronze"]) }, from: "demo" });

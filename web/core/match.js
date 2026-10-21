@@ -41,6 +41,10 @@
         w.position = target.fromFile ? w.storedPosition : null;
         w.targetHow = w.position ? "openalex" : null;
       }
+      // corresponding: true / false when the source flags someone as corresponding, null when it flags nobody
+      const known = w.authors.some((a) => a.corresponding === true);
+      w.corresponding = target.fromFile && w.storedCorresponding != null ? w.storedCorresponding
+        : w.target != null && known ? w.authors[w.target].corresponding === true : null;
       w.roles = w.target != null && w.authors[w.target] ? w.authors[w.target].roles : [];
       w.degree = w.target != null && w.authors[w.target] ? w.authors[w.target].degree : {};
     }
