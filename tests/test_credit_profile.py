@@ -114,7 +114,8 @@ class Parsers(unittest.TestCase):
              '<given-names>Jane</given-names></name></contrib></contrib-group></article-meta></front><back>'
              '<notes><title>Author Contributions</title><p>Conceptualization, J.D.</p></notes></back></article>')
         r = cp.roles_from_jats(x)
-        self.assertEqual((r["contributors"], r["statement"]), ([], "Conceptualization, J.D."))
+        self.assertEqual(r["statement"], "Conceptualization, J.D.")
+        self.assertEqual((r["roles_from"], r["contributors"][0]["roles"]), ("statement", ["conceptualization"]))
 
     def test_jats_comma_packed_roles(self):
         # Europe PMC style: every role in one <role> tag
@@ -446,3 +447,30 @@ class Cache(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class Statements(unittest.TestCase):
+    """Shared with the report page's tests: both parsers must agree on every case."""
+    def test_shared_fixture_cases(self):
+        with open(os.path.join(HERE, "fixtures", "statements.json"), encoding="utf-8") as f:
+            cases = json.load(f)["cases"]
+        for case in cases:
+            with self.subTest(case["name"]):
+                cs = [{"name": n, "family": None, "orcid": None, "roles": [], "degree": {}} for n in case["authors"]]
+                assigned, unresolved = cp.parse_statement(cs, case["statement"])
+                self.assertEqual([c["roles"] for c in cs], case["roles"])
+                self.assertEqual((assigned, unresolved), (case["assigned"], case["unresolved"]))
+
+    def test_old_jsonl_rows_are_parsed_on_load(self):
+        # fetched before statement parsing: OpenAlex author list + statement, no roles
+        row = {"doi": "10.1/s", "year": 2021, "position": "first", "target_index": 0, "n_authors": 2, "source": None,
+               "roles": [], "statement": "Conceptualization, J.D.; software, B.R.",
+               "contributors": [{"name": "Jane Doe", "family": None, "roles": []}, {"name": "Bruno Rossi", "family": None, "roles": []}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "a.jsonl")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(json.dumps({"_author": {"name": "Jane Doe", "names": ["Jane Doe"]}}) + "\n" + json.dumps(row) + "\n")
+            _, rows = cp.load(path)
+        self.assertEqual((rows[0]["roles"], rows[0]["roles_from"], rows[0]["role_counts"]["software"]),
+                         (["conceptualization"], "statement", 1))
+        ag = cp.aggregate(rows)
+        self.assertEqual((ag["covered"], ag["from_statement"], ag["roles"]["conceptualization"]["from_statement"]), (1, 1, 1))

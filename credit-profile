@@ -197,8 +197,98 @@ def roles_from_jats(xml):
                                             "contribution" in text(el.find("title")).lower())):
             # body only, not its heading (a bare <fn>text</fn> has no child elements)
             stmt = (" ".join(text(c) for c in el if c.tag != "title") or text(el))[:4000]; break
+    if not any_roles and stmt and parse_statement(out, stmt)[0]:   # no <role> tags: read the statement
+        return {"contributors": out, "statement": stmt, "roles_from": "statement"}
     if not any_roles and not stmt: return None
     return {"contributors": out if any_roles else [], "statement": stmt}
+
+# ---------------------------------------------------------------- free-text CRediT statements
+# Port of CP.parseStatement (web/core/importers.js); tests/fixtures/statements.json holds the cases
+# both implementations must agree on. Two common shapes:
+#   role first (MDPI, Frontiers): "Conceptualization, R.C., A.A. (Alireza Arabameri) and Q.B.P.; data curation, R.C."
+#   name first (Elsevier):       "Romulus Costache: Conceptualization, Methodology. Alireza Arabameri: Data curation."
+# Only CRediT role names are read; prose such as "R.C. designed the study" yields nothing.
+
+def _letters(s):
+    return "".join(p[0] for p in fold(s).split())
+
+def _name_parts(c):
+    """-> (given, family); OpenAlex author lists carry only a display name"""
+    full = " ".join((c.get("name") or "").split())
+    fam = c.get("family") or (full.rsplit(" ", 1)[-1] if full else "")
+    given = full[: -len(fam)].strip() if fam and full.endswith(fam) else ""
+    return given, fam
+
+def who_is(contribs, tok):
+    """'R.C.' | 'A.A. (Aman Arora)' | 'Romulus Costache' -> index into contribs, or None when not unique"""
+    full = re.search(r"\(([^)]+)\)", tok)
+    bare = re.sub(r"\(.*\)", "", tok).strip()
+    if full or not re.fullmatch(r"(?:[A-Z][a-z]?\.?[\s-]*){1,5}", bare):   # a written-out name
+        named = [dict(c, family=_name_parts(c)[1]) for c in contribs]
+        return match({"orcid": None, "names": [full.group(1) if full else bare]}, named, None, -1)[0]
+    ini = re.sub(r"[^A-Za-z]", "", bare).lower()
+    parts = [(_letters(g + " " + f), _letters(f)[:1]) for g, f in map(_name_parts, contribs)]
+    # exact initials first ("Q.B.P." = Quoc Bao Pham); then first + family initial ("R.C." = Romulus Dumitru Costache)
+    for ok in (lambda a, f: a == ini, lambda a, f: len(ini) >= 2 and a[:1] == ini[0] and f == ini[-1]):
+        hits = [i for i, (a, f) in enumerate(parts) if ok(a, f)]
+        if len(hits) == 1: return hits[0]
+        if len(hits) > 1: return None
+    return None
+
+def _role_list(s):
+    return [x for x in (role_slug(re.sub(r"[—–-]", " ", p)) for p in re.split(r"[,;]|\band\b|&(?!\s*editing)", s, flags=re.I)) if x]
+
+def _people(s):
+    return [x.strip() for x in re.split(r",\s*|\s+and\s+|\s*&\s*", s) if x.strip()]
+
+def parse_statement(contribs, statement):
+    """Assign roles from a statement onto contribs (in place, only to those without roles).
+    -> (assigned, unresolved tokens)"""
+    t = re.sub(r"^\s*author(?:s'?|'s)? contributions?:?\s*", "", statement or "", flags=re.I)
+    t = " ".join(re.sub(r"\s*All authors (?:have )?read[\s\S]*$", "", t, flags=re.I).split())
+    found, unresolved = [[] for _ in contribs], []
+    def give(i, slugs):
+        for s in slugs:
+            if s not in found[i]: found[i].append(s)
+    for clause in t.split(";"):           # role first: the label ends at the first ", " ": " or ". "
+        m = re.match(r"^\s*([A-Za-z][^,:.]*?)\s*[,:.]\s+(.+)$", clause, re.S)
+        slug = m and role_slug(re.sub(r"[—–-]", " ", m.group(1)))
+        if not slug: continue
+        for tok in _people(m.group(2)):
+            i = who_is(contribs, tok)
+            if i is None: unresolved.append(tok)
+            else: give(i, [slug])
+    if not any(found):                     # name first: "Name: role, role. Name2: role."
+        parts, name = re.split(r":\s*", t), None
+        name = parts[0]
+        for k in range(1, len(parts)):
+            last = k == len(parts) - 1
+            cut = None if last else re.search(r"[.;]\s+(?=[^.;]*$)", parts[k])
+            roles = parts[k] if last else parts[k][:cut.start()] if cut else ""
+            nxt = "" if last else re.sub(r"^[.;\s]+", "", parts[k][cut.start() + 1:]) if cut else ""
+            slugs = _role_list(roles)
+            if slugs:
+                i = who_is(contribs, name.strip())
+                if i is None: unresolved.append(name.strip())
+                else: give(i, slugs)
+            name = nxt
+    assigned = 0
+    for c, f in zip(contribs, found):
+        if f and not c.get("roles"):
+            c["roles"] = f; assigned += 1
+    return assigned, unresolved
+
+def apply_statement(r):
+    """A .jsonl row with a statement and an author list but no roles (older files, or a statement
+    found without role tags): read the roles now. -> True when roles were assigned"""
+    cs = r.get("contributors") or []
+    if r.get("roles") or r.get("source") or not r.get("statement") or not cs: return False
+    if not parse_statement(cs, r["statement"])[0]: return False
+    r.update(source="statement", roles_from="statement",
+             role_counts={s: sum(s in c["roles"] for c in cs) for s in ROLES})
+    i = r.get("target_index")
+    if i is not None and i < len(cs): r["roles"] = cs[i]["roles"]
+    return True
 
 # ---------------------------------------------------------------- matching
 
@@ -318,14 +408,15 @@ def work_record(w, target):
            "oa": (w.get("open_access") or {}).get("oa_status"),
            "n_authors": len(auths), "position": pos,
            "corresponding": bool(auths[pos_i].get("is_corresponding")) if known and pos_i is not None else None,
-           "source": None, "match": None,
+           "source": None, "match": None, "roles_from": None,
            "roles": [], "degree": {}, "role_counts": {}, "statement": None, "contributors": oa_authors,
            "target_index": pos_i}
     for src, r in role_sources(rec["doi"], pmcid_of(w)):
         rec["statement"] = rec["statement"] or r["statement"]
         if not r["contributors"]: continue
         i, how = match(tgt, r["contributors"], pos_i, len(auths))
-        rec.update(source=src, match=how, contributors=r["contributors"], target_index=i)
+        rec.update(source=src, match=how, contributors=r["contributors"], target_index=i,
+                   roles_from=r.get("roles_from", "structured"))
         rec["role_counts"] = {s: sum(s in c["roles"] for c in r["contributors"]) for s in ROLES}
         if i is not None:
             rec["roles"], rec["degree"] = r["contributors"][i]["roles"], r["contributors"][i]["degree"]
@@ -349,7 +440,8 @@ def cmd_fetch(args):
                 print(f"  ! {w.get('doi') or w['id']}: {e}", file=sys.stderr); continue
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             n += 1; got += bool(rec["roles"])
-            tag = (f"{rec['source']}/{rec['match']}" if rec["roles"] else
+            tag = (f"{rec['source']}/{rec['match']}" + (" (statement)" if rec["roles_from"] == "statement" else "")
+                   if rec["roles"] else
                    "roles, author unmatched" if rec["source"] else
                    "statement only" if rec["statement"] else "-")
             print(f"  {rec['year'] or '????'} {(rec['doi'] or rec['openalex'])[:40]:<40} {tag}",
@@ -381,7 +473,8 @@ def cmd_cohort(args):
             print(f"  ! {doi_of(w) or w['id']}: {e}", file=sys.stderr); continue
         if hit:
             papers.append({"doi": doi_of(w), "openalex": w["id"], "year": w.get("publication_year"),
-                           "source": hit[0], "roles": [c["roles"] for c in hit[1]["contributors"]]})
+                           "source": hit[0], "roles_from": hit[1].get("roles_from", "structured"),
+                           "roles": [c["roles"] for c in hit[1]["contributors"]]})
         if k % 50 == 0:
             print(f"  {k}/{len(works)} sampled, {len(papers)} with roles", file=sys.stderr)
     meta = {"subfield": {"id": sid, "name": name}, "filter": filt, "population": population,
@@ -399,11 +492,13 @@ def cmd_cohort(args):
 
 def load(path):
     head, rows = None, []
-    for line in open(path, encoding="utf-8"):
-        if not line.strip(): continue
-        r = json.loads(line)
-        if "_author" in r: head = r["_author"]
-        else: rows.append(r)
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if not line.strip(): continue
+            r = json.loads(line)
+            if "_author" in r: head = r["_author"]
+            else: rows.append(r)
+    for r in rows: apply_statement(r)    # files fetched before statement parsing, or statement-only rows
     return head or {}, rows
 
 # ---------------------------------------------------------------- co-author baseline
@@ -594,6 +689,7 @@ def aggregate(rows, min_year=None, who=None, cohorts=None):
             "fractional": sum(1 / max(r["role_counts"].get(s, 1), 1) for r in held),
             "lead": sum(1 for r in held if (r.get("degree") or {}).get(s) == "lead"),
             "by": {k: sum(1 for r in held if authorship(r) == k) for k in AUTHORSHIP},
+            "from_statement": sum(1 for r in held if r.get("roles_from") == "statement"),
         }
     srcs = {}
     for r in cov: srcs[r["source"]] = srcs.get(r["source"], 0) + 1
@@ -607,6 +703,7 @@ def aggregate(rows, min_year=None, who=None, cohorts=None):
     return {"works": len(rows), "covered": len(cov), "sources": srcs,
             "unmatched": sum(1 for r in rows if r["source"] and not r["roles"]),
             "statement_only": sum(1 for r in rows if r.get("statement") and not r["source"]),
+            "from_statement": sum(1 for r in cov if r.get("roles_from") == "statement"),
             "roles": stats, "groups": groups, "baseline": base,
             "indexed": len(cov) >= MIN_PAPERS and base["slots"] > 0,
             "field": field_index(cov, who or {}, all_rows, cohorts) if cohorts else None,
@@ -621,7 +718,11 @@ def cmd_profile(args):
     print(f"works: {ag['works']}   with CRediT roles for this author: {ag['covered']} ({pct:.0f}%)  "
           + " ".join(f"[{k} {v}]" for k, v in ag["sources"].items()))
     print(f"roles present but author not matched: {ag['unmatched']}   "
-          f"free-text statement only (not parsed yet): {ag['statement_only']}\n")
+          f"free-text statement not readable as roles: {ag['statement_only']}")
+    if ag["from_statement"]:
+        print(f"roles read from a free-text \"Author contributions\" statement, not structured metadata: "
+              f"{ag['from_statement']} (marked * below)")
+    print()
     if not ag["covered"]:
         print("No structured CRediT data for this author -- nothing to profile."); return
     b, ix = ag["baseline"], ag["indexed"]
@@ -647,7 +748,8 @@ def cmd_profile(args):
         if ix:
             col = (f"{st['index']:>7.2f}  {st['lo']:.2f}-{st['hi']:<6.2f}" if st["index"] is not None
                    else f"{'-':>7}  {'':<11}")
-        print(f"{ROLES[s]:<28}{st['papers']:>7}{100*st['share']:>6.0f}%{st['fractional']:>7.1f}{col}"
+        n = f"{st['papers']}{'*' if st['from_statement'] else ''}"
+        print(f"{ROLES[s]:<28}{n:>7}{100*st['share']:>6.0f}%{st['fractional']:>7.1f}{col}"
               f"  {st['by']['first-corr']}/{st['by']['first']}/{st['by']['corr']}/{st['by']['coauthor']}"
               f"/{st['by']['first-nr'] + st['by']['coauthor-nr']}")
     if ix:

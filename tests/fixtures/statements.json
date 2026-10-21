@@ -1,0 +1,47 @@
+{
+  "_about": "Free-text CRediT statements. Both parsers (credit-profile parse_statement, web/core CP.parseStatement) must give exactly these results. authors: display names as a source lists them; roles: expected per author, in order of first mention; unresolved: tokens that name nobody unambiguously.",
+  "cases": [
+    {
+      "name": "MDPI role first: initials, a disambiguated duplicate, middle names, 'writing—original draft.'",
+      "authors": ["Romulus Dumitru Costache", "Alireza Arabameri", "Quoc Bao Pham", "Aman Arora", "Iulia Costache"],
+      "statement": "Conceptualization, R.C., A.A. (Alireza Arabameri) and Q.B.P.; data curation, A.A. (Aman Arora); writing—original draft. R.C.; writing—review and editing, R.C., I.C. All authors have read and agreed to the published version of the manuscript.",
+      "roles": [["conceptualization", "writing-original-draft", "writing-review-editing"], ["conceptualization"], ["conceptualization"], ["data-curation"], ["writing-review-editing"]],
+      "assigned": 5, "unresolved": []
+    },
+    {
+      "name": "MDPI as published (Sensors 2021, PMC7796316), nine authors",
+      "authors": ["Romulus Costache", "Alireza Arabameri", "Thomas Blaschke", "Quoc Bao Pham", "Binh Thai Pham", "Manish Pandey", "Aman Arora", "Nguyen Thi Thuy Linh", "Iulia Costache"],
+      "statement": "Conceptualization, R.C., A.A. (Alireza Arabameri) and Q.B.P.; data curation, R.C., A.A. (Alireza Arabameri), Q.B.P., B.T.P., M.P. and A.A. (Aman Arora); methodology, R.C., A.A. (Alireza Arabameri), Q.B.P., B.T.P., M.P., A.A. (Aman Arora), N.T.T.L. and I.C.; writing—original draft. R.C., A.A. (Alireza Arabameri), Q.B.P., B.T.P., M.P. and A.A. (Aman Arora); writing—review and editing, R.C., A.A. (Alireza Arabameri), Q.B.P., B.T.P., M.P., A.A. (Aman Arora), T.B., N.T.T.L. and I.C. All authors have read and agreed to the published version of the manuscript.",
+      "roles": [
+        ["conceptualization", "data-curation", "methodology", "writing-original-draft", "writing-review-editing"],
+        ["conceptualization", "data-curation", "methodology", "writing-original-draft", "writing-review-editing"],
+        ["writing-review-editing"],
+        ["conceptualization", "data-curation", "methodology", "writing-original-draft", "writing-review-editing"],
+        ["data-curation", "methodology", "writing-original-draft", "writing-review-editing"],
+        ["data-curation", "methodology", "writing-original-draft", "writing-review-editing"],
+        ["data-curation", "methodology", "writing-original-draft", "writing-review-editing"],
+        ["methodology", "writing-review-editing"],
+        ["methodology", "writing-review-editing"]],
+      "assigned": 9, "unresolved": []
+    },
+    {
+      "name": "Elsevier name first",
+      "authors": ["Jane Doe", "Bruno Rossi"],
+      "statement": "Jane Doe: Conceptualization, Methodology, Writing – original draft. Bruno Rossi: Software, Writing – review & editing.",
+      "roles": [["conceptualization", "methodology", "writing-original-draft"], ["software", "writing-review-editing"]],
+      "assigned": 2, "unresolved": []
+    },
+    {
+      "name": "ambiguous initials name nobody",
+      "authors": ["Jane Doe", "John Dunn"],
+      "statement": "Methodology, J.D.",
+      "roles": [[], []], "assigned": 0, "unresolved": ["J.D."]
+    },
+    {
+      "name": "prose is not a CRediT statement",
+      "authors": ["Jane Doe"],
+      "statement": "JD designed the study and wrote the paper.",
+      "roles": [[]], "assigned": 0, "unresolved": []
+    }
+  ]
+}

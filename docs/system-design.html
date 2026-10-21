@@ -204,8 +204,8 @@ ol.work b { font-weight: 600; }
         <text x="34" y="52">Crossref /works</text><text class="sub" x="34" y="69">structured roles, schema 5.5+</text><text class="sub" x="34" y="84">CLI · rare so far</text>
         <rect class="box" x="270" y="30" width="200" height="62" rx="6"/>
         <text x="284" y="52">Europe PMC JATS</text><text class="sub" x="284" y="69">&lt;role&gt; tags per author</text><text class="sub" x="284" y="84">CLI and page</text>
-        <rect class="js" x="520" y="30" width="200" height="62" rx="6"/>
-        <text x="534" y="52">Free-text statement</text><text class="sub" x="534" y="69">“Conceptualization, R.C.; …”</text><text class="sub" x="534" y="84">page only · marked *</text>
+        <rect class="box" x="520" y="30" width="200" height="62" rx="6"/>
+        <text x="534" y="52">Free-text statement</text><text class="sub" x="534" y="69">“Conceptualization, R.C.; …”</text><text class="sub" x="534" y="84">CLI and page · marked *</text>
         <rect class="none" x="770" y="30" width="210" height="62" rx="6"/>
         <text x="784" y="52">No data</text><text class="sub" x="784" y="69">counted as no data,</text><text class="sub" x="784" y="84">never as no contribution</text>
         <path class="edge" d="M220,61 H268" marker-end="url(#ah2)"/><text class="lab" x="226" y="53">none</text>
@@ -219,7 +219,7 @@ ol.work b { font-weight: 600; }
         <text x="236" y="188">Roles stored with their source</text>
       </svg>
     </div>
-    <figcaption>Step 3 runs only when a paper has a contributions statement but no role tags. That is how MDPI publishes in PMC. It reads the two common shapes, role first and name first, and leaves prose such as “R.C. designed the study” alone.</figcaption>
+    <figcaption>Step 3 runs only when a paper has a contributions statement but no role tags. That is how MDPI publishes in PMC. The CLI and the page read the two common shapes, role first and name first, and leave prose such as “R.C. designed the study” alone.</figcaption>
   </figure>
 
   <h2>3. From tool output to the manuscript</h2>
@@ -276,7 +276,7 @@ ol.work b { font-weight: 600; }
         <tr><td>Core</td><td><code>web/core/*.js</code></td><td>Importers, merging, author matching, statement parsing, data checks, subjects, statistics. Runs in the page and under Node for tests.</td></tr>
         <tr><td>Report page</td><td><code>web/app/</code>, <code>web/report.html</code></td><td>Filters, charts, the papers table and its per-paper overrides. Built into one offline file by <code>web/tools/build.py</code>.</td></tr>
         <tr><td>Topic lexicon</td><td><code>web/data/lexicon.js</code></td><td>4,516 OpenAlex topics with their keywords, for subjects without network access. Rebuilt about once a year.</td></tr>
-        <tr><td>Tests</td><td><code>tests/</code>, <code>web/test/</code></td><td>29 Python and 20 JavaScript tests, offline, on fixtures.</td></tr>
+        <tr><td>Tests</td><td><code>tests/</code>, <code>web/test/</code></td><td>31 Python and 20 JavaScript tests, offline, on fixtures. <code>tests/fixtures/</code> holds cases both must pass.</td></tr>
       </tbody>
     </table>
   </div>
@@ -294,13 +294,13 @@ ol.work b { font-weight: 600; }
       <p><b>Online, P. D. Mier:</b> 121 works fetched with no errors. No CRediT roles, as expected for a career that ended before 2014. The data checks set aside 11 records: Karger's 2009 archive dates, one DOI from 1975 that OpenAlex dates 2006, and editorial items.</p>
       <p><b>Offline, R. Costache:</b> 6 papers from a RIS file, with full text from Europe PMC for 1 of them. The roles were read from that paper's free-text statement, with all nine authors resolved.</p>
       <p><b>Bugs fixed on the way:</b> statements in MDPI's <code>&lt;notes&gt;</code> were missed, papers in a series with different DOIs were merged into one, and online fetches dropped the author list.</p>
+      <p><b>Both front ends now read free-text statements</b> and agree on every case in a shared fixture file.</p>
     </div>
   </div>
 
   <h2>Open work</h2>
   <ol class="work prose">
-    <li><span class="tag p0">first</span><b>Put the project under version control.</b> There is no history yet, and no backup.</li>
-    <li><span class="tag p0">first</span><b>Shared test fixtures for Python and JavaScript.</b> The two disagree on author matching: Python falls back to author position, while JavaScript rejects a name match when the ORCID differs. Python also cannot read free-text statements yet.</li>
+    <li><span class="tag p0">first</span><b>More shared test fixtures for Python and JavaScript.</b> Statement parsing already has one (<code>tests/fixtures/statements.json</code>). Author matching still differs: Python falls back to author position, while JavaScript rejects a name match when the ORCID differs.</li>
     <li><span class="tag p1">next</span><b>A version number in each contract file</b>, so old files are read on purpose rather than by guesswork.</li>
     <li><span class="tag p1">next</span><b>Guard against files that are not one person's list.</b> Warn when the suggested owner is on few of the papers. Cap how far the author's other papers can pull a subject. Give generic MeSH terms almost no weight.</li>
     <li><span class="tag p2">later</span><b>Confirm Crossref's role format</b> on a paper that actually has deposited roles. None of the 127 works tested had any.</li>

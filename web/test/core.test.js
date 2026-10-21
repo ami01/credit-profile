@@ -224,26 +224,13 @@ test("credit-profile .jsonl round trip keeps the stored target", () => {
 
 const people = (...names) => names.map((n) => ({ name: n, family: "", given: "", orcid: null, roles: [], degree: {} }));
 
-test("statement, role first (MDPI): initials, disambiguated duplicates, middle names, 'writing—original draft.'", () => {
-  // OpenAlex names carry middle names ("Romulus Dumitru Costache"); the statement writes R.C.
-  const a = people("Romulus Dumitru Costache", "Alireza Arabameri", "Quoc Bao Pham", "Aman Arora", "Iulia Costache");
-  const r = CP.parseStatement(a, "Conceptualization, R.C., A.A. (Alireza Arabameri) and Q.B.P.; data curation, A.A. (Aman Arora); " +
-    "writing—original draft. R.C.; writing—review and editing, R.C., I.C. All authors have read and agreed to the published version.");
-  assert.deepEqual(r, { assigned: 5, unresolved: [] });
-  assert.deepEqual(a[0].roles, ["conceptualization", "writing-original-draft", "writing-review-editing"]);
-  assert.deepEqual(a[1].roles, ["conceptualization"]);
-  assert.deepEqual(a[3].roles, ["data-curation"]);
-  assert.deepEqual(a[4].roles, ["writing-review-editing"]);   // I.C. is Iulia, not Romulus Costache
-});
-
-test("statement, name first (Elsevier); ambiguous initials and prose give nothing", () => {
-  const a = people("Jane Doe", "Bruno Rossi");
-  CP.parseStatement(a, "Jane Doe: Conceptualization, Methodology, Writing – original draft. Bruno Rossi: Software, Writing – review & editing.");
-  assert.deepEqual(a[0].roles, ["conceptualization", "methodology", "writing-original-draft"]);
-  assert.deepEqual(a[1].roles, ["software", "writing-review-editing"]);
-  const b = people("Jane Doe", "John Dunn");
-  assert.deepEqual(CP.parseStatement(b, "Methodology, J.D."), { assigned: 0, unresolved: ["J.D."] });
-  assert.equal(CP.parseStatement(people("Jane Doe"), "JD designed the study and wrote the paper.").assigned, 0);
+test("statements: shared fixture cases (tests/fixtures/statements.json), same results as the CLI", () => {
+  const { cases } = JSON.parse(fs.readFileSync(path.join(ROOT, "..", "tests", "fixtures", "statements.json"), "utf8"));
+  for (const c of cases) {
+    const authors = people(...c.authors), r = CP.parseStatement(authors, c.statement);
+    assert.deepEqual(authors.map((a) => a.roles), c.roles, c.name);
+    assert.deepEqual(r, { assigned: c.assigned, unresolved: c.unresolved }, c.name);
+  }
 });
 
 test("JATS <notes> statement is found and read; .jsonl keeps venue, citations, OA and parses statements", () => {

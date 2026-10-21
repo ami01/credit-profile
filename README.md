@@ -95,11 +95,12 @@ Every HTTP response is cached per URL, so re-running `fetch` or `cohort` is free
 3. **Europe PMC** full-text JATS — `<role>` tags on open-access PMC papers. This is
    where most structured roles live today.
 
-Structured CRediT metadata is used first. Free-text "Author contributions" statements are
-stored in the `.jsonl`; the report page reads CRediT roles from them when they follow one of
-the two common shapes (role first, MDPI: `Conceptualization, R.C. and A.A.; …`; name first,
-Elsevier: `Jane Doe: Conceptualization, Methodology. …`) and marks such roles with `*`.
-The CLI's own `profile` command does not parse them yet.
+Structured CRediT metadata is used first. When a paper has no role tags but a free-text
+"Author contributions" statement, both the CLI and the report page read CRediT roles from it if
+it follows one of the two common shapes (role first, MDPI: `Conceptualization, R.C. and A.A.; …`;
+name first, Elsevier: `Jane Doe: Conceptualization, Methodology. …`). Such roles are marked `*` and
+stored with `"roles_from": "statement"`; `profile` also reads statements in `.jsonl` files fetched
+before this existed. Both parsers are held to the same cases in `tests/fixtures/statements.json`.
 
 `fetch` also keeps each work's OpenAlex author list, venue, citation count and open-access
 status, so co-author, team-size and venue charts work without role data.
