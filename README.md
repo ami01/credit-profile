@@ -149,7 +149,8 @@ Every HTTP response is cached per URL, so re-running `fetch` or `cohort` is free
    growing fast: in October 2026 about half of new MDPI papers and a quarter of new IOP papers
    carried them, and eLife nearly all; older papers mostly have none.
 3. **Europe PMC** full-text JATS — `<role>` tags on open-access PMC papers, asked only when
-   Crossref has no roles. Still the main source for papers before 2026.
+   Crossref has no roles. Still the main source for papers before 2026. The PMCID comes from
+   OpenAlex or Europe PMC search, and from NCBI's ID converter when that search is down.
 
 If a source is down, requests are retried, then the paper is kept without that source and marked
 (`"errors"` in the `.jsonl`, `!` in the output). Run the same `fetch` again later: answers already

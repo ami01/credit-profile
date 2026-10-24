@@ -5,6 +5,16 @@
   "use strict";
   const EPMC = "https://www.ebi.ac.uk/europepmc/webservices/rest/";
 
+  /** DOI in a page address: "...?id=10.1371/journal.pone.1&type=printable", ".../10.3389/x.1/full" */
+  CP.doiFromUrl = function (url) {
+    let s = String(url || "");
+    try { s = decodeURIComponent(s); } catch (e) { /* keep as is */ }
+    const m = CP.DOI_RE.exec(s);
+    if (!m) return null;
+    const d = m[1].split(/[?&#]/)[0].replace(/\/(?:full|abstract|pdf|epdf|pdfdirect|html|fulltext|full-text|meta|figures?|references|text|summary)(?:\/.*)?$/i, "");
+    return CP.normDoi(d);
+  };
+
   async function get(fetch, url, as = "json") {
     const r = await fetch(url, { headers: { Accept: as === "json" ? "application/json" : "application/xml" } });
     if (r.status === 404) return null;
@@ -21,7 +31,7 @@
       return { work: page, source: "page", tried };
     }
     tried.push({ source: "page", outcome: !html ? "could not be read" : page ? (page.statement ? "statement, but not CRediT roles" : "no roles listed") : "not an article page" });
-    const doi = (page && page.doi) || CP.normDoi(url);
+    const doi = (page && page.doi) || CP.doiFromUrl(url);
     if (!doi) return { work: page, source: null, tried, note: "No DOI found on this page." };
     let meta = page;
     try {
@@ -32,8 +42,15 @@
       meta = meta || w;
     } catch (e) { tried.push({ source: "crossref", outcome: "unavailable (" + e.message + ")" }); }
     try {
-      const q = await get(fetch, EPMC + "search?" + new URLSearchParams({ query: `DOI:"${doi}"`, format: "json", resultType: "lite" }));
-      const hit = ((q && q.resultList && q.resultList.result) || []).find((r) => r.pmcid && r.isOpenAccess === "Y");
+      let pmcid;
+      try {
+        const q = await get(fetch, EPMC + "search?" + new URLSearchParams({ query: `DOI:"${doi}"`, format: "json", resultType: "lite" }));
+        pmcid = (((q && q.resultList && q.resultList.result) || []).find((r) => r.pmcid && r.isOpenAccess === "Y") || {}).pmcid;
+      } catch (e) {   // search down: NCBI's ID converter knows the PMCID; the full text request shows if it is open
+        const c = await get(fetch, "https://pmc.ncbi.nlm.nih.gov/tools/idconv/api/v1/articles/?" + new URLSearchParams({ ids: doi, format: "json", tool: "credit-profile" }));
+        pmcid = (((c && c.records) || []).find((r) => r.pmcid) || {}).pmcid;
+      }
+      const hit = pmcid && { pmcid };
       const xml = hit && await get(fetch, EPMC + hit.pmcid + "/fullTextXML", "xml");
       const w = xml && CP.parseJATS(xml);
       if (w && w.hasRoles) { tried.push({ source: "europepmc", outcome: w.rolesFrom === "statement" ? "roles from the statement in the full text" : "roles in the full text" }); return { work: fill(w, meta), source: "europepmc", tried }; }

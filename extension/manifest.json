@@ -5,5 +5,5 @@
   "description": "Who did what on this paper: each author's CRediT roles, from the article page, Crossref or Europe PMC.",
   "action": { "default_popup": "popup.html", "default_title": "CRediT roles of this article" },
   "permissions": ["activeTab", "scripting", "storage"],
-  "host_permissions": ["https://api.crossref.org/*", "https://www.ebi.ac.uk/*"]
+  "host_permissions": ["https://api.crossref.org/*", "https://www.ebi.ac.uk/*", "https://pmc.ncbi.nlm.nih.gov/*"]
 }

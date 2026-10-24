@@ -77,6 +77,14 @@ ALIASES = {  # normalised label variants seen in publisher XML
 
 RETRY = (429, 500, 502, 503, 504)   # temporary: rate limit, server busy or down
 TRIES = 3
+GIVE_UP = 3      # an endpoint that failed this many requests in a row is skipped for the rest of the run
+FAILED = {}      # endpoint -> requests failed in a row
+
+def endpoint(url):
+    """'https://www.ebi.ac.uk/europepmc/webservices/rest/PMC1/fullTextXML' -> 'www.ebi.ac.uk/.../rest/*/fullTextXML':
+    ids are blanked, so search and full text (same host, one can be down alone) are counted apart"""
+    u = urllib.parse.urlsplit(url)
+    return u.netloc + re.sub(r"/[^/]*\d[^/]*", "/*", u.path)
 
 def get(url, accept="application/json"):
     """GET with an on-disk cache. Returns text, or None for a 404. Temporary failures are
@@ -85,7 +93,25 @@ def get(url, accept="application/json"):
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f: txt = f.read()
         return None if txt == "\0404" else txt
+    ep = endpoint(url)
+    if FAILED.get(ep, 0) >= GIVE_UP:
+        raise urllib.error.URLError(f"skipped: {GIVE_UP} requests in a row failed earlier in this run")
     req = urllib.request.Request(url, headers={"Accept": accept, "User-Agent": UA})
+    try:
+        txt = _fetch(req)
+    except urllib.error.HTTPError as e:   # only temporary failures count: a 400 is an answer
+        if e.code in RETRY: FAILED[ep] = FAILED.get(ep, 0) + 1
+        raise
+    except (urllib.error.URLError, TimeoutError, ConnectionError):
+        FAILED[ep] = FAILED.get(ep, 0) + 1; raise
+    FAILED[ep] = 0
+    time.sleep(DELAY)
+    os.makedirs(CACHE, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f: f.write(txt)
+    return None if txt == "\0404" else txt
+
+def _fetch(req):
+    """-> body, or "\0404"; retries temporary failures, then raises"""
     for attempt in range(TRIES):
         try:
             with urllib.request.urlopen(req, timeout=45) as r:
@@ -99,10 +125,7 @@ def get(url, accept="application/json"):
         except (urllib.error.URLError, TimeoutError, ConnectionError):
             if attempt == TRIES - 1: raise
             time.sleep(2 ** (attempt + 1))
-    time.sleep(DELAY)
-    os.makedirs(CACHE, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f: f.write(txt)
-    return None if txt == "\0404" else txt
+    return txt
 
 def openalex(path, **params):
     if MAILTO: params["mailto"] = MAILTO
@@ -207,8 +230,12 @@ def roles_from_jats(xml):
     meta = root.find(".//article-meta")
     if meta is None: meta = root
     out, any_roles = [], False
-    for c in meta.iter("contrib"):
-        if c.get("contrib-type", "author") != "author": continue
+    # a <contrib> without contrib-type takes its group's: PLOS lists the academic editor in
+    # <contrib-group content-type="editor">, and that person is not an author
+    groups = list(meta.iter("contrib-group")) or [meta]
+    contribs = [(c, g.get("content-type", "author")) for g in groups for c in g.iter("contrib")]
+    for c, gtype in contribs:
+        if (c.get("contrib-type") or gtype).lower() not in ("author", "authors"): continue
         fam, giv = text(c.find(".//surname")), text(c.find(".//given-names"))
         name = " ".join(x for x in (giv, fam) if x) or text(c.find("collab"))
         orcid = None
@@ -513,17 +540,30 @@ def subfield_of(w):
     sf = (w.get("primary_topic") or {}).get("subfield") or {}
     return {"id": str(sf["id"]).rsplit("/", 1)[-1], "name": sf.get("display_name")} if sf.get("id") else None
 
+def ncbi_pmcid(doi):
+    """DOI -> PMCID via NCBI's ID converter (any PMC article; the full-text request then shows
+    whether Europe PMC has it open access)"""
+    q = {"ids": doi, "format": "json", "tool": "credit-profile"}
+    if MAILTO: q["email"] = MAILTO
+    txt = get("https://pmc.ncbi.nlm.nih.gov/tools/idconv/api/v1/articles/?" + urllib.parse.urlencode(q))
+    return next((r["pmcid"] for r in (json.loads(txt).get("records", []) if txt else []) if r.get("pmcid")), None)
+
 def epmc_pmcid(doi):
     """DOI -> open-access PMCID via Europe PMC search. OpenAlex often lacks the PMCID
-    (e.g. many PLOS papers carry only a PMID there), which used to skip the JATS source."""
+    (e.g. many PLOS papers carry only a PMID there), which used to skip the JATS source.
+    When the search service is down (all of 24 October 2026), NCBI's ID converter stands in."""
     q = urllib.parse.urlencode({"query": f'DOI:"{doi}"', "format": "json", "resultType": "lite"})
-    txt = get("https://www.ebi.ac.uk/europepmc/webservices/rest/search?" + q)
+    try:
+        txt = get("https://www.ebi.ac.uk/europepmc/webservices/rest/search?" + q)
+    except (OSError, ValueError):
+        return ncbi_pmcid(doi)
     for r in (json.loads(txt).get("resultList", {}).get("result", []) if txt else []):
         if r.get("pmcid") and r.get("isOpenAccess") == "Y": return r["pmcid"]
     return None
 
 def _err(e):
-    return f"HTTP {e.code}" if isinstance(e, urllib.error.HTTPError) else type(e).__name__
+    if isinstance(e, urllib.error.HTTPError): return f"HTTP {e.code}"
+    return str(e.reason) if isinstance(e, urllib.error.URLError) else type(e).__name__
 
 def role_sources(doi, pmcid, errors=None):
     """-> [(source, roles)] from Crossref, then Europe PMC JATS if Crossref had none.

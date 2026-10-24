@@ -131,6 +131,13 @@ class Parsers(unittest.TestCase):
         msg["author"][0]["role"].append({"vocabulary": "CRediT", "role": "resources"})
         self.assertEqual(cp.roles_from_crossref(msg)["contributors"][0]["roles"], ["resources"])
 
+    def test_jats_editor_group_is_not_an_author(self):
+        xml = ('<article><front><article-meta><contrib-group content-type="author"><contrib><name><surname>Doe</surname>'
+               '<given-names>Jane</given-names></name><role>Software</role></contrib></contrib-group>'
+               '<contrib-group content-type="editor"><contrib><name><surname>Gregori</surname><given-names>Luisa</given-names>'
+               '</name><role>Editor</role></contrib></contrib-group></article-meta></front></article>')
+        self.assertEqual([c["name"] for c in cp.roles_from_jats(xml)["contributors"]], ["Jane Doe"])
+
     def test_crossref_real_records(self):
         """Live shape since May 2026 (MDPI, eLife): every author's CRediT slugs, nothing from vocabulary=crossref."""
         with open(os.path.join(HERE, "fixtures", "crossref_roles.json"), encoding="utf-8") as f:
@@ -494,17 +501,57 @@ class SourceDown(unittest.TestCase):
     def test_europepmc_down_keeps_the_work(self):
         import urllib.error
         def get(url, accept=None):
-            if "europepmc" in url: raise urllib.error.HTTPError(url, 503, "down", {}, None)
+            if "europepmc" in url or "ncbi" in url: raise urllib.error.HTTPError(url, 503, "down", {}, None)
             return json.dumps(CROSSREF_PLAIN)
         errors = []
         with mock.patch.object(cp, "get", get):
             self.assertEqual(cp.role_sources("10.1/x", None, errors), [])
-            self.assertEqual(errors, ["europepmc: HTTP 503"])
+            self.assertEqual(errors, ["europepmc: HTTP 503"])   # search and NCBI both down
             # Crossref has roles: Europe PMC is not asked, nothing fails
             errors = []
             with mock.patch.object(cp, "get", lambda url, accept=None: json.dumps(CROSSREF_ROLES)):
                 self.assertEqual([s for s, _ in cp.role_sources("10.1/x", "PMC1", errors)], ["crossref"])
             self.assertEqual(errors, [])
+
+    def test_search_down_ncbi_finds_the_pmcid(self):
+        import urllib.error
+        def get(url, accept=None):
+            if "rest/search" in url: raise urllib.error.HTTPError(url, 503, "down", {}, None)
+            if "idconv" in url: return json.dumps({"records": [{"doi": "10.1/x", "pmcid": "PMC9"}]})
+            if "PMC9/fullTextXML" in url: return JATS
+            return json.dumps(CROSSREF_PLAIN)
+        errors = []
+        with mock.patch.object(cp, "get", get):
+            self.assertEqual([s for s, _ in cp.role_sources("10.1/x", None, errors)], ["europepmc"])
+        self.assertEqual(errors, [])
+
+    def test_endpoint_given_up_after_failures_in_a_row(self):
+        import urllib.error
+        d = tempfile.mkdtemp(); old, cp.CACHE = cp.CACHE, d
+        calls = []
+        def urlopen(req, timeout=0):
+            calls.append(req.full_url)
+            if "search" in req.full_url: raise urllib.error.HTTPError(req.full_url, 503, "down", {}, None)
+            if "bad" in req.full_url: raise urllib.error.HTTPError(req.full_url, 400, "bad filter", {}, None)
+            return io.BytesIO(b"<x/>")
+        orig, cp.urllib.request.urlopen = cp.urllib.request.urlopen, urlopen
+        cp.FAILED.clear()
+        try:
+            with mock.patch.object(cp.time, "sleep"):
+                for i in range(5):
+                    with self.assertRaises(urllib.error.URLError):
+                        cp.get(f"https://www.ebi.ac.uk/europepmc/webservices/rest/search?query={i}")
+                self.assertEqual(len(calls), 3 * cp.TRIES)   # requests 4 and 5 not sent
+                # the same host's full text is another endpoint, still asked
+                self.assertEqual(cp.get("https://www.ebi.ac.uk/europepmc/webservices/rest/PMC1/fullTextXML"), "<x/>")
+                # a 400 is an answer, not an outage: never given up on
+                for i in range(5):
+                    with self.assertRaises(urllib.error.HTTPError): cp.get(f"https://api.openalex.org/works?bad={i}")
+                self.assertEqual(sum("openalex" in c for c in calls), 5)
+            self.assertIn("skipped", cp._err(urllib.error.URLError("skipped: 3 requests in a row failed earlier in this run")))
+        finally:
+            cp.urllib.request.urlopen, cp.CACHE = orig, old
+            cp.FAILED.clear()
 
     def test_fetch_records_the_gap(self):
         import urllib.error

@@ -305,8 +305,12 @@
     xml = xml.replace(/<!DOCTYPE[^>]*>/, "").replace(/<(\/?)[\w-]+:([\w-]+)/g, "<$1$2");  // drop namespaces
     const meta = first(xml, "article-meta") || xml;
     const authors = [];
-    for (const c of all(meta, "contrib")) {
-      if ((attr(c.attrs, "contrib-type") || "author") !== "author") continue;
+    // a <contrib> without contrib-type takes its group's: PLOS lists the academic editor in
+    // <contrib-group content-type="editor">, and that person is not an author
+    const groups = all(meta, "contrib-group"), contribs = (groups.length ? groups : [{ attrs: "", body: meta }])
+      .flatMap((g) => all(g.body, "contrib").map((c) => [c, attr(g.attrs, "content-type") || "author"]));
+    for (const [c, gtype] of contribs) {
+      if (!["author", "authors"].includes((attr(c.attrs, "contrib-type") || gtype).toLowerCase())) continue;
       const fam = txt(first(c.body, "surname")), giv = txt(first(c.body, "given-names"));
       let orcid = null;
       for (const id of all(c.body, "contrib-id")) orcid = orcid || CP.bareOrcid(txt(id.body));

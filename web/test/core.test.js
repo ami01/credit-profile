@@ -282,6 +282,14 @@ test("article pages: shared fixture cases (tests/fixtures/article_html.json), sa
   }
 });
 
+test("JATS: the academic editor in <contrib-group content-type=\"editor\"> is not an author", () => {
+  const w = CP.parseJATS('<article><front><article-meta><title-group><article-title>T</article-title></title-group>' +
+    '<contrib-group content-type="author"><contrib><name><surname>Doe</surname><given-names>Jane</given-names></name><role>Software</role></contrib></contrib-group>' +
+    '<contrib-group content-type="editor"><contrib><name><surname>Gregori</surname><given-names>Luisa</given-names></name><role>Editor</role></contrib></contrib-group>' +
+    '</article-meta></front></article>');
+  assert.deepEqual(w.authors.map((a) => a.name), ["Jane Doe"]);
+});
+
 test("Crossref roles: shared real records (tests/fixtures/crossref_roles.json), same results as the CLI", () => {
   const { cases } = JSON.parse(fs.readFileSync(path.join(ROOT, "..", "tests", "fixtures", "crossref_roles.json"), "utf8"));
   for (const c of cases) assert.deepEqual(CP.parseCrossref(c.message).authors.map((a) => a.roles), c.expect_roles, c.doi);
