@@ -255,3 +255,6 @@ python3 -m unittest discover tests      # CLI: offline, fixtures only
 node --test web/test/*.test.js extension/test/*.test.js   # report page core and extension: offline
 ```
 
+## License
+
+MIT, see [LICENSE](LICENSE).
