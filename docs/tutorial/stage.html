@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>stage</title>
+<style>
+:root { --bg: #f6f7f9; --ink: #16181d; --muted: #5c6370; --accent: #2f5bd3; --term: #0f1115; --term-ink: #d7dae0; --ok: #7ad38a; --hl: rgba(255, 214, 102, .22); }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; background: var(--bg); color: var(--ink); font: 18px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.scene { position: absolute; inset: 0; display: none; }
+.scene.on { display: block; }
+/* cards */
+.card { padding: 90px 110px; }
+.kicker { color: var(--accent); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: 15px; }
+h1 { font-size: 64px; margin: 10px 0 6px; letter-spacing: -.02em; }
+h2 { font-size: 40px; margin: 10px 0 18px; letter-spacing: -.01em; }
+.sub { font-size: 24px; color: var(--muted); margin: 0 0 34px; }
+ol.chapters { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 40px; max-width: 900px; }
+ol.chapters li { font-size: 22px; padding: 14px 18px; background: #fff; border: 1px solid #e3e6ea; border-radius: 10px; opacity: 0; transition: none; }
+ol.chapters li b { color: var(--accent); margin-right: 10px; }
+ol.chapters li.on { opacity: 1; }
+pre.code { background: var(--term); color: var(--term-ink); border-radius: 10px; padding: 16px 20px; font: 19px/1.55 Menlo, ui-monospace, monospace; margin: 0 0 14px; white-space: pre; }
+pre.code .p { color: var(--ok); }
+pre.code .c { color: #8b93a1; }
+.note { font-size: 20px; color: var(--muted); margin-top: 22px; }
+.note b { color: var(--ink); }
+.fade { opacity: 0; } .fade.on { opacity: 1; }
+/* terminal */
+.term { position: absolute; left: 40px; right: 40px; top: 28px; bottom: 92px; background: var(--term); border-radius: 12px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.18); }
+.term .bar { height: 34px; background: #1d2027; display: flex; align-items: center; padding: 0 14px; gap: 8px; }
+.term .bar i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.term .bar span { color: #9aa1ad; font-size: 13px; margin-left: 12px; }
+.term .screen { position: absolute; top: 34px; left: 0; right: 0; bottom: 0; padding: 10px 18px; font: 14px/19px Menlo, ui-monospace, monospace; color: var(--term-ink); white-space: pre; overflow: hidden; }
+.term .screen div { min-height: 19px; }
+.term .screen .cmd { color: #fff; } .term .screen .cmd::before { content: "$ "; color: var(--ok); }
+.term .screen .hl { background: var(--hl); outline: 1px solid rgba(255,214,102,.45); }
+.cursor { display: inline-block; width: 8px; height: 16px; background: #d7dae0; vertical-align: -3px; }
+/* browser + extension */
+.browser { position: absolute; left: 40px; right: 40px; top: 24px; bottom: 92px; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 10px 40px rgba(0,0,0,.18); }
+.browser .bar { height: 40px; background: #eef0f3; display: flex; align-items: center; padding: 0 12px; gap: 10px; border-bottom: 1px solid #dde0e4; }
+.browser .url { flex: 1; background: #fff; border-radius: 16px; padding: 4px 14px; font-size: 14px; color: #3b4048; }
+.browser .ext { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; font: 700 11px system-ui; color: #fff; background: var(--accent); }
+.browser .ext.pressed { outline: 3px solid #ffd666; outline-offset: 2px; }
+.browser .page { position: absolute; top: 40px; left: 0; right: 0; bottom: 0; background: #fff url(../shots/elife-article.png) top left / 100% auto no-repeat; }
+.popup { position: absolute; top: 58px; right: 52px; width: 420px; height: 580px; border-radius: 10px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.28); border: 1px solid #d0d4da; background: #fff center / 100% 100% no-repeat; display: none; }
+.popup.on { display: block; }
+.ring { position: absolute; border: 3px solid #ffb703; border-radius: 10px; display: none; }
+.ring.on { display: block; }
+/* captions */
+#__cap { position: fixed; left: 0; right: 0; bottom: 0; min-height: 76px; padding: 14px 120px; background: rgba(12,14,18,.86); color: #fff; font: 500 21px/1.4 system-ui, -apple-system, sans-serif; text-align: center; display: flex; align-items: center; justify-content: center; z-index: 99999; }
+</style></head>
+<body>
+<section class="scene card" id="title">
+  <div class="kicker">Tutorial</div>
+  <h1>credit-profile</h1>
+  <p class="sub">Who did what across a researcher's papers: CRediT contributor roles from open sources.</p>
+  <ol class="chapters">
+    <li><b>1</b>The command line</li>
+    <li><b>2</b>The report page</li>
+    <li><b>3</b>Papers open sources don't cover</li>
+    <li><b>4</b>The browser extension</li>
+  </ol>
+</section>
+<section class="scene card" id="install">
+  <div class="kicker">1 · The command line</div>
+  <h2>Install</h2>
+  <pre class="code"><span class="p">$</span> pipx install git+https://github.com/ami01/credit-profile
+<span class="c"># or</span>
+<span class="p">$</span> uv tool install git+https://github.com/ami01/credit-profile</pre>
+  <pre class="code fade" id="ver"><span class="p">$</span> credit-profile --version
+VERSION_LINE</pre>
+  <p class="note fade" id="noinstall">One Python module, no dependencies, no API key. <b>Report page:</b> open <code>web/dist/credit-profile.html</code>. <b>Extension:</b> <code>python3 extension/build.py</code>, then load it in the browser.</p>
+</section>
+<section class="scene" id="terminal">
+  <div class="term"><div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span id="ttitle">credit-profile</span></div><div class="screen" id="screen"></div></div>
+</section>
+<section class="scene" id="extension">
+  <div class="browser"><div class="bar"><div class="url">elifesciences.org/articles/106976</div><div class="ext" id="extbtn">CR</div></div><div class="page"></div></div>
+  <div class="popup" id="popup"></div>
+  <div class="ring" id="ring"></div>
+</section>
+<section class="scene card" id="outro">
+  <div class="kicker">Summary</div>
+  <h2>credit-profile</h2>
+  <pre class="code">credit-profile search · fetch · profile · fulltext · cohort
+web/dist/credit-profile.html       <span class="c"># report page, offline</span>
+extension/                         <span class="c"># Chrome, Edge, Firefox</span></pre>
+  <p class="note">MIT licensed. Data: OpenAlex, Crossref, Europe PMC.</p>
+  <p class="note"><b>Roles are self-reported, and many papers have none.</b> Read the coverage line. Profiles are for context, not for ranking people (DORA, CoARA).</p>
+</section>
+<script>
+const $ = (id) => document.getElementById(id);
+window.stage = {
+  show(id) { document.querySelectorAll(".scene").forEach((s) => s.classList.toggle("on", s.id === id)); },
+  caption(text) { let c = $("__cap"); if (!c) { c = document.createElement("div"); c.id = "__cap"; document.body.append(c); } c.textContent = text; c.style.display = text ? "flex" : "none"; },
+  // title: chapters appear one by one
+  title(t, times) { document.querySelectorAll("ol.chapters li").forEach((li, i) => li.classList.toggle("on", t >= times[i])); return [...document.querySelectorAll("ol.chapters li.on")].length; },
+  install(t, ver, tv, tn) { $("ver").innerHTML = $("ver").innerHTML.replace("VERSION_LINE", ver); $("ver").classList.toggle("on", t >= tv); $("noinstall").classList.toggle("on", t >= tn); return (t >= tv) + "" + (t >= tn); },
+  // terminal: script = [{cmd, at}, {out:[lines], at, rate}, {hl:"text", from, to}]
+  term(t, script, title) {
+    $("ttitle").textContent = title || "credit-profile";
+    const lines = [], CPS = 28;
+    let typing = false;
+    for (const e of script) {
+      if (e.cmd != null && t >= e.at) { const n = Math.min(e.cmd.length, Math.floor((t - e.at) * CPS)); lines.push({ cls: "cmd", text: e.cmd.slice(0, n), cur: n < e.cmd.length }); typing = typing || n < e.cmd.length; }
+      if (e.out && t >= e.at) { const n = Math.min(e.out.length, Math.floor((t - e.at) * (e.rate || 40)) + 1); for (const l of e.out.slice(0, n)) lines.push({ cls: "", text: l }); }
+    }
+    const hls = script.filter((e) => e.hl && t >= e.from && t < e.to).map((e) => e.hl);
+    const max = 28, shown = lines.slice(-max);   // 29 lines + the prompt fill the window
+    $("screen").innerHTML = "";
+    for (const l of shown) {
+      const d = document.createElement("div"); d.className = l.cls + (hls.some((h) => l.text.includes(h)) ? " hl" : ""); d.textContent = l.text;
+      if (l.cur) { const c = document.createElement("span"); c.className = "cursor"; d.append(c); }
+      $("screen").append(d);
+    }
+    const last = lines[lines.length - 1];
+    const idle = !typing && (!last || last.cls !== "cmd");
+    if (idle) { const d = document.createElement("div"); d.className = "cmd"; const c = document.createElement("span"); c.className = "cursor"; d.append(c); $("screen").append(d); }
+    return lines.length + ":" + (last ? last.text.length : 0) + ":" + hls.join(",");
+  },
+  // extension: phases by time
+  ext(t, p) {
+    $("extbtn").classList.toggle("pressed", t >= p.click && t < p.click + 1.2);
+    const on = t >= p.popup; $("popup").classList.toggle("on", on);
+    $("popup").style.backgroundImage = `url(../shots/${t >= p.where ? "popup-where.png" : "popup.png"})`;
+    const ring = $("ring"), r = t >= p.collect && t < p.collect + 3.5;
+    ring.classList.toggle("on", r);
+    if (r) Object.assign(ring.style, { left: "800px", top: "550px", width: "160px", height: "46px" });   // "Collect this paper" in the popup
+    return [t >= p.click && t < p.click + 1.2, on, t >= p.where, r].join();
+  },
+};
+</script>
+</body></html>

@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Rebuild docs/credit-profile-tutorial.mp4. See README.md in this folder.
+
+    python3 docs/tutorial/make.py                  # all steps
+    python3 docs/tutorial/make.py record encode    # only these steps
+
+Steps: run (the real CLI commands, needs network), voice (macOS `say`), shots (headless Chrome,
+needs network), record (headless Chrome), encode (ffmpeg). Work files go to docs/tutorial/build/."""
+import glob, json, os, re, shutil, subprocess, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+V = os.path.join(HERE, "build")
+OUT = os.path.join(ROOT, "docs", "credit-profile-tutorial.mp4")
+STEPS = ["run", "voice", "shots", "record", "encode"]
+# what the CLI scenes show; the narration and highlights in record.js refer to this author's output
+AUTHOR, OPENALEX_ID, LIMIT = "Jonathan A Eisen", "A5059066311", 80
+
+
+def chrome():
+    if os.environ.get("CHROME"):
+        return os.environ["CHROME"]
+    found = sorted(glob.glob(os.path.expanduser("~/Library/Caches/ms-playwright/chromium-*/chrome-mac*/"
+                                                "Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing")))
+    if not found:
+        sys.exit("No Chrome for Testing found: set CHROME to a Chrome or Chromium binary (npx playwright install chromium)")
+    return found[-1]
+
+
+def step_run():
+    """Run the commands the terminal scenes show and keep their output."""
+    run = os.path.join(V, "run"); os.makedirs(run, exist_ok=True)
+    env = dict(os.environ, CREDIT_CACHE=os.path.join(V, "cache"))
+    cli = [sys.executable, os.path.join(ROOT, "credit-profile")]
+    for out, args in [("t_version.txt", ["--version"]), ("t_search.txt", ["search", AUTHOR]),
+                      ("t_fetch.txt", ["fetch", "--openalex", OPENALEX_ID, "--limit", str(LIMIT), "-o", "eisen.jsonl"]),
+                      ("t_profile.txt", ["profile", "eisen.jsonl"]), ("t_fulltext.txt", ["fulltext", "eisen.jsonl"])]:
+        print("  credit-profile", " ".join(args))
+        with open(os.path.join(run, out), "w") as f:
+            subprocess.run(cli + args, cwd=run, env=env, stdout=f, stderr=subprocess.STDOUT, check=True)
+    print(open(os.path.join(run, "t_profile.txt")).read().split("\n\n")[0])
+
+
+def step_voice():
+    """Speak each scene's narration and store its length: the scenes are timed to it."""
+    os.makedirs(os.path.join(V, "audio"), exist_ok=True)
+    items = json.load(open(os.path.join(HERE, "narration.json")))
+    for it in items:
+        aiff = os.path.join(V, "audio", it["id"] + ".aiff")
+        spoken = it["text"].replace("CRediT", "Credit").replace("JSON Lines", "Jason Lines").replace("pipx", "pip x")
+        spoken = re.sub(r"\buv\b", "U V", spoken.replace("credit-profile", "credit profile"))
+        subprocess.run(["say", "-v", "Samantha", "-r", "178", "-o", aiff, spoken], check=True)
+        d = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", aiff],
+                           capture_output=True, text=True, check=True).stdout
+        it["dur"] = round(float(d), 2)
+        print(f"  {it['id']:10} {it['dur']:5.1f}s")
+    json.dump(items, open(os.path.join(V, "narration.json"), "w"), indent=1)
+
+
+def step_shots():
+    """Screenshots of the live article and the extension popup on it."""
+    subprocess.run([sys.executable, os.path.join(ROOT, "extension", "build.py")], check=True, stdout=subprocess.DEVNULL)
+    ext = os.path.join(V, "ext"); shutil.rmtree(ext, ignore_errors=True)
+    shutil.copytree(os.path.join(ROOT, "extension", "dist", "chrome"), ext)
+    m = json.load(open(os.path.join(ext, "manifest.json")))
+    m["host_permissions"].append("https://elifesciences.org/*")   # recording only: stands in for the click that grants activeTab
+    json.dump(m, open(os.path.join(ext, "manifest.json"), "w"))
+    os.makedirs(os.path.join(V, "shots"), exist_ok=True)
+    shutil.rmtree(os.path.join(V, "prof-shots"), ignore_errors=True)
+    subprocess.run(["node", os.path.join(HERE, "shots.js"), chrome(), ROOT, V], check=True)
+
+
+def step_record():
+    """Render every scene frame by frame (frames.txt, timeline.json)."""
+    os.makedirs(os.path.join(V, "stage"), exist_ok=True)
+    shutil.copy(os.path.join(HERE, "stage.html"), os.path.join(V, "stage", "stage.html"))   # it loads ../shots/
+    shutil.rmtree(os.path.join(V, "prof-rec"), ignore_errors=True)
+    subprocess.run(["node", os.path.join(HERE, "record.js"), chrome(), ROOT, V], check=True)
+
+
+def step_encode():
+    """Narration padded to each scene's length, then the frames at 25 fps with that audio."""
+    tl = json.load(open(os.path.join(V, "timeline.json"))); narr = json.load(open(os.path.join(V, "narration.json")))
+    ins, parts = [], []
+    for i, (n, d) in enumerate(zip(narr, tl)):
+        ins += ["-i", os.path.join(V, "audio", n["id"] + ".aiff")]
+        parts.append(f"[{i}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=400|400,apad=whole_dur={d:.3f},atrim=0:{d:.3f}[a{i}]")
+    fc = ";".join(parts) + ";" + "".join(f"[a{i}]" for i in range(len(narr))) + f"concat=n={len(narr)}:v=0:a=1,loudnorm=I=-16:TP=-1.5[aout]"
+    audio = os.path.join(V, "narration.m4a")
+    subprocess.run(["ffmpeg", "-y", "-v", "error"] + ins + ["-filter_complex", fc, "-map", "[aout]", "-c:a", "aac", "-b:a", "160k", audio], check=True)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", os.path.join(V, "frames.txt"), "-i", audio,
+                    "-vf", "fps=25,format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-tune", "stillimage",
+                    "-c:a", "copy", "-shortest", "-movflags", "+faststart", OUT], check=True)
+    print("  wrote", os.path.relpath(OUT, ROOT))
+
+
+def main():
+    steps = sys.argv[1:] or STEPS
+    bad = [s for s in steps if s not in STEPS]
+    if bad:
+        sys.exit(f"unknown step {bad[0]}; steps: {' '.join(STEPS)}")
+    os.makedirs(V, exist_ok=True)
+    for s in STEPS:
+        if s in steps:
+            print(s); globals()["step_" + s]()
+
+
+if __name__ == "__main__":
+    main()

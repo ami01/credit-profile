@@ -1,0 +1,34 @@
+[
+ {
+  "id": "title",
+  "text": "This is credit-profile. It shows which CRediT contributor roles a researcher has declared across their papers: conceptualization, methodology, supervision, and the rest. In the next few minutes: the command line, the report page, papers that open sources don't cover, and the browser extension."
+ },
+ {
+  "id": "install",
+  "text": "Install the command-line tool from GitHub with pipx, or with uv. It is one Python module with no dependencies, and it needs no API key. The report page and the extension need no install at all."
+ },
+ {
+  "id": "fetch",
+  "text": "First, find the researcher in OpenAlex. Here, Jonathan Eisen. Then fetch his works. For each paper, the tool looks for roles in Crossref, then in the Europe PMC full text, and it also reads author contribution statements. It writes one line per paper to a JSON Lines file."
+ },
+ {
+  "id": "profile",
+  "text": "The profile command summarises that file. Fifteen of his eighty most recent works carry CRediT roles, so read the coverage line first. For each role you get the number of papers, and an index: how often he held the role, compared with his own co-authors in the same author position and team size. Above one means the role is more typical of him. Supervision stands out."
+ },
+ {
+  "id": "report",
+  "text": "For charts, open the report page. It is a single HTML file that works offline. Add the JSON Lines file, or an export from Zotero, EndNote or Mendeley. You get papers per year, authorship, each role with its index, roles over time, subjects, co-authors, team size and venues. Notices at the top say what could not be read. Nothing leaves your computer."
+ },
+ {
+  "id": "fulltext",
+  "text": "Most papers still have no machine-readable roles, and many publishers block automated downloads. The fulltext command lists the papers that are missing roles, with links. Save the article page or the PDF from your browser into a folder, run fulltext again with that folder, and it reads the roles from those files."
+ },
+ {
+  "id": "extension",
+  "text": "The browser extension does this for the paper you are reading. On an article page, click its button. It lists each author's roles, from the page itself, from Crossref, or from Europe PMC, and it shows where it looked. Collect papers as you read, then download them for the report page."
+ },
+ {
+  "id": "outro",
+  "text": "credit-profile is MIT licensed. Remember that roles are self-reported by author teams, and many papers have none. Use these profiles for context, not for ranking people."
+ }
+]

@@ -9,6 +9,8 @@ One Python module, standard library only (Python 3.9+). No API key required.
 **Status: prototype.** Tested offline against fixtures; the first live runs may
 surface API-format surprises (see *Known unknowns*).
 
+A 2.5-minute narrated tutorial video is built from real runs by [`docs/tutorial/`](docs/tutorial/README.md).
+
 ## Install
 
 The report page needs no install: open it in a browser (below). For the command line:

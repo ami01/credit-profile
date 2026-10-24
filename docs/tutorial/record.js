@@ -1,0 +1,110 @@
+// Records the tutorial (run by make.py): virtual time at 25 fps, a frame is saved only when the screen changes.
+const { launch, sleep } = require("./cdp.js"); const fs = require("fs"), path = require("path");
+const [CHROME, ROOT, V] = process.argv.slice(2);
+const FPS = 25, DT = 1 / FPS, LEAD = 0.4, TAIL = 0.9;
+const narr = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(V, "narration.json"))).map((n) => [n.id, n]));
+const T = (f) => fs.readFileSync(path.join(V, "run", f), "utf8").replace(/\n+$/, "").split("\n");
+const frames = []; let fileNo = 0;
+fs.rmSync(path.join(V, "frames"), { recursive: true, force: true }); fs.mkdirSync(path.join(V, "frames"));
+
+function sentences(id) {
+  const n = narr[id], parts = n.text.match(/[^.!?]+[.!?]+/g).map((s) => s.trim()), total = parts.join(" ").length;
+  let acc = 0; return parts.map((s) => { const at = LEAD + n.dur * acc / total; acc += s.length + 1; return { at, s }; });
+}
+const at = (id, words) => { const n = narr[id], i = n.text.indexOf(words); if (i < 0) throw new Error(words); return LEAD + n.dur * i / n.text.length; };
+
+async function record(tab, id, D, frameAt, setCap) {
+  const caps = sentences(id); let lastKey = null;
+  console.log(`scene ${id}: ${D.toFixed(1)}s`);
+  for (let i = 0; i * DT < D - 1e-9; i++) {
+    const t = i * DT, ci = caps.filter((c) => t >= c.at).length - 1, cap = ci >= 0 ? caps[ci].s : "";
+    const key = (await frameAt(t)) + "|" + ci;
+    if (key !== lastKey) {
+      await setCap(cap);
+      const f = path.join(V, "frames", String(++fileNo).padStart(5, "0") + ".jpg");
+      await tab.shot(f); frames.push({ f, d: DT }); lastKey = key;
+    } else frames[frames.length - 1].d += DT;
+  }
+  return D;
+}
+
+(async () => {
+  const b = await launch(CHROME, { profile: path.join(V, "prof-rec"), port: 9343 });
+  const stage = await b.tab("file://" + path.join(V, "stage", "stage.html"));
+  // caption bar drawn into whatever page is on screen
+  const CAP_CSS = { position: "fixed", left: "0", right: "0", bottom: "0", minHeight: "76px", padding: "14px 120px", background: "rgba(12,14,18,.86)",
+    color: "#fff", font: "500 21px/1.4 system-ui, -apple-system, sans-serif", textAlign: "center", alignItems: "center", justifyContent: "center", zIndex: "99999" };
+  const cap = (tab) => (text) => tab.eval(`(() => {
+      let c = document.getElementById("__cap");
+      if (!c) { c = document.createElement("div"); c.id = "__cap"; Object.assign(c.style, ${JSON.stringify(CAP_CSS)}); document.body.append(c); }
+      c.textContent = ${JSON.stringify(text)}; c.style.display = ${JSON.stringify(text ? "flex" : "none")}; return 1; })()`);
+  const dur = (id, min = 0) => Math.max(LEAD + narr[id].dur + TAIL, min);
+  const timeline = [];
+
+  // 1 title
+  await stage.eval(`stage.show("title")`);
+  const ch = ["the command line", "the report page", "papers that open", "the browser extension"].map((w) => at("title", w));
+  timeline.push(await record(stage, "title", dur("title"), (t) => stage.eval(`stage.title(${t}, ${JSON.stringify(ch)})`), cap(stage)));
+
+  // 2 install
+  await stage.eval(`stage.show("install")`);
+  const ver = T("t_version.txt")[0];
+  timeline.push(await record(stage, "install", dur("install"), (t) => stage.eval(`stage.install(${t}, ${JSON.stringify(ver)}, ${at("install", "It is one Python")}, ${at("install", "The report page")})`), cap(stage)));
+
+  // 3 search + fetch
+  await stage.eval(`stage.show("terminal")`);
+  const cSearch = `credit-profile search "Jonathan A Eisen"`, cFetch = "credit-profile fetch --openalex A5059066311 --limit 80 -o eisen.jsonl";
+  const tF = at("fetch", "Then fetch");
+  const s3 = [{ cmd: cSearch, at: 0.5 }, { out: T("t_search.txt").slice(0, 4), at: 0.5 + cSearch.length / 28 + 0.5, rate: 30 },
+              { cmd: cFetch, at: tF }, { out: T("t_fetch.txt"), at: tF + cFetch.length / 28 + 0.6, rate: 28 },
+              { hl: "A5059066311    Jonathan A. Eisen", from: at("fetch", "Here, Jonathan"), to: tF },
+              { hl: "roles found for 15", from: at("fetch", "It writes one line"), to: 99 }];
+  const end3 = tF + cFetch.length / 28 + 0.6 + T("t_fetch.txt").length / 28 + 1.5;
+  timeline.push(await record(stage, "fetch", dur("fetch", end3), (t) => stage.eval(`stage.term(${t}, ${JSON.stringify(s3)}, "credit-profile: search and fetch")`), cap(stage)));
+
+  // 4 profile
+  const prof = T("t_profile.txt"); const upto = prof.findIndex((l) => l.startsWith("breadth")) + 1;
+  const cProf = "credit-profile profile eisen.jsonl";
+  const s4 = [{ cmd: cProf, at: 0.5 }, { out: prof.slice(0, upto), at: 0.5 + cProf.length / 28 + 0.5, rate: 60 },
+              { hl: "works: 80", from: at("profile", "Fifteen"), to: at("profile", "For each role") },
+              { hl: "Role                         papers", from: at("profile", "For each role"), to: at("profile", "Above one") },
+              { hl: "Supervision                      11", from: at("profile", "Supervision stands"), to: 99 }];
+  timeline.push(await record(stage, "profile", dur("profile"), (t) => stage.eval(`stage.term(${t}, ${JSON.stringify(s4)}, "credit-profile: profile")`), cap(stage)));
+
+  // 5 report page (real page, real file)
+  const rep = await b.tab("file://" + path.join(ROOT, "web/dist/credit-profile.html"));
+  await sleep(800);
+  const tLoad = at("report", "Add the JSON"), stops = [[at("report", "You get papers"), 600], [at("report", "each role with"), 990], [at("report", "roles over time"), 1520],
+    [at("report", "co-authors, team"), 1940], [at("report", "and venues"), 2350], [at("report", "Notices at the top"), 0]];
+  let loaded = false;
+  const ease = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  const scrollAt = (t) => { let y = 0, from = 0; for (const [s, to] of stops) { if (t < s) break; const p = Math.min(1, (t - s) / 1.2); y = from + (to - from) * ease(p); from = to; } return Math.round(y); };
+  timeline.push(await record(rep, "report", dur("report"), async (t) => {
+    if (!loaded && t >= tLoad) { await rep.files("#fileInput", [path.join(V, "run", "eisen.jsonl")]); await sleep(2500); loaded = true; }
+    const y = scrollAt(t); await rep.eval(`window.scrollTo(0, ${y})`); return loaded + ":" + y;
+  }, cap(rep)));
+  await rep.s("Page.close").catch(() => {});
+
+  // 6 fulltext
+  const cFull = "credit-profile fulltext eisen.jsonl", full = T("t_fulltext.txt");
+  const s6 = [{ cmd: cFull, at: 0.5 }, { out: full, at: 0.5 + cFull.length / 28 + 0.5, rate: 25 },
+              { hl: "https://doi.org/", from: at("fulltext", "with links"), to: at("fulltext", "Save the article") },
+              { hl: "credit-profile fulltext eisen.jsonl FOLDER", from: at("fulltext", "Save the article"), to: 99 }];
+  timeline.push(await record(stage, "fulltext", dur("fulltext"), (t) => stage.eval(`stage.term(${t}, ${JSON.stringify(s6)}, "credit-profile: fulltext")`), cap(stage)));
+
+  // 7 extension (real screenshots: the live eLife page and the extension's popup on it)
+  await stage.eval(`stage.show("extension")`);
+  const p7 = { click: at("extension", "click its button"), popup: at("extension", "click its button") + 0.7, where: at("extension", "shows where it looked"), collect: at("extension", "Collect papers") };
+  timeline.push(await record(stage, "extension", dur("extension"), (t) => stage.eval(`stage.ext(${t}, ${JSON.stringify(p7)})`), cap(stage)));
+
+  // 8 outro
+  await stage.eval(`stage.show("outro")`);
+  timeline.push(await record(stage, "outro", dur("outro"), async () => "outro", cap(stage)));
+
+  // concat list for ffmpeg, scene durations for the audio
+  const list = frames.map((x) => `file '${x.f}'\nduration ${x.d.toFixed(4)}`).join("\n") + `\nfile '${frames[frames.length - 1].f}'\n`;
+  fs.writeFileSync(path.join(V, "frames.txt"), list);
+  fs.writeFileSync(path.join(V, "timeline.json"), JSON.stringify(timeline));
+  console.log(frames.length, "unique frames,", timeline.reduce((a, b) => a + b, 0).toFixed(1), "s");
+  b.close(); process.exit(0);
+})().catch((e) => { console.error(e); process.exit(1); });
