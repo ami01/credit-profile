@@ -5,14 +5,15 @@
     python3 docs/tutorial/make.py record encode    # only these steps
 
 Steps: run (the real CLI commands, needs network), voice (macOS `say`), shots (headless Chrome,
-needs network), record (headless Chrome), encode (ffmpeg). Work files go to docs/tutorial/build/."""
+needs network), record (headless Chrome), music (music.py), encode (ffmpeg). Work files go to docs/tutorial/build/."""
 import glob, json, os, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 V = os.path.join(HERE, "build")
 OUT = os.path.join(ROOT, "docs", "credit-profile-tutorial.mp4")
-STEPS = ["run", "voice", "shots", "record", "encode"]
+STEPS = ["run", "voice", "shots", "record", "music", "encode"]
+MUSIC_LUFS = -24   # the voice is at -16; ducked a few dB more while it speaks
 # what the CLI scenes show; the narration and highlights in record.js refer to this author's output
 AUTHOR, OPENALEX_ID, LIMIT = "Jonathan A Eisen", "A5059066311", 80
 
@@ -78,14 +79,33 @@ def step_record():
     subprocess.run(["node", os.path.join(HERE, "record.js"), chrome(), ROOT, V], check=True)
 
 
+def step_music():
+    """Background music the length of the video, its layers changing at the scene boundaries."""
+    tl = json.load(open(os.path.join(V, "timeline.json")))
+    subprocess.run([sys.executable, os.path.join(HERE, "music.py"), os.path.join(V, "music.wav")] + [str(d) for d in tl], check=True)
+
+
+def loudness(path):
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-af", "loudnorm=print_format=json", "-f", "null", "-"],
+                       capture_output=True, text=True, check=True).stderr
+    return float(re.search(r'"input_i"\s*:\s*"(-?[\d.]+)"', r).group(1))
+
+
 def step_encode():
-    """Narration padded to each scene's length, then the frames at 25 fps with that audio."""
+    """Narration padded to each scene's length, mixed with the music, then the frames at 25 fps with that audio."""
     tl = json.load(open(os.path.join(V, "timeline.json"))); narr = json.load(open(os.path.join(V, "narration.json")))
     ins, parts = [], []
     for i, (n, d) in enumerate(zip(narr, tl)):
         ins += ["-i", os.path.join(V, "audio", n["id"] + ".aiff")]
         parts.append(f"[{i}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=400|400,apad=whole_dur={d:.3f},atrim=0:{d:.3f}[a{i}]")
-    fc = ";".join(parts) + ";" + "".join(f"[a{i}]" for i in range(len(narr))) + f"concat=n={len(narr)}:v=0:a=1,loudnorm=I=-16:TP=-1.5[aout]"
+    music = os.path.join(V, "music.wav"); ins += ["-i", music]
+    m = len(narr)
+    fc = (";".join(parts) + ";" + "".join(f"[a{i}]" for i in range(m)) + f"concat=n={m}:v=0:a=1,loudnorm=I=-16:TP=-1.5,asplit[voice][key];"
+          # music: dotted-eighth echo, a few ms between the channels for width, level, ducked under the voice
+          f"[{m}:a]aresample=48000,aecho=0.8:0.7:536|1072:0.22|0.1,volume={MUSIC_LUFS - loudness(music):.2f}dB,asplit[ml][mr];"
+          "[mr]adelay=14[mr2];[ml][mr2]join=inputs=2:channel_layout=stereo[mus];"
+          "[mus][key]sidechaincompress=threshold=0.03:ratio=3:attack=40:release=700[duck];"
+          "[voice][duck]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.9[aout]")
     audio = os.path.join(V, "narration.m4a")
     subprocess.run(["ffmpeg", "-y", "-v", "error"] + ins + ["-filter_complex", fc, "-map", "[aout]", "-c:a", "aac", "-b:a", "160k", audio], check=True)
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", os.path.join(V, "frames.txt"), "-i", audio,

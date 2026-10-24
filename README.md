@@ -9,7 +9,7 @@ One Python module, standard library only (Python 3.9+). No API key required.
 **Status: prototype.** Tested offline against fixtures; the first live runs may
 surface API-format surprises (see *Known unknowns*).
 
-A 2.5-minute narrated tutorial video is built from real runs by [`docs/tutorial/`](docs/tutorial/README.md).
+**[Tutorial video](https://github.com/ami01/credit-profile/releases/download/v0.1.0/credit-profile-tutorial.mp4)** (2.5 minutes, on the v0.1.0 release). It is built from real runs by [`docs/tutorial/`](docs/tutorial/README.md).
 
 ## Install
 
