@@ -163,6 +163,40 @@ test("classifier: author context resolves ambiguous titles, never invents a subj
   assert.deepEqual(ws[4].subjects, []);
 });
 
+test("classifier: generic MeSH terms carry almost no weight", () => {
+  for (const k of ["Humans", "*Humans/epidemiology", "Aged, 80 and over", "Rats, Wistar", "Mice, Inbred C57BL", "Hydrogen-Ion Concentration"])
+    assert.ok(CP.isGenericKeyword(k), k);
+  for (const k of ["Liver/drug effects", "Dopamine", "machine learning", "Ratsimbazafy"]) assert.ok(!CP.isGenericKeyword(k), k);
+  const generic = ["Humans", "Male", "Female", "Adult", "Animals", "Rats", "Rats, Wistar", "Retrospective Studies", "Time Factors", "Kinetics"];
+  const mk = (title, keywords) => CP.makeWork({ title, keywords });
+  assert.deepEqual(CP.classify(mk("A note on things", generic)), []);   // check tags alone are not a subject
+  const title = "Antidepressant drugs affect dopamine uptake in rat striatum";
+  const [a, b] = [CP.classify(mk(title, ["Dopamine"])), CP.classify(mk(title, ["Dopamine"].concat(generic)))];
+  assert.equal(b[0].sub, a[0].sub);
+  assert.ok(!b[0].evidence.some((e) => /human|male|retrospective|kinetic/.test(e)), b[0].evidence.join(","));
+});
+
+test("classifier: on a mixed list only the owner's papers set the subject prior", () => {
+  const mk = (title) => CP.makeWork({ title });
+  const ws = [mk("Indian summer monsoon rainfall variability and the Madden-Julian oscillation"),
+    mk("Convective precipitation extremes in a regional climate model"),
+    mk("Seasonal rainfall variability and monsoon onset over South Asia"),
+    mk("Western disturbances and winter precipitation over the Himalaya")];
+  CP.classifyAll(ws, { mine: [ws[3]] });   // the three monsoon papers are someone else's
+  assert.notEqual((ws[3].subjects[0] || {}).how, "context");
+});
+
+test("owner share: a list where the owner is on few papers is flagged as mixed", () => {
+  const paper = (...names) => CP.makeWork({ title: names.join(), authors: names.map((n) => ({ name: n })) });
+  const others = ["B Rossi", "C Bianchi", "D Verdi", "E Neri", "F Russo"].map((n) => paper(n, "X Other"));
+  const t = { name: "Jane Doe", names: ["Jane Doe"] };
+  const mixed = CP.attachTarget([paper("Jane Doe", "B Rossi")].concat(others), t);
+  assert.deepEqual(CP.ownerShare(mixed), { on: 1, of: 6, share: 1 / 6, mixed: true });
+  const own = CP.attachTarget(others.slice(0, 2).concat([1, 2, 3, 4].map(() => paper("Jane Doe", "X Y"))), t);
+  assert.equal(CP.ownerShare(own).mixed, false);   // on 4 of 6
+  assert.equal(CP.ownerShare(CP.attachTarget(others.slice(0, 4), t)).mixed, false);   // too few papers to judge
+});
+
 test("custom subject from keywords and example papers", () => {
   const ws = ["monsoon rainfall over India", "monsoon onset and rainfall", "trapped ion qubits", "ion trap gates"].map((t, i) =>
     CP.makeWork({ title: t, year: 2000 + i }));

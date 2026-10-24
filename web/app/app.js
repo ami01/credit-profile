@@ -15,7 +15,7 @@
     "supervision": "Supervision", "validation": "Validation", "visualization": "Visual", "writing-original-draft": "Draft", "writing-review-editing": "Review" };
 
   const S = {
-    works: [], cohorts: [], target: null, candidates: [],
+    works: [], cohorts: [], target: null, owner: null, candidates: [],
     sel: { level: "all" }, threshold: 0.4, years: [null, null], position: "all", rolesOnly: false, showAll: false,
     overrides: new Map(), examples: new Set(), custom: { words: "", topics: new Set(), useWords: true },
     groupBy: "field", colorOf: new Map(), tableView: new Set(), sort: "year",
@@ -49,11 +49,9 @@
 
   function finishLoad(added, errors = []) {
     S.works = CP.mergeWorks(S.works.concat(added));
-    CP.classifyAll(S.works);      // whole set: ambiguous papers are resolved with the author's other papers
     S.candidates = CP.authorCandidates(S.works);
     if (!S.target && S.candidates[0]) S.target = { name: S.candidates[0].name, names: S.candidates[0].names, orcid: S.candidates[0].orcid };
-    if (S.target) CP.attachTarget(S.works, S.target);
-    CP.checkWorks(S.works);
+    linkTarget();
     assignColors();
     S.loadMsg = (added.length ? `Added ${added.length} record${added.length === 1 ? "" : "s"}. ` : "") + (errors.length ? "Could not read: " + errors.join("; ") : "");
     if (S.works.length) { $("load").classList.add("hidden"); $("main").classList.remove("hidden"); }
@@ -139,7 +137,15 @@
   }
 
   function setTarget(t) {
-    S.target = t; CP.attachTarget(S.works, t); CP.checkWorks(S.works); assignColors(); S.loadMsg = ""; renderAll();
+    S.target = t; linkTarget(); assignColors(); S.loadMsg = ""; renderAll();
+  }
+  /** Find the target on each paper, then classify: ambiguous papers are resolved with the author's
+      other papers, and on a list that is not one person's only the author's papers count as theirs. */
+  function linkTarget() {
+    if (S.target) CP.attachTarget(S.works, S.target);
+    S.owner = S.target ? CP.ownerShare(S.works) : null;
+    CP.classifyAll(S.works, S.owner && S.owner.mixed ? { mine: S.works.filter(found) } : {});
+    CP.checkWorks(S.works);
   }
 
   function renderFilters() {
@@ -231,8 +237,9 @@
   /* ---------------------------------------------------------------- notices, tiles */
   function renderNotices(R) {
     const n = [];
-    const lost = S.works.length - mine().length;
-    if (lost) n.push(`${lost} loaded paper${lost === 1 ? "" : "s"} could not be linked to ${S.target ? S.target.name : "the chosen person"} (name not found, or ambiguous). Add name variants or an ORCID above, or check them in the table ("show all").`);
+    const lost = S.works.length - mine().length, o = S.owner;
+    if (o && o.mixed) n.push(`This does not look like one person's publication list: ${S.target.name} is on ${o.on} of the ${o.of} papers that list authors. A lab's, a journal's or a search's export mixes many people's work. Only the ${o.on} paper${o.on === 1 ? "" : "s"} with ${S.target.name} on them are counted. If that is the wrong person, pick another above, or load a list exported from one person's profile (ORCID, Google Scholar, Scopus).`);
+    else if (lost) n.push(`${lost} loaded paper${lost === 1 ? "" : "s"} could not be linked to ${S.target ? S.target.name : "the chosen person"} (name not found, or ambiguous). Add name variants or an ORCID above, or check them in the table ("show all").`);
     if (R.unmatched) n.push(`${R.unmatched} paper${R.unmatched === 1 ? " has" : "s have"} CRediT roles, but the author could not be matched among the contributors.`);
     const flagged = mine().filter((w) => w.flag && S.overrides.get(w.key) !== "in").length;
     if (flagged) n.push(`${flagged} record${flagged === 1 ? " is" : "s are"} set aside by data checks (editorial items, or a year that is probably not the publication year). They are listed in the table with the reason; set "Use" to "in" to count one.`);

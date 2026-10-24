@@ -22,6 +22,28 @@
     "can also may two one three more most such both over under via during after before within while among here " +
     "research analysis application method technique effect impact system approach case note toward towards").split(" "));
 
+  /* MeSH check tags and study-design descriptors: on nearly every MEDLINE record, they say
+     nothing about the subject ("Humans", "Male", "Rats", "Hydrogen-Ion Concentration"). They
+     keep a small weight so a paper with nothing else is not left empty-handed. */
+  const GENERIC_MESH = new Set([
+    "Humans", "Animals", "Male", "Female", "Pregnancy", "Infant, Newborn", "Infant", "Child, Preschool",
+    "Child", "Adolescent", "Young Adult", "Adult", "Middle Aged", "Aged", "Aged, 80 and over",
+    "Mice", "Rats", "Rabbits", "Dogs", "Cats", "Guinea Pigs", "Cricetinae", "Swine", "Cattle", "Sheep",
+    "In Vitro Techniques", "Time Factors", "Age Factors", "Sex Factors", "Risk Factors", "Species Specificity",
+    "Hydrogen-Ion Concentration", "Temperature", "Kinetics", "Reference Values", "Dose-Response Relationship, Drug",
+    "Retrospective Studies", "Prospective Studies", "Follow-Up Studies", "Cohort Studies", "Cross-Sectional Studies",
+    "Case-Control Studies", "Longitudinal Studies", "Treatment Outcome", "Prognosis", "Prevalence", "Incidence",
+    "Surveys and Questionnaires", "Questionnaires", "Reproducibility of Results", "Sensitivity and Specificity",
+    "Statistics as Topic", "Clinical Trials as Topic", "Random Allocation", "Double-Blind Method", "Single-Blind Method",
+    "Placebos", "Cells, Cultured", "Cell Line", "Cell Line, Tumor", "Disease Models, Animal", "Models, Biological",
+    "Models, Theoretical", "Molecular Sequence Data", "Computer Simulation", "Time", "Research", "Methods",
+  ].map(CP.fold));
+  /** "*Humans/epidemiology" -> generic: a MeSH heading's descriptor decides; strains count as the animal */
+  CP.isGenericKeyword = function (k) {
+    const d = CP.fold(String(k).replace(/^\*/, "").split("/")[0]);
+    return GENERIC_MESH.has(d) || /^(mice|rats) /.test(d);   // "Rats, Wistar", "Mice, Inbred C57BL"
+  };
+
   /** text -> terms: content words and adjacent content-word pairs (pairs never cross , ; . :) */
   function terms(text) {
     const out = [];
@@ -61,8 +83,10 @@
   function scoreTopics(w) {
     const { postings, idf, lens, avg } = index(), k1 = 1.2, b = 0.75;
     const q = new Map();   // query term -> weight (title counts double, repeats capped)
-    for (const [txt, m] of [[w.title, 2], [w.keywords.join(" ; "), 1.5], [w.abstract, 1]])
-      for (const x of terms(txt)) q.set(x, Math.min((q.get(x) || 0) + m, 4));
+    const kw = (generic) => w.keywords.filter((k) => CP.isGenericKeyword(k) === generic).join(" ; ");
+    const weak = new Set(terms(kw(true)));   // from generic MeSH only: adds score, never counts as evidence
+    for (const [txt, m] of [[w.title, 2], [kw(false), 1.5], [kw(true), 0.1], [w.abstract, 1]])
+      for (const x of terms(txt)) { q.set(x, Math.min((q.get(x) || 0) + m, 4)); if (m > 0.1) weak.delete(x); }
     const score = new Map(), ev = new Map(), named = new Set();
     for (const [x, qw] of q) {
       const ps = postings.get(x);
@@ -70,12 +94,14 @@
       for (const [ti, tf] of ps) {
         const s = qw * idf.get(x) * (tf * (k1 + 1)) / (tf + k1 * (1 - b + b * lens[ti] / avg));
         score.set(ti, (score.get(ti) || 0) + s);
+        if (weak.has(x)) continue;
         (ev.get(ti) || ev.set(ti, new Map()).get(ti)).set(x, s);
         if (tf >= 2) named.add(ti);
       }
     }
     const strict = [], loose = [];
     for (const [ti, s] of score) {
+      if (!ev.has(ti)) continue;
       const units = [...ev.get(ti).keys()].reduce((a, x) => a + (x.includes(" ") ? 2 : 1), 0);
       if (units >= 2) strict.push([ti, s]);
       if (units >= 2 || named.has(ti)) loose.push([ti, s]);
@@ -104,6 +130,7 @@
   }
 
   const MIN_SCORE = 12;
+  const CONTEXT_MAX = 2.5;   // most the author's subject mix can multiply a candidate's own score by
 
   /** One paper on its own. -> [{sub, score (share 0-1), how:"lexicon", topic, evidence}] ; [] when
       unsure. Also sets w.topics = [[topic id, share]] and keeps w._cand for the context pass. */
@@ -117,19 +144,24 @@
 
   /** Classify a set of papers by one author, in two passes:
       1. each paper on its own evidence (CP.classify);
-      2. ambiguous or weak papers are re-ranked with the author's own subject mix as a prior:
+      2. ambiguous or weak papers of the author (opts.mine, default all) are re-ranked with the
+         subject mix of those same papers as a prior:
          a short title like "Western disturbances and winter precipitation" has candidates in
          control engineering ("disturbance") and atmospheric science ("precipitation"); the
          author's other papers decide. Such results are marked how:"context".
+      The prior is capped (CONTEXT_MAX), so even a strong mix cannot override a paper's own
+      evidence. Pass opts.mine on a list that is not one person's: other people's papers must not
+      set the author's mix, and are classified on their own evidence only.
       OpenAlex labels (how:"openalex") are never replaced. */
-  CP.classifyAll = function (works) {
+  CP.classifyAll = function (works, opts = {}) {
+    const mine = opts.mine || works;
     const L = CP.lexicon();
     for (const w of works) {
       const lex = CP.classify(w);    // always run: it also fills w.topics
       if (!w.subjects.some((s) => s.how === "openalex")) w.subjects = lex;
     }
     // prior: share of confidently classified papers per subfield and per field
-    const confident = works.filter((w) => w.subjects[0] && (w.subjects[0].how === "openalex" || w.subjects[0].score >= 0.35));
+    const confident = mine.filter((w) => w.subjects[0] && (w.subjects[0].how === "openalex" || w.subjects[0].score >= 0.35));
     if (confident.length < 3) return works;
     const pSub = new Map(), pField = new Map();
     for (const w of confident) {
@@ -137,7 +169,7 @@
       pSub.set(sf.id, (pSub.get(sf.id) || 0) + 1 / confident.length);
       pField.set(sf.field, (pField.get(sf.field) || 0) + 1 / confident.length);
     }
-    for (const w of works) {
+    for (const w of mine) {
       if (w.subjects.some((s) => s.how === "openalex") || !w._cand) continue;
       const cur = w.subjects[0];
       if (cur && cur.score >= 0.5) continue;   // clear on its own evidence: keep, even if unusual for the author
@@ -145,7 +177,7 @@
       for (const [ti, s] of w._cand.loose) {
         const sid = L.topics[ti][2], fid = (L.subfields[sid] || [])[1];
         const prior = (pSub.get(sid) || 0) + 0.5 * (pField.get(fid) || 0);
-        if (prior >= 0.05 && s >= 4) adj.push([ti, s * (1 + 6 * prior)]);
+        if (prior >= 0.05 && s >= 4) adj.push([ti, s * Math.min(1 + 6 * prior, CONTEXT_MAX)]);
       }
       if (!adj.length) continue;
       adj.sort((a, b2) => b2[1] - a[1]);

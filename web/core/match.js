@@ -51,6 +51,15 @@
     return works;
   };
 
+  /** Is this one person's publication list? The owner (after attachTarget) should be on most of
+      the papers that list authors. -> {on, of, share, mixed}; mixed when 5+ papers list authors and
+      the owner is on fewer than half: a lab's, a journal's or a search's list, not a person's. */
+  CP.ownerShare = function (works) {
+    const listed = works.filter((w) => w.authors.length), of = listed.length;
+    const on = listed.filter((w) => w.target != null).length;
+    return { on, of, share: of ? on / of : 1, mixed: of >= 5 && on < of / 2 };
+  };
+
   /** Likely owners of a publication list: author names ranked by how many papers they appear on. */
   CP.authorCandidates = function (works, limit = 8) {
     const c = new Map();

@@ -293,6 +293,7 @@ ol.work b { font-weight: 600; }
       <h2 style="margin-top:0">Tested so far</h2>
       <p><b>Online, P. D. Mier:</b> 121 works fetched with no errors. No CRediT roles, as expected for a career that ended before 2014. The data checks set aside 11 records: Karger's 2009 archive dates, one DOI from 1975 that OpenAlex dates 2006, and editorial items.</p>
       <p><b>Offline, R. Costache:</b> 6 papers from a RIS file, with full text from Europe PMC for 1 of them. The roles were read from that paper's free-text statement, with all nine authors resolved.</p>
+      <p><b>Lists that are not one person's.</b> A 56-paper export whose most frequent author was on 2 papers had 33 papers pulled into Molecular Biology by the "author context" step, which treated the whole file as one person's subject mix. The page now warns when the owner is on fewer than half of the papers (5 or more), and takes that context only from the owner's own papers. The context boost is capped at 2.5×. Generic MeSH terms (Humans, Male, Rats, Hydrogen-Ion Concentration…) keep a small weight but never count as evidence for a subject. After the change, 15 papers were in Molecular Biology, each on its own evidence.</p>
       <p><b>Bugs fixed on the way:</b> statements in MDPI's <code>&lt;notes&gt;</code> were missed, papers in a series with different DOIs were merged into one, and online fetches dropped the author list.</p>
       <p><b>Both front ends now read free-text statements</b> and agree on every case in a shared fixture file.</p>
       <p><b>Both front ends now match authors the same way</b> (ORCID first, then a name that is unique on the paper), held to <code>tests/fixtures/matching.json</code>. Only the CLI keeps its author-position fallback, and only when no name fits.</p>
@@ -301,8 +302,7 @@ ol.work b { font-weight: 600; }
 
   <h2>Open work</h2>
   <ol class="work prose">
-    <li><span class="tag p0">first</span><b>Guard against files that are not one person's list.</b> Warn when the suggested owner is on few of the papers. Cap how far the author's other papers can pull a subject. Give generic MeSH terms almost no weight.</li>
-    <li><span class="tag p2">later</span><b>Confirm Crossref's role format</b> on a paper that actually has deposited roles. None of the 127 works tested had any.</li>
+    <li><span class="tag p0">first</span><b>Confirm Crossref's role format</b> on a paper that actually has deposited roles. None of the 127 works tested had any.</li>
     <li><span class="tag p2">later</span><b>Full text:</b> Europe PMC is the only source that allows automated download. Publisher sites refused. For other papers the tool should rely on files the user supplies.</li>
     <li><span class="tag p2">later</span><b>Browser extension:</b> the code mentions it, but it does not exist. Build it or remove the mentions.</li>
   </ol>

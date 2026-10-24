@@ -64,6 +64,12 @@ python3 web/tools/build.py --data jane.jsonl -o jane.html                      #
 python3 web/tools/build.py --data refs.ris PMC1234567.xml -o profile.html       # offline files
 ```
 
+**One person's list.** The page warns when the file does not look like one person's publications
+(the chosen author is on fewer than half of the papers that list authors, e.g. a lab's or a
+search's export), and counts only that person's papers. Subjects are read from each paper's own
+words. Generic MeSH tags (Humans, Male, Rats, …) barely count, and the author's other papers can
+settle an ambiguous paper's subject but cannot override clear evidence.
+
 **Data checks.** Records are set aside, with the reason shown in the table, when they are
 editorial items (book reviews, announcements, contents), when the DOI carries a year well before
 the recorded one, or when a small tail of papers follows a 10+ year gap in output (typically old
