@@ -306,6 +306,19 @@ def apply_statement(r):
     if i is not None and i < len(cs): r["roles"] = cs[i]["roles"]
     return True
 
+# ---------------------------------------------------------------- contract files
+# Version of each file this tool writes (web/core/util.js CP.FORMATS must agree). A file with
+# no "format" is format 0, written before versions existed, and is read as before; a file from
+# a newer version is refused rather than misread.
+FORMATS = {"jsonl": 1, "cohort": 1}
+
+def check_format(path, kind, v):
+    if not isinstance(v, int) or v < 0:
+        sys.exit(f"{path}: not a credit-profile {kind} file (format {v!r})")
+    if v > FORMATS[kind]:
+        sys.exit(f"{path}: {kind} format {v} is newer than this credit-profile reads "
+                 f"(up to {FORMATS[kind]}). Update credit-profile.")
+
 # ---------------------------------------------------------------- matching
 
 def match_author(target, contributors):
@@ -466,7 +479,7 @@ def cmd_fetch(args):
           f"works={a.get('works_count')}", file=sys.stderr)
     n = got = 0
     with open(out, "w", encoding="utf-8") as f:
-        f.write(json.dumps({"_author": target}, ensure_ascii=False) + "\n")
+        f.write(json.dumps({"_author": target, "format": FORMATS["jsonl"]}, ensure_ascii=False) + "\n")
         for w in author_works(a["id"], args.limit):
             try:
                 rec = work_record(w, target)
@@ -516,7 +529,7 @@ def cmd_cohort(args):
             "years": args.years, "pmc_only": not args.any_source, "built": time.strftime("%Y-%m-%d")}
     out = args.output or f"cohort-{sid}.json"
     with open(out, "w", encoding="utf-8") as f:
-        json.dump({"_cohort": meta, "papers": papers}, f, ensure_ascii=False)
+        json.dump({"_cohort": meta, "format": FORMATS["cohort"], "papers": papers}, f, ensure_ascii=False)
     slots = sum(add_slots({}, p["roles"]) for p in papers)
     pct = 100 * len(papers) / scanned if scanned else 0
     print(f"\n{len(papers)} of {scanned} scanned papers have CRediT roles ({pct:.0f}%), "
@@ -530,7 +543,7 @@ def load(path):
         for line in f:
             if not line.strip(): continue
             r = json.loads(line)
-            if "_author" in r: head = r["_author"]
+            if "_author" in r: check_format(path, "jsonl", r.get("format", 0)); head = r["_author"]
             else: rows.append(r)
     for r in rows: apply_statement(r)    # files fetched before statement parsing, or statement-only rows
     return head or {}, rows
@@ -651,7 +664,9 @@ def role_index(cov, who, cells_for):
 # held the role across a random sample of papers from the paper's OpenAlex subfield.
 
 def load_cohort(path):
-    d = json.load(open(path, encoding="utf-8"))
+    with open(path, encoding="utf-8") as f: d = json.load(f)
+    if "_cohort" not in d: sys.exit(f"{path}: not a cohort file (make one with `credit-profile cohort`)")
+    check_format(path, "cohort", d.get("format", 0))
     return d["_cohort"], d["papers"]
 
 def field_index(cov, who, all_rows, cohorts):

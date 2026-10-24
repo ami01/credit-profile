@@ -272,7 +272,7 @@
     for (const line of text.split("\n")) {
       if (!line.trim()) continue;
       const r = JSON.parse(line);
-      if (r._author) { who = r._author; continue; }
+      if (r._author) { CP.checkFormat("jsonl", r.format === undefined ? 0 : r.format); who = r._author; continue; }
       const sf = r.subfield;
       out.push(CP.makeWork({
         title: r.title, year: r.year, type: r.type, doi: r.doi, openalex: r.openalex,

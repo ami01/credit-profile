@@ -227,6 +227,17 @@ test("matching: shared fixture cases (tests/fixtures/matching.json), same result
   for (const c of cases) assert.deepEqual(CP.matchAuthor(c.target, c.authors), c.expect, c.name);
 });
 
+test("formats: unversioned .jsonl read as before, current read, newer refused", () => {
+  const row = JSON.stringify({ openalex: "W1", doi: "10.1000/x", title: "T", year: 2020, n_authors: 1, position: "first", target_index: 0, contributors: [] });
+  const jl = (head) => JSON.stringify(Object.assign({ _author: { id: "A1", name: "Jane Doe" } }, head)) + "\n" + row;
+  assert.equal(CP.parseJSONL(jl({})).length, 1);
+  assert.equal(CP.parseJSONL(jl({ format: CP.FORMATS.jsonl })).length, 1);
+  assert.throws(() => CP.parseJSONL(jl({ format: 99 })), /newer than this page reads/);
+  assert.throws(() => CP.checkFormat("cohort", "x"), /not a credit-profile cohort file/);
+  assert.doesNotThrow(() => CP.checkFormat("session", 1));
+  assert.throws(() => CP.checkFormat("session", 2), /newer/);
+});
+
 const people = (...names) => names.map((n) => ({ name: n, family: "", given: "", orcid: null, roles: [], degree: {} }));
 
 test("statements: shared fixture cases (tests/fixtures/statements.json), same results as the CLI", () => {

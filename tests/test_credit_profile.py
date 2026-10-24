@@ -179,6 +179,7 @@ class EndToEnd(unittest.TestCase):
             cp.cmd_fetch(SimpleNamespace(orcid="0000-0002-1825-0097", openalex=None, output=out, limit=0))
         who, rows = cp.load(out)
         self.assertEqual(who["name"], "Anna Müller")
+        with open(out, encoding="utf-8") as f: self.assertEqual(json.loads(f.readline())["format"], cp.FORMATS["jsonl"])
         by = {r["doi"]: r for r in rows}
         self.assertEqual((by["10.1/jats"]["source"], by["10.1/jats"]["match"]), ("europepmc", "orcid"))
         self.assertEqual(by["10.1/cr"]["roles"], ["supervision", "funding-acquisition"])
@@ -415,6 +416,7 @@ class CohortCommand(unittest.TestCase):
             cp.cmd_cohort(SimpleNamespace(subfield="https://openalex.org/subfields/2312", years="2018-2025",
                                           sample=3, seed=42, any_source=False, output=out))
         meta, papers = cp.load_cohort(out)
+        with open(out, encoding="utf-8") as f: self.assertEqual(json.load(f)["format"], cp.FORMATS["cohort"])
         self.assertTrue(meta["filter"].startswith("topics.subfield.id:2312"))   # fell back after 400
         self.assertIn("has_pmcid:true", meta["filter"])
         self.assertEqual((meta["population"], meta["sampled"], meta["scanned"], meta["with_roles"]), (900, 3, 2, 1))
@@ -483,6 +485,40 @@ class Statements(unittest.TestCase):
                          (["conceptualization"], "statement", 1))
         ag = cp.aggregate(rows)
         self.assertEqual((ag["covered"], ag["from_statement"], ag["roles"]["conceptualization"]["from_statement"]), (1, 1, 1))
+
+class Formats(unittest.TestCase):
+    """Contract file versions: written on every file, old files read as before, newer ones refused."""
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+    def jsonl(self, head):
+        p = os.path.join(self.tmp, "a.jsonl")
+        with open(p, "w", encoding="utf-8") as f: f.write(json.dumps(head) + "\n")
+        return p
+    def cohort(self, **extra):
+        p = os.path.join(self.tmp, "c.json")
+        with open(p, "w", encoding="utf-8") as f: json.dump(dict({"_cohort": {"subfield": {"id": "1"}}, "papers": []}, **extra), f)
+        return p
+
+    def test_versions_agree_with_the_report_page(self):
+        js = open(os.path.join(HERE, "..", "web", "core", "util.js"), encoding="utf-8").read()
+        for kind, v in cp.FORMATS.items():
+            self.assertRegex(js, rf"CP\.FORMATS = \{{[^}}]*\b{kind}: {v}\b")
+    def test_unversioned_files_are_read_as_before(self):
+        self.assertEqual(cp.load(self.jsonl({"_author": {"name": "T"}}))[0]["name"], "T")
+        self.assertEqual(cp.load_cohort(self.cohort())[1], [])
+    def test_current_version_is_read(self):
+        self.assertEqual(cp.load(self.jsonl({"_author": {"name": "T"}, "format": cp.FORMATS["jsonl"]}))[0]["name"], "T")
+        self.assertEqual(cp.load_cohort(self.cohort(format=cp.FORMATS["cohort"]))[1], [])
+    def test_newer_version_is_refused(self):
+        with self.assertRaises(SystemExit) as e: cp.load(self.jsonl({"_author": {"name": "T"}, "format": 99}))
+        self.assertIn("Update credit-profile", str(e.exception.code))
+        with self.assertRaises(SystemExit) as e: cp.load_cohort(self.cohort(format=99))
+        self.assertIn("newer", str(e.exception.code))
+    def test_not_a_cohort_file(self):
+        p = os.path.join(self.tmp, "x.json")
+        with open(p, "w") as f: json.dump({"papers": []}, f)
+        with self.assertRaises(SystemExit) as e: cp.load_cohort(p)
+        self.assertIn("not a cohort file", str(e.exception.code))
 
 if __name__ == "__main__":
     unittest.main()

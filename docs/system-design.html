@@ -287,7 +287,7 @@ ol.work b { font-weight: 600; }
       <p><code>author.jsonl</code> has one header line for the author, then one line per work. Each work carries its DOI, year, type, venue, citations, open-access status, author position, the author list with any roles, and any free-text statement.</p>
       <p><code>cohort-&lt;id&gt;.json</code> holds a subfield sample: the roles of each author slot on each sampled paper.</p>
       <p><code>*.cp-session.json</code> is a saved page state, with the works, overrides and filters.</p>
-      <p>None of the three has a version number yet. Old files are recognised by guesswork, so that is the next thing to fix.</p>
+      <p>Each file carries a version: <code>"format": 1</code> in the <code>.jsonl</code> header and the cohort file, and <code>cpSession: 1</code> in a session. A file with no version (format 0, written before versions existed) is read as before. A file from a newer version is refused with an "update" message rather than misread. The version numbers live in <code>FORMATS</code> (CLI) and <code>CP.FORMATS</code> (page), and a test keeps them equal.</p>
     </div>
     <div>
       <h2 style="margin-top:0">Tested so far</h2>
@@ -301,8 +301,7 @@ ol.work b { font-weight: 600; }
 
   <h2>Open work</h2>
   <ol class="work prose">
-    <li><span class="tag p1">next</span><b>A version number in each contract file</b>, so old files are read on purpose rather than by guesswork.</li>
-    <li><span class="tag p1">next</span><b>Guard against files that are not one person's list.</b> Warn when the suggested owner is on few of the papers. Cap how far the author's other papers can pull a subject. Give generic MeSH terms almost no weight.</li>
+    <li><span class="tag p0">first</span><b>Guard against files that are not one person's list.</b> Warn when the suggested owner is on few of the papers. Cap how far the author's other papers can pull a subject. Give generic MeSH terms almost no weight.</li>
     <li><span class="tag p2">later</span><b>Confirm Crossref's role format</b> on a paper that actually has deposited roles. None of the 127 works tested had any.</li>
     <li><span class="tag p2">later</span><b>Full text:</b> Europe PMC is the only source that allows automated download. Publisher sites refused. For other papers the tool should rely on files the user supplies.</li>
     <li><span class="tag p2">later</span><b>Browser extension:</b> the code mentions it, but it does not exist. Build it or remove the mentions.</li>

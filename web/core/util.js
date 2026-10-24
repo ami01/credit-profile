@@ -22,6 +22,15 @@
     "writing-review-editing": "Writing – review & editing",
   };
   CP.ROLE_KEYS = Object.keys(CP.ROLES);
+
+  // Version of each contract file (credit-profile FORMATS must agree for jsonl and cohort).
+  // No version = format 0, written before versions existed, read as before; a newer
+  // version is refused rather than misread. A session's version is its cpSession value.
+  CP.FORMATS = { jsonl: 1, cohort: 1, session: 1 };
+  CP.checkFormat = function (kind, v) {
+    if (!Number.isInteger(v) || v < 0) throw new Error(`not a credit-profile ${kind} file (format ${JSON.stringify(v)})`);
+    if (v > CP.FORMATS[kind]) throw new Error(`${kind} format ${v} is newer than this page reads (up to ${CP.FORMATS[kind]}). Get the latest credit-profile.html.`);
+  };
   CP.LEADERSHIP = ["conceptualization", "supervision", "funding-acquisition", "project-administration"];
   CP.HANDS_ON = ["investigation", "data-curation", "software", "formal-analysis", "validation"];
 

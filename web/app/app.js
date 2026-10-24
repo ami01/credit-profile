@@ -37,6 +37,8 @@
     const head = text.trimStart().slice(0, 200);
     if (head.startsWith("{") && /"(_cohort|cpSession)"/.test(text.slice(0, 2000))) {
       const d = JSON.parse(text);
+      if (d._cohort) CP.checkFormat("cohort", d.format === undefined ? 0 : d.format);
+      else if (d.cpSession) CP.checkFormat("session", d.cpSession);
       if (d._cohort) { S.cohorts = S.cohorts.filter((c) => c._cohort.subfield.id !== d._cohort.subfield.id).concat([d]); return []; }
       if (d.cpSession) { restore(d); return []; }
     }
@@ -435,7 +437,7 @@
   const slug = () => CP.fold((S.target && S.target.name) || "profile").replace(/ /g, "-") || "profile";
 
   function saveSession() {
-    download(slug() + ".cp-session.json", JSON.stringify({ cpSession: 1, saved: new Date().toISOString(), target: S.target, works: S.works, cohorts: S.cohorts,
+    download(slug() + ".cp-session.json", JSON.stringify({ cpSession: CP.FORMATS.session, saved: new Date().toISOString(), target: S.target, works: S.works, cohorts: S.cohorts,
       overrides: [...S.overrides], examples: [...S.examples], custom: { words: S.custom.words, topics: [...S.custom.topics], useWords: S.custom.useWords },
       sel: S.sel, threshold: S.threshold, years: S.years, position: S.position }), "application/json");
   }

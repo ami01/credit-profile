@@ -223,6 +223,15 @@ var CP_LEXICON = {"built":"2026-10-21","source":"OpenAlex topics (CC0)","subfiel
     "writing-review-editing": "Writing – review & editing",
   };
   CP.ROLE_KEYS = Object.keys(CP.ROLES);
+
+  // Version of each contract file (credit-profile FORMATS must agree for jsonl and cohort).
+  // No version = format 0, written before versions existed, read as before; a newer
+  // version is refused rather than misread. A session's version is its cpSession value.
+  CP.FORMATS = { jsonl: 1, cohort: 1, session: 1 };
+  CP.checkFormat = function (kind, v) {
+    if (!Number.isInteger(v) || v < 0) throw new Error(`not a credit-profile ${kind} file (format ${JSON.stringify(v)})`);
+    if (v > CP.FORMATS[kind]) throw new Error(`${kind} format ${v} is newer than this page reads (up to ${CP.FORMATS[kind]}). Get the latest credit-profile.html.`);
+  };
   CP.LEADERSHIP = ["conceptualization", "supervision", "funding-acquisition", "project-administration"];
   CP.HANDS_ON = ["investigation", "data-curation", "software", "formal-analysis", "validation"];
 
@@ -626,7 +635,7 @@ var CP_LEXICON = {"built":"2026-10-21","source":"OpenAlex topics (CC0)","subfiel
     for (const line of text.split("\n")) {
       if (!line.trim()) continue;
       const r = JSON.parse(line);
-      if (r._author) { who = r._author; continue; }
+      if (r._author) { CP.checkFormat("jsonl", r.format === undefined ? 0 : r.format); who = r._author; continue; }
       const sf = r.subfield;
       out.push(CP.makeWork({
         title: r.title, year: r.year, type: r.type, doi: r.doi, openalex: r.openalex,
@@ -1659,6 +1668,8 @@ var CP_LEXICON = {"built":"2026-10-21","source":"OpenAlex topics (CC0)","subfiel
     const head = text.trimStart().slice(0, 200);
     if (head.startsWith("{") && /"(_cohort|cpSession)"/.test(text.slice(0, 2000))) {
       const d = JSON.parse(text);
+      if (d._cohort) CP.checkFormat("cohort", d.format === undefined ? 0 : d.format);
+      else if (d.cpSession) CP.checkFormat("session", d.cpSession);
       if (d._cohort) { S.cohorts = S.cohorts.filter((c) => c._cohort.subfield.id !== d._cohort.subfield.id).concat([d]); return []; }
       if (d.cpSession) { restore(d); return []; }
     }
@@ -2057,7 +2068,7 @@ var CP_LEXICON = {"built":"2026-10-21","source":"OpenAlex topics (CC0)","subfiel
   const slug = () => CP.fold((S.target && S.target.name) || "profile").replace(/ /g, "-") || "profile";
 
   function saveSession() {
-    download(slug() + ".cp-session.json", JSON.stringify({ cpSession: 1, saved: new Date().toISOString(), target: S.target, works: S.works, cohorts: S.cohorts,
+    download(slug() + ".cp-session.json", JSON.stringify({ cpSession: CP.FORMATS.session, saved: new Date().toISOString(), target: S.target, works: S.works, cohorts: S.cohorts,
       overrides: [...S.overrides], examples: [...S.examples], custom: { words: S.custom.words, topics: [...S.custom.topics], useWords: S.custom.useWords },
       sel: S.sel, threshold: S.threshold, years: S.years, position: S.position }), "application/json");
   }
