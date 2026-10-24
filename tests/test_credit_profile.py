@@ -131,6 +131,13 @@ class Parsers(unittest.TestCase):
         msg["author"][0]["role"].append({"vocabulary": "CRediT", "role": "resources"})
         self.assertEqual(cp.roles_from_crossref(msg)["contributors"][0]["roles"], ["resources"])
 
+    def test_jats_methods_section_about_contributions_is_not_the_statement(self):
+        xml = ('<article><front><article-meta><contrib-group><contrib contrib-type="author"><name><surname>Doe</surname>'
+               '<given-names>Jane</given-names></name></contrib></contrib-group></article-meta></front><body>'
+               '<sec><title>Isotope fractional contributions</title><p>Total carbon atom fractional contributions were determined.</p></sec>'
+               '<sec><title>Author contributions</title><p>Conceptualization, J.D.</p></sec></body></article>')
+        self.assertEqual(cp.roles_from_jats(xml)["statement"], "Conceptualization, J.D.")
+
     def test_jats_editor_group_is_not_an_author(self):
         xml = ('<article><front><article-meta><contrib-group content-type="author"><contrib><name><surname>Doe</surname>'
                '<given-names>Jane</given-names></name><role>Software</role></contrib></contrib-group>'

@@ -705,7 +705,7 @@ var CP_LEXICON = {"built":"2026-10-21","source":"OpenAlex topics (CC0)","subfiel
     for (const fn of all(xml, "fn")) if (attr(fn.attrs, "fn-type") === "con") { statement = body(fn.body); break; }
     // <sec>, or <notes> as MDPI uses in PMC: <notes><title>Author Contributions</title>
     if (!statement) for (const s of all(xml, "sec").concat(all(xml, "notes"))) {
-      if (/contribution/i.test(attr(s.attrs, "sec-type") || attr(s.attrs, "notes-type") || "") || /contribution/i.test(txt(first(s.body, "title"))))
+      if (/contribution/i.test(attr(s.attrs, "sec-type") || attr(s.attrs, "notes-type") || "") || STATEMENT_HEAD.test(txt(first(s.body, "title"))))   // not "... fractional contributions"
         { statement = body(s.body); break; }
     }
     const ids = all(meta, "article-id"), id = (t) => (ids.find((x) => attr(x.attrs, "pub-id-type") === t) || {}).body;

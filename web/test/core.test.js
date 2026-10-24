@@ -282,6 +282,14 @@ test("article pages: shared fixture cases (tests/fixtures/article_html.json), sa
   }
 });
 
+test("JATS: a methods section about 'fractional contributions' is not the authors' statement", () => {
+  const w = CP.parseJATS('<article><front><article-meta><title-group><article-title>T</article-title></title-group><contrib-group><contrib contrib-type="author"><name><surname>Doe</surname><given-names>Jane</given-names></name></contrib></contrib-group></article-meta></front><body>' +
+    '<sec><title>Isotope fractional contributions</title><p>Total carbon atom fractional contributions were determined.</p></sec>' +
+    '<sec><title>Author contributions</title><p>Conceptualization, J.D.</p></sec></body></article>');
+  assert.equal(w.statement, "Conceptualization, J.D.");
+  assert.deepEqual(w.authors[0].roles, ["conceptualization"]);
+});
+
 test("JATS: the academic editor in <contrib-group content-type=\"editor\"> is not an author", () => {
   const w = CP.parseJATS('<article><front><article-meta><title-group><article-title>T</article-title></title-group>' +
     '<contrib-group content-type="author"><contrib><name><surname>Doe</surname><given-names>Jane</given-names></name><role>Software</role></contrib></contrib-group>' +

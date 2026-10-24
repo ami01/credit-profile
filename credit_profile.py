@@ -258,7 +258,7 @@ def roles_from_jats(xml):
     for el in root.iter():   # MDPI in PMC uses <notes><title>Author Contributions</title>
         if (el.tag == "fn" and el.get("fn-type") == "con") or \
            (el.tag in ("sec", "notes") and ("contribution" in (el.get("sec-type") or el.get("notes-type") or "") or
-                                            "contribution" in text(el.find("title")).lower())):
+                                            STATEMENT_HEAD.match(text(el.find("title"))))):   # not "... fractional contributions"
             # body only, not its heading (a bare <fn>text</fn> has no child elements)
             stmt = (" ".join(text(c) for c in el if c.tag != "title") or text(el))[:4000]; break
     if not any_roles and stmt and parse_statement(out, stmt)[0]:   # no <role> tags: read the statement
