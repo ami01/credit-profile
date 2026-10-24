@@ -109,9 +109,17 @@ Every HTTP response is cached per URL, so re-running `fetch` or `cohort` is free
 
 1. **OpenAlex** — author lookup (ORCID or id), their works, author position, corresponding author,
    PMCID, and each paper's primary-topic subfield.
-2. **Crossref** `/works/{doi}` — CRediT contributor roles (schema 5.5+; still sparse).
-3. **Europe PMC** full-text JATS — `<role>` tags on open-access PMC papers. This is
-   where most structured roles live today.
+2. **Crossref** `/works/{doi}` — CRediT contributor roles, deposited under schema 5.5 and in the
+   REST API since May 2026 as `author[].role = [{"vocabulary": "credit", "role": "data-curation"}, …]`
+   (`vocabulary: "crossref"` entries such as `author` are not CRediT and are skipped). New but
+   growing fast: in October 2026 about half of new MDPI papers and a quarter of new IOP papers
+   carried them, and eLife nearly all; older papers mostly have none.
+3. **Europe PMC** full-text JATS — `<role>` tags on open-access PMC papers, asked only when
+   Crossref has no roles. Still the main source for papers before 2026.
+
+If a source is down, requests are retried, then the paper is kept without that source and marked
+(`"errors"` in the `.jsonl`, `!` in the output). Run the same `fetch` again later: answers already
+received are cached, so only the gaps are re-requested.
 
 Structured CRediT metadata is used first. When a paper has no role tags but a free-text
 "Author contributions" statement, both the CLI and the report page read CRediT roles from it if
@@ -182,7 +190,7 @@ papers with no matching cohort are listed as not compared.
 
 By default the cohort samples only papers with a PMCID, which skews it toward
 biomedical and open-access venues. `--any-source` widens it (Crossref roles only
-for non-PMC papers, still rare). Under ~100 papers with roles, the field index is
+for non-PMC papers: worthwhile for 2026 papers, rare before). Under ~100 papers with roles, the field index is
 noisy and `cohort` says so.
 
 Percentiles against other authors are not computed: a random sample of papers
@@ -198,8 +206,6 @@ rarely contains enough papers per author to rank them.
 
 ## Known unknowns (check on first real run)
 
-- **Crossref role JSON shape** is not yet documented in a stable form; the parser
-  accepts any author key containing `role`.
 - **OpenAlex filters**: `primary_topic.subfield.id` and `has_pmcid` are tried first,
   with fallback to `topics.subfield.id` and local PMCID filtering on HTTP 400.
 - **OpenAlex paging**: `per_page` is capped at 100 and `sample` uses separately

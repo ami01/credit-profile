@@ -1,0 +1,1341 @@
+{
+ "_about": "Real Crossref REST /works records (author list only) with CRediT roles deposited under schema 5.5, fetched 2026-10-24. Confirms the live shape: author.role = [{\"vocabulary\": \"crossref\"|\"credit\", \"role\": <term>}]. expect_roles: CRediT slugs per author, in deposit order.",
+ "cases": [
+  {
+   "doi": "10.3390/agriculture16171887",
+   "publisher": "MDPI AG",
+   "created": "2026-09-01",
+   "message": {
+    "author": [
+     {
+      "given": "Guy",
+      "family": "Zaidman",
+      "sequence": "first",
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       },
+       {
+        "role": "conceptualization",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "software",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "validation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "data-curation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-original-draft",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Shaked",
+      "family": "Ben Aharon",
+      "sequence": "additional",
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       },
+       {
+        "role": "software",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "visualization",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Omer",
+      "family": "Cohen",
+      "sequence": "additional",
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       },
+       {
+        "role": "software",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "visualization",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Shon",
+      "family": "Hacmon",
+      "sequence": "additional",
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       },
+       {
+        "role": "software",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "visualization",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Guy",
+      "family": "Shani",
+      "sequence": "additional",
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       },
+       {
+        "role": "conceptualization",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "resources",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "formal-analysis",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "supervision",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "project-administration",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Yoshiahu",
+      "family": "Goldstein",
+      "sequence": "additional",
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       },
+       {
+        "role": "data-curation",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Vered",
+      "family": "Tzin",
+      "ORCID": "https://orcid.org/0000-0002-5912-779X",
+      "sequence": "additional",
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       },
+       {
+        "role": "data-curation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "supervision",
+        "vocabulary": "credit"
+       }
+      ]
+     }
+    ]
+   },
+   "expect_roles": [
+    [
+     "conceptualization",
+     "methodology",
+     "software",
+     "validation",
+     "data-curation",
+     "writing-original-draft"
+    ],
+    [
+     "software",
+     "visualization"
+    ],
+    [
+     "software",
+     "visualization"
+    ],
+    [
+     "software",
+     "visualization"
+    ],
+    [
+     "conceptualization",
+     "methodology",
+     "resources",
+     "formal-analysis",
+     "writing-review-editing",
+     "supervision",
+     "project-administration"
+    ],
+    [
+     "data-curation"
+    ],
+    [
+     "data-curation",
+     "supervision"
+    ]
+   ]
+  },
+  {
+   "doi": "10.7554/elife.106976.3",
+   "publisher": "eLife Sciences Publications, Ltd",
+   "created": "2026-09-02",
+   "message": {
+    "author": [
+     {
+      "given": "Marisa J",
+      "family": "Brothwell",
+      "sequence": "first",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "conceptualization",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "data-curation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "formal-analysis",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "funding-acquisition",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "validation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "visualization",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-original-draft",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Guoshen",
+      "family": "Cao",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "conceptualization",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "data-curation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "formal-analysis",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "J Alan",
+      "family": "Maschek",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "data-curation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "formal-analysis",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "resources",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Annelise M",
+      "family": "Poss",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Alek D",
+      "family": "Peterlin",
+      "ORCID": "https://orcid.org/0000-0002-2837-7446",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Liping",
+      "family": "Wang",
+      "ORCID": "https://orcid.org/0000-0003-3537-0952",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "data-curation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "formal-analysis",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Talia B",
+      "family": "Baker",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "resources",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Justin L",
+      "family": "Shahtout",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Piyarat",
+      "family": "Siripoksup",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "data-curation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "formal-analysis",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Quentinn J",
+      "family": "Pearce",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "data-curation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "formal-analysis",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "resources",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Jordan M",
+      "family": "Johnson",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "formal-analysis",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Fabian M",
+      "family": "Finger",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "resources",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Alexandre",
+      "family": "Prola",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "formal-analysis",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "resources",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Sarah A",
+      "family": "Pellizzari",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "formal-analysis",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Gillian L",
+      "family": "Hale",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Allison M",
+      "family": "Manuel",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "resources",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Shinya",
+      "family": "Watanabe",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "resources",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Edwin R",
+      "family": "Miranda",
+      "ORCID": "https://orcid.org/0000-0003-2370-4118",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Kajsa E",
+      "family": "Affolter",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "resources",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Trevor S",
+      "family": "Tippetts",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "formal-analysis",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "resources",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Linda S",
+      "family": "Nikolova",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "data-curation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "formal-analysis",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "resources",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Ran Hee",
+      "family": "Choi",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Stephen T",
+      "family": "Decker",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Mallikarjun",
+      "family": "Patil",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "J Leon",
+      "family": "Catrow",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "resources",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "William L",
+      "family": "Holland",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "data-curation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "funding-acquisition",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "supervision",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Sara M",
+      "family": "Nowinski",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Daniel S",
+      "family": "Lark",
+      "ORCID": "https://orcid.org/0000-0001-8386-8478",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Kelsey H",
+      "family": "Fisher-Wellman",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "resources",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "supervision",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Patrice N",
+      "family": "Mimche",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "resources",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "supervision",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Kimberley",
+      "family": "Evason",
+      "ORCID": "https://orcid.org/0000-0002-0471-2473",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "resources",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "James E",
+      "family": "Cox",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "funding-acquisition",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "resources",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Scott A",
+      "family": "Summers",
+      "ORCID": "https://orcid.org/0000-0002-4919-0592",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "funding-acquisition",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "supervision",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Zach",
+      "family": "Gerhart-Hines",
+      "ORCID": "https://orcid.org/0000-0003-2981-4991",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "resources",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "supervision",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     },
+     {
+      "given": "Katsuhiko",
+      "family": "Funai",
+      "ORCID": "https://orcid.org/0000-0003-3802-4756",
+      "sequence": "additional",
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "corresponding-author",
+        "vocabulary": "crossref"
+       },
+       {
+        "role": "conceptualization",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "data-curation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "formal-analysis",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "funding-acquisition",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "investigation",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "methodology",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "project-administration",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "resources",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "supervision",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-original-draft",
+        "vocabulary": "credit"
+       },
+       {
+        "role": "writing-review-editing",
+        "vocabulary": "credit"
+       }
+      ]
+     }
+    ]
+   },
+   "expect_roles": [
+    [
+     "conceptualization",
+     "data-curation",
+     "formal-analysis",
+     "funding-acquisition",
+     "investigation",
+     "methodology",
+     "validation",
+     "visualization",
+     "writing-original-draft",
+     "writing-review-editing"
+    ],
+    [
+     "conceptualization",
+     "data-curation",
+     "formal-analysis",
+     "investigation",
+     "methodology",
+     "writing-review-editing"
+    ],
+    [
+     "data-curation",
+     "formal-analysis",
+     "methodology",
+     "resources"
+    ],
+    [
+     "investigation",
+     "writing-review-editing"
+    ],
+    [
+     "investigation",
+     "methodology",
+     "writing-review-editing"
+    ],
+    [
+     "data-curation",
+     "formal-analysis",
+     "methodology"
+    ],
+    [
+     "investigation",
+     "resources"
+    ],
+    [
+     "investigation",
+     "methodology",
+     "writing-review-editing"
+    ],
+    [
+     "data-curation",
+     "formal-analysis",
+     "methodology",
+     "writing-review-editing"
+    ],
+    [
+     "data-curation",
+     "formal-analysis",
+     "methodology",
+     "resources"
+    ],
+    [
+     "formal-analysis",
+     "investigation",
+     "methodology",
+     "writing-review-editing"
+    ],
+    [
+     "methodology",
+     "resources",
+     "writing-review-editing"
+    ],
+    [
+     "formal-analysis",
+     "methodology",
+     "resources",
+     "writing-review-editing"
+    ],
+    [
+     "formal-analysis",
+     "investigation",
+     "methodology"
+    ],
+    [
+     "investigation",
+     "methodology"
+    ],
+    [
+     "investigation",
+     "resources"
+    ],
+    [
+     "investigation",
+     "resources",
+     "writing-review-editing"
+    ],
+    [
+     "investigation",
+     "methodology",
+     "writing-review-editing"
+    ],
+    [
+     "resources"
+    ],
+    [
+     "formal-analysis",
+     "resources",
+     "writing-review-editing"
+    ],
+    [
+     "data-curation",
+     "formal-analysis",
+     "methodology",
+     "resources"
+    ],
+    [
+     "investigation",
+     "methodology",
+     "writing-review-editing"
+    ],
+    [
+     "investigation",
+     "methodology",
+     "writing-review-editing"
+    ],
+    [
+     "investigation",
+     "methodology"
+    ],
+    [
+     "investigation",
+     "methodology",
+     "resources"
+    ],
+    [
+     "data-curation",
+     "funding-acquisition",
+     "investigation",
+     "supervision",
+     "writing-review-editing"
+    ],
+    [
+     "investigation",
+     "methodology"
+    ],
+    [
+     "investigation",
+     "methodology"
+    ],
+    [
+     "investigation",
+     "methodology",
+     "resources",
+     "supervision",
+     "writing-review-editing"
+    ],
+    [
+     "investigation",
+     "resources",
+     "supervision",
+     "writing-review-editing"
+    ],
+    [
+     "investigation",
+     "methodology",
+     "resources",
+     "writing-review-editing"
+    ],
+    [
+     "funding-acquisition",
+     "investigation",
+     "methodology",
+     "resources",
+     "writing-review-editing"
+    ],
+    [
+     "funding-acquisition",
+     "investigation",
+     "methodology",
+     "supervision"
+    ],
+    [
+     "resources",
+     "supervision",
+     "writing-review-editing"
+    ],
+    [
+     "conceptualization",
+     "data-curation",
+     "formal-analysis",
+     "funding-acquisition",
+     "investigation",
+     "methodology",
+     "project-administration",
+     "resources",
+     "supervision",
+     "writing-original-draft",
+     "writing-review-editing"
+    ]
+   ]
+  }
+ ]
+}

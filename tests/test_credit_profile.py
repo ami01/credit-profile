@@ -125,6 +125,21 @@ class Parsers(unittest.TestCase):
     def test_crossref_generic_author_role_ignored(self):
         msg = {"author": [{"family": "Eisen", "role": [{"vocabulary": "crossref", "role": "author"}]}]}
         self.assertIsNone(cp.roles_from_crossref(msg))
+        # only the credit vocabulary is CRediT, even when a term happens to look like one
+        msg["author"][0]["role"].append({"vocabulary": "other", "role": "resources"})
+        self.assertIsNone(cp.roles_from_crossref(msg))
+        msg["author"][0]["role"].append({"vocabulary": "CRediT", "role": "resources"})
+        self.assertEqual(cp.roles_from_crossref(msg)["contributors"][0]["roles"], ["resources"])
+
+    def test_crossref_real_records(self):
+        """Live shape since May 2026 (MDPI, eLife): every author's CRediT slugs, nothing from vocabulary=crossref."""
+        with open(os.path.join(HERE, "fixtures", "crossref_roles.json"), encoding="utf-8") as f:
+            cases = json.load(f)["cases"]
+        for case in cases:
+            with self.subTest(case["doi"]):
+                r = cp.roles_from_crossref(case["message"])
+                self.assertEqual([c["roles"] for c in r["contributors"]], case["expect_roles"])
+                self.assertTrue(all(c["family"] for c in r["contributors"]))
 
     def test_env_strips_smart_quotes(self):
         os.environ["_CP_T"] = "“me@example.org”"
@@ -454,6 +469,60 @@ class Cache(unittest.TestCase):
         finally:
             cp.urllib.request.urlopen, cp.CACHE = orig, old
 
+    def test_temporary_errors_retried_and_not_cached(self):
+        import urllib.error
+        d = tempfile.mkdtemp(); old, cp.CACHE = cp.CACHE, d
+        calls, codes = [], [503, 429, None]   # fails twice, then answers
+        def flaky(req, timeout=0):
+            calls.append(req.full_url); c = codes[len(calls) - 1]
+            if c: raise urllib.error.HTTPError(req.full_url, c, "busy", {"Retry-After": "1"}, None)
+            return io.BytesIO(b'{"ok": 1}')
+        orig, cp.urllib.request.urlopen = cp.urllib.request.urlopen, flaky
+        try:
+            with mock.patch.object(cp.time, "sleep") as slept:
+                self.assertEqual(cp.get("https://example.org/y"), '{"ok": 1}')
+            self.assertEqual((len(calls), [c.args[0] for c in slept.call_args_list][:2]), (3, [1, 1]))
+            calls.clear(); codes[:] = [503, 503, 503]
+            with mock.patch.object(cp.time, "sleep"), self.assertRaises(urllib.error.HTTPError):
+                cp.get("https://example.org/z")
+            self.assertEqual(os.listdir(d), [cp.hashlib.sha1(b"https://example.org/y").hexdigest()])   # failure not cached
+        finally:
+            cp.urllib.request.urlopen, cp.CACHE = orig, old
+
+class SourceDown(unittest.TestCase):
+    """One service down must not lose the paper or what the other sources found."""
+    def test_europepmc_down_keeps_the_work(self):
+        import urllib.error
+        def get(url, accept=None):
+            if "europepmc" in url: raise urllib.error.HTTPError(url, 503, "down", {}, None)
+            return json.dumps(CROSSREF_PLAIN)
+        errors = []
+        with mock.patch.object(cp, "get", get):
+            self.assertEqual(cp.role_sources("10.1/x", None, errors), [])
+            self.assertEqual(errors, ["europepmc: HTTP 503"])
+            # Crossref has roles: Europe PMC is not asked, nothing fails
+            errors = []
+            with mock.patch.object(cp, "get", lambda url, accept=None: json.dumps(CROSSREF_ROLES)):
+                self.assertEqual([s for s, _ in cp.role_sources("10.1/x", "PMC1", errors)], ["crossref"])
+            self.assertEqual(errors, [])
+
+    def test_fetch_records_the_gap(self):
+        import urllib.error
+        def get(url, accept=None):
+            if "europepmc" in url: raise urllib.error.HTTPError(url, 503, "down", {}, None)
+            return fake_get(url, accept)
+        tmp = tempfile.mkdtemp(); out = os.path.join(tmp, "w.jsonl"); err = io.StringIO()
+        with mock.patch.object(cp, "get", get), redirect_stderr(err):
+            cp.cmd_fetch(SimpleNamespace(orcid="0000-0002-1825-0097", openalex=None, output=out, limit=0))
+        _, rows = cp.load(out)
+        self.assertEqual(len(rows), 3)   # nothing dropped
+        by = {r["doi"]: r for r in rows}
+        self.assertEqual(by["10.1/jats"]["errors"], ["europepmc: HTTP 503"])
+        self.assertEqual((by["10.1/cr"]["source"], by["10.1/cr"]["errors"]), ("crossref", []))
+        self.assertIn("source was unavailable", err.getvalue())
+        out_p = io.StringIO()
+        with redirect_stdout(out_p): cp.cmd_profile(SimpleNamespace(jsonl=out, cohort=None, csv=None, svg=None, min_year=None, index_svg=None))
+        self.assertIn("run fetch again", out_p.getvalue())
 
 class Statements(unittest.TestCase):
     """Shared with the report page's tests: both parsers must agree on every case."""

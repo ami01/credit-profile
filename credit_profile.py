@@ -73,19 +73,30 @@ ALIASES = {  # normalised label variants seen in publisher XML
 
 # ---------------------------------------------------------------- http + cache
 
+RETRY = (429, 500, 502, 503, 504)   # temporary: rate limit, server busy or down
+TRIES = 3
+
 def get(url, accept="application/json"):
-    """GET with an on-disk cache. Returns text, or None for a 404."""
+    """GET with an on-disk cache. Returns text, or None for a 404. Temporary failures are
+    retried (honouring Retry-After) and never cached, so a later run fills the gaps."""
     path = os.path.join(CACHE, hashlib.sha1(url.encode()).hexdigest())
     if os.path.exists(path):
-        txt = open(path, encoding="utf-8").read()
+        with open(path, encoding="utf-8") as f: txt = f.read()
         return None if txt == "\0404" else txt
     req = urllib.request.Request(url, headers={"Accept": accept, "User-Agent": UA})
-    try:
-        with urllib.request.urlopen(req, timeout=45) as r:
-            txt = r.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as e:
-        if e.code != 404: raise
-        txt = "\0404"
+    for attempt in range(TRIES):
+        try:
+            with urllib.request.urlopen(req, timeout=45) as r:
+                txt = r.read().decode("utf-8", "replace")
+            break
+        except urllib.error.HTTPError as e:
+            if e.code == 404: txt = "\0404"; break
+            if e.code not in RETRY or attempt == TRIES - 1: raise
+            wait = e.headers.get("Retry-After") if e.headers else None
+            time.sleep(min(int(wait), 30) if wait and wait.isdigit() else 2 ** (attempt + 1))
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            if attempt == TRIES - 1: raise
+            time.sleep(2 ** (attempt + 1))
     time.sleep(DELAY)
     os.makedirs(CACHE, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f: f.write(txt)
@@ -151,8 +162,10 @@ def role_slug(text="", uri=""):
 #               "statement": str|None} or None when the source has nothing.
 
 def roles_from_crossref(msg):
-    """Crossref REST /works message. Schema 5.5 role deposits are new and the JSON
-    shape is not yet stable, so accept any author key that carries 'role'."""
+    """Crossref REST /works message. Since schema 5.5 (in the REST API from May 2026) each author
+    has "role": [{"vocabulary": "crossref" | "credit", "role": "<term>"}], CRediT terms being the
+    NISO slugs ("data-curation"). Crossref's own roles (author, corresponding-author, editor, ...)
+    are not CRediT and are skipped. Shapes without a vocabulary are matched by label."""
     out, any_roles = [], False
     for a in msg.get("author", []):
         roles, degree = [], {}
@@ -160,6 +173,7 @@ def roles_from_crossref(msg):
             if "role" not in k.lower(): continue
             for r in (v if isinstance(v, list) else [v]):
                 if isinstance(r, dict):
+                    if (r.get("vocabulary") or r.get("vocab") or "credit").lower() != "credit": continue
                     s = role_slug(r.get("role") or r.get("type") or r.get("name") or "",
                                   r.get("uri") or r.get("vocabulary-term") or r.get("id") or "")
                     d = r.get("degree") or r.get("specific-use")
@@ -393,22 +407,32 @@ def epmc_pmcid(doi):
         if r.get("pmcid") and r.get("isOpenAccess") == "Y": return r["pmcid"]
     return None
 
-def role_sources(doi, pmcid):
-    """-> [(source, roles)] from Crossref, then Europe PMC JATS if Crossref had none."""
-    found = []
+def _err(e):
+    return f"HTTP {e.code}" if isinstance(e, urllib.error.HTTPError) else type(e).__name__
+
+def role_sources(doi, pmcid, errors=None):
+    """-> [(source, roles)] from Crossref, then Europe PMC JATS if Crossref had none.
+    A source that fails (after retries) is skipped and noted in errors as "source: reason",
+    so one service being down does not lose what the others found."""
+    found, errors = [], errors if errors is not None else []
     if doi:
         u = "https://api.crossref.org/works/" + urllib.parse.quote(doi)
         if MAILTO: u += "?mailto=" + urllib.parse.quote(MAILTO)
-        txt = get(u)
-        r = roles_from_crossref(json.loads(txt)["message"]) if txt else None
-        if r: found.append(("crossref", r))
-    if not pmcid and doi and not found:
-        pmcid = epmc_pmcid(doi)
-    if pmcid and not found:
-        xml = get(f"https://www.ebi.ac.uk/europepmc/webservices/rest/{pmcid}/fullTextXML",
-                  "application/xml")
-        r = roles_from_jats(xml) if xml else None
-        if r: found.append(("europepmc", r))
+        try:
+            txt = get(u)
+            r = roles_from_crossref(json.loads(txt)["message"]) if txt else None
+            if r: found.append(("crossref", r))
+        except (OSError, ValueError) as e:   # URLError/HTTPError are OSErrors; bad JSON is a ValueError
+            errors.append("crossref: " + _err(e))
+    if not found and (pmcid or doi):
+        try:
+            pmcid = pmcid or epmc_pmcid(doi)
+            xml = pmcid and get(f"https://www.ebi.ac.uk/europepmc/webservices/rest/{pmcid}/fullTextXML",
+                                "application/xml")
+            r = roles_from_jats(xml) if xml else None
+            if r: found.append(("europepmc", r))
+        except (OSError, ValueError, ET.ParseError) as e:
+            errors.append("europepmc: " + _err(e))
     return found
 
 def author_works(aid, limit):
@@ -457,10 +481,10 @@ def work_record(w, target):
            "oa": (w.get("open_access") or {}).get("oa_status"),
            "n_authors": len(auths), "position": pos,
            "corresponding": bool(auths[pos_i].get("is_corresponding")) if known and pos_i is not None else None,
-           "source": None, "match": None, "roles_from": None,
+           "source": None, "match": None, "roles_from": None, "errors": [],
            "roles": [], "degree": {}, "role_counts": {}, "statement": None, "contributors": oa_authors,
            "target_index": pos_i}
-    for src, r in role_sources(rec["doi"], pmcid_of(w)):
+    for src, r in role_sources(rec["doi"], pmcid_of(w), rec["errors"]):
         rec["statement"] = rec["statement"] or r["statement"]
         if not r["contributors"]: continue
         i, how = match(tgt, r["contributors"], pos_i, len(auths))
@@ -479,7 +503,7 @@ def cmd_fetch(args):
     out = args.output or f"{a['id'].rsplit('/', 1)[-1]}.jsonl"
     print(f"{a['display_name']}  {a['id']}  orcid={target['orcid'] or '-'}  "
           f"works={a.get('works_count')}", file=sys.stderr)
-    n = got = 0
+    n = got = failed = 0
     with open(out, "w", encoding="utf-8") as f:
         f.write(json.dumps({"_author": target, "format": FORMATS["jsonl"]}, ensure_ascii=False) + "\n")
         for w in author_works(a["id"], args.limit):
@@ -488,14 +512,19 @@ def cmd_fetch(args):
             except Exception as e:
                 print(f"  ! {w.get('doi') or w['id']}: {e}", file=sys.stderr); continue
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            n += 1; got += bool(rec["roles"])
+            n += 1; got += bool(rec["roles"]); failed += bool(rec["errors"]) and not rec["roles"]
             tag = (f"{rec['source']}/{rec['match']}" + (" (statement)" if rec["roles_from"] == "statement" else "")
                    if rec["roles"] else
                    "roles, author unmatched" if rec["source"] else
-                   "statement only" if rec["statement"] else "-")
+                   "statement only" if rec["statement"] else
+                   "! " + ", ".join(rec["errors"]) if rec["errors"] else "-")
             print(f"  {rec['year'] or '????'} {(rec['doi'] or rec['openalex'])[:40]:<40} {tag}",
                   file=sys.stderr)
     print(f"\n{n} works -> {out}; roles found for {got}", file=sys.stderr)
+    if failed:
+        print(f"  ! {failed} without roles because a source was unavailable (marked !). Run the same "
+              f"fetch again later: answers already received are cached, only the gaps are re-requested.",
+              file=sys.stderr)
 
 def cmd_subfields(args):
     res = openalex("subfields", search=" ".join(args.query), **{"per-page": 10})
@@ -515,11 +544,14 @@ def cmd_cohort(args):
     for k, w in enumerate(works, 1):
         pm = pmcid_of(w)
         if not args.any_source and not pm: continue
-        scanned += 1
+        errors = []
         try:
-            hit = next(((src, r) for src, r in role_sources(doi_of(w), pm) if r["contributors"]), None)
+            hit = next(((src, r) for src, r in role_sources(doi_of(w), pm, errors) if r["contributors"]), None)
         except Exception as e:
             print(f"  ! {doi_of(w) or w['id']}: {e}", file=sys.stderr); continue
+        if errors and not hit:   # unknown, not "no roles": counting it would lower the share with roles
+            print(f"  ! {doi_of(w) or w['id']}: {', '.join(errors)}; skipped", file=sys.stderr); continue
+        scanned += 1
         if hit:
             papers.append({"doi": doi_of(w), "openalex": w["id"], "year": w.get("publication_year"),
                            "source": hit[0], "roles_from": hit[1].get("roles_from", "structured"),
@@ -770,6 +802,10 @@ def cmd_profile(args):
           + " ".join(f"[{k} {v}]" for k, v in ag["sources"].items()))
     print(f"roles present but author not matched: {ag['unmatched']}   "
           f"free-text statement not readable as roles: {ag['statement_only']}")
+    gaps = sum(1 for r in rows if r.get("errors") and not r.get("roles"))
+    if gaps:
+        print(f"! {gaps} works have no roles because a source was unavailable during fetch; "
+              f"run fetch again to fill them")
     if ag["from_statement"]:
         print(f"roles read from a free-text \"Author contributions\" statement, not structured metadata: "
               f"{ag['from_statement']} (marked * below)")
