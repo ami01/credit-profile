@@ -8,11 +8,9 @@ jobs:
         python: ["3.9", "3.13"]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python }}
-      - run: python -m unittest discover tests
-      - run: pip install . && credit-profile --version
+      - uses: astral-sh/setup-uv@v6   # setup-python no longer has 3.9 on current runners
+      - run: uv run --no-project --python ${{ matrix.python }} python -m unittest discover tests
+      - run: uv tool run --python ${{ matrix.python }} --from . credit-profile --version
   web:
     runs-on: ubuntu-latest
     steps:
