@@ -95,6 +95,22 @@ credit-profile cohort --subfield 2312 --years 2018-2025 --sample 1000
 credit-profile profile jane.jsonl --cohort cohort-2312.json --index-svg jane-index.svg
 ```
 
+**Papers no open source covers.** Most publishers block automated downloads, but you can save
+what your browser shows you:
+
+```bash
+credit-profile fulltext jane.jsonl            # the works still without roles, with DOI links
+credit-profile fulltext jane.jsonl papers/    # read the files you saved there; updates jane.jsonl
+```
+
+It reads saved article pages (`.html`), JATS (`.xml`), text (`.txt`) and PDFs (through
+`pdftotext`; macOS `brew install poppler`, Debian/Ubuntu `apt install poppler-utils`). A file is
+matched to its paper by the DOI in its metadata, its file name (`10.3390_w12061549.pdf`) or the
+first of the author's DOIs in its text. Article pages often list each author's roles (eLife, PLOS,
+IOP) or carry an "Author contributions" statement (MDPI, Elsevier); both are read. Works that
+already have roles are never changed. The report page reads saved `.html` pages too: drop them
+next to the reference-manager export.
+
 Optional environment variables:
 
 | Variable | Purpose |

@@ -524,6 +524,93 @@ class SourceDown(unittest.TestCase):
         with redirect_stdout(out_p): cp.cmd_profile(SimpleNamespace(jsonl=out, cohort=None, csv=None, svg=None, min_year=None, index_svg=None))
         self.assertIn("run fetch again", out_p.getvalue())
 
+class ArticlePages(unittest.TestCase):
+    """Shared with the report page's tests: both readers must agree on every case."""
+    def test_shared_fixture_cases(self):
+        with open(os.path.join(HERE, "fixtures", "article_html.json"), encoding="utf-8") as f:
+            cases = json.load(f)["cases"]
+        for case in cases:
+            with self.subTest(case["name"]):
+                r, e = cp.parse_article_html(case["html"]), case["expect"]
+                self.assertEqual([r["doi"], r["year"], len(r["contributors"])], [e["doi"], e["year"], e["n_authors"]])
+                self.assertEqual([sorted(c["roles"]) for c in r["contributors"]], e["roles"])
+                self.assertEqual(r["statement"], e["statement"])
+
+class Fulltext(unittest.TestCase):
+    """credit-profile fulltext: files the user downloaded fill works no open source covered."""
+    def setUp(self):
+        with open(os.path.join(HERE, "fixtures", "article_html.json"), encoding="utf-8") as f:
+            self.cases = {c["expect"]["doi"]: c["html"] for c in json.load(f)["cases"]}
+        self.tmp = tempfile.mkdtemp(); self.dir = os.path.join(self.tmp, "papers"); os.mkdir(self.dir)
+        row = lambda doi, names, ti: {"doi": doi, "year": 2026, "title": doi, "roles": [], "source": None, "statement": None,
+                                     "target_index": ti, "n_authors": len(names), "position": "first" if ti == 0 else "middle",
+                                     "contributors": [{"name": n, "family": None, "orcid": None, "roles": [], "degree": {}} for n in names]}
+        self.jsonl = os.path.join(self.tmp, "a.jsonl")
+        with open(self.jsonl, "w", encoding="utf-8") as f:
+            f.write(json.dumps({"_author": {"name": "Tianzhao Ma", "names": ["Tianzhao Ma"], "orcid": None}}) + "\n")
+            for r in (row("10.1088/1361-6501/aea4e3", ["Tianzhao Ma", "Gaochun Li"], 0),
+                      row("10.1016/j.x.2025.1", ["Tianzhao Ma", "Bo Li"], 0),
+                      row("10.1000/pdf", ["Jane Doe", "Tianzhao Ma"], 1),
+                      row("10.1000/none", ["Tianzhao Ma"], 0)):
+                f.write(json.dumps(r) + "\n")
+    def put(self, name, text):
+        with open(os.path.join(self.dir, name), "w", encoding="utf-8") as f: f.write(text)
+    def run_cmd(self, folder):
+        err, out = io.StringIO(), io.StringIO()
+        with redirect_stderr(err), redirect_stdout(out): cp.cmd_fulltext(SimpleNamespace(jsonl=self.jsonl, folder=folder, output=None))
+        return out.getvalue() + err.getvalue()
+
+    def test_lists_works_without_roles(self):
+        out = self.run_cmd(None)
+        self.assertIn("4 of 4 works have no CRediT roles", out)
+        self.assertIn("https://doi.org/10.1000/pdf", out)
+
+    def test_html_text_and_pdf(self):
+        self.put("iop page.html", self.cases["10.1088/1361-6501/aea4e3"])   # DOI from the page's metadata
+        self.put("10.1016_j.x.2025.1.txt",                                    # DOI from the file name; statement wraps
+                 "Results.\n\nCRediT authorship contribution statement\nTianzhao Ma: Conceptualization,\nMethodology. Bo Li: Software.\n\nFunding\nNone.\n")
+        self.put("paper.pdf", "%PDF-1.4 binary")
+        self.put("unrelated.html", "<html><head><meta name='citation_doi' content='10.9999/other'></head></html>")
+        pdf = "Journal X  https://doi.org/10.1000/pdf\n\nAuthor Contributions: Methodology, T.M.; software, J.D.\n\nReferences\ndoi:10.1088/1361-6501/aea4e3\n"
+        with mock.patch.object(cp.shutil, "which", return_value="/usr/bin/pdftotext"), \
+             mock.patch.object(cp.subprocess, "run", return_value=SimpleNamespace(stdout=pdf.encode())):
+            out = self.run_cmd(self.dir)
+        _, rows = cp.load(self.jsonl)
+        by = {r["doi"]: r for r in rows}
+        iop = by["10.1088/1361-6501/aea4e3"]
+        self.assertEqual((iop["source"], iop["match"], iop["roles_from"]), ("file", "name", "structured"))
+        self.assertEqual(sorted(iop["roles"]), ["conceptualization", "data-curation", "writing-original-draft", "writing-review-editing"])
+        self.assertEqual(len(iop["contributors"]), 6)   # the page's own author list replaces OpenAlex's
+        self.assertEqual((by["10.1016/j.x.2025.1"]["roles"], by["10.1016/j.x.2025.1"]["roles_from"]), (["conceptualization", "methodology"], "statement"))
+        self.assertEqual((by["10.1000/pdf"]["roles"], by["10.1000/pdf"]["file"]), (["methodology"], "paper.pdf"))   # first DOI in the text, not the reference
+        self.assertEqual(by["10.1000/none"]["roles"], [])
+        self.assertIn("unrelated.html: not one of the works", out)
+        self.assertIn("roles added for 3 works", out)
+        with open(self.jsonl, encoding="utf-8") as f: self.assertEqual(json.loads(f.readline())["format"], cp.FORMATS["jsonl"])
+
+    def test_jats_xml_by_file_name(self):
+        self.put("10.1000_none.xml", JATS)   # roles for Müller and Rossi; this author is on neither
+        out = self.run_cmd(self.dir)
+        r = {r["doi"]: r for r in cp.load(self.jsonl)[1]}["10.1000/none"]
+        self.assertEqual((r["source"], r["target_index"], r["roles"]), ("file", None, []))
+        self.assertIn("roles, author not matched", out)
+
+    def test_pdf_without_pdftotext_says_how(self):
+        self.put("paper.pdf", "%PDF-1.4")
+        with mock.patch.object(cp.shutil, "which", return_value=None):
+            out = self.run_cmd(self.dir)
+        self.assertIn("needs pdftotext", out)
+        self.assertIn("roles added for 0 works", out)
+
+    def test_works_with_roles_are_not_touched(self):
+        _, rows = cp.load(self.jsonl)
+        rows[0].update(roles=["software"], source="crossref")
+        with open(self.jsonl, "w", encoding="utf-8") as f:
+            f.write(json.dumps({"_author": {"name": "Tianzhao Ma"}}) + "\n"); f.writelines(json.dumps(r) + "\n" for r in rows)
+        self.put("iop.html", self.cases["10.1088/1361-6501/aea4e3"])
+        self.assertIn("not one of the works without roles", self.run_cmd(self.dir))
+        self.assertEqual(cp.load(self.jsonl)[1][0]["roles"], ["software"])
+
 class Statements(unittest.TestCase):
     """Shared with the report page's tests: both parsers must agree on every case."""
     def test_shared_fixture_cases(self):

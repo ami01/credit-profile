@@ -42,6 +42,12 @@
       "authors": ["Jane Doe"],
       "statement": "JD designed the study and wrote the paper.",
       "roles": [[]], "assigned": 0, "unresolved": []
+    },
+    {
+      "name": "name first with short names ('Bo Li' is a name, not the initials B.L.)",
+      "authors": ["Jane Doe", "Bo Li", "Yu Xu"],
+      "statement": "Jane Doe: Conceptualization, Methodology. Bo Li: Software, Writing – review & editing. Yu Xu: Investigation.",
+      "roles": [["conceptualization", "methodology"], ["software", "writing-review-editing"], ["investigation"]], "assigned": 3, "unresolved": []
     }
   ]
 }

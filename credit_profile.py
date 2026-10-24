@@ -6,6 +6,8 @@
   credit-profile fetch  --openalex A5023888391 -o jane.jsonl
   credit-profile profile jane.jsonl                  -> role table + coverage
   credit-profile profile jane.jsonl --csv roles.csv --svg roles.svg
+  credit-profile fulltext jane.jsonl                 -> works still without roles (to download)
+  credit-profile fulltext jane.jsonl papers/         -> add roles from the .html/.xml/.txt/.pdf there
   credit-profile subfields "hydrology"               -> OpenAlex subfield ids
   credit-profile cohort --subfield 2312 --years 2018-2025   -> cohort-2312.json
   credit-profile profile jane.jsonl --cohort cohort-2312.json --index-svg idx.svg
@@ -25,7 +27,7 @@ CREDIT_CACHE (default ~/.cache/credit-profile; responses are cached per URL).
 """
 __version__ = "0.1.0"
 
-import argparse, csv, hashlib, json, math, os, re, sys, time, unicodedata
+import argparse, csv, hashlib, html, json, math, os, re, shutil, subprocess, sys, time, unicodedata
 import urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
@@ -237,6 +239,118 @@ def roles_from_jats(xml):
     if not any_roles and not stmt: return None
     return {"contributors": out if any_roles else [], "statement": stmt}
 
+# ---------------------------------------------------------------- article web pages (saved .html)
+# Port of CP.parseArticleHTML (web/core/importers.js); tests/fixtures/article_html.json holds the
+# cases both must agree on. Roles listed per author (eLife "Contribution", PLOS "Roles", IOP "ROLES"),
+# else an "Author contributions" statement (MDPI, Elsevier, Springer).
+
+STATEMENT_HEAD = re.compile(r"^(?:authors?['’]?s?['’]? contributions?|contributions|credit authorship contribution statement"
+                            r"|author contribution statement)\s*:?\s*(.*)$", re.I)
+ROLE_LABEL = re.compile(r"^(?:roles?|contributions?)\s*:?\s*(.*)$", re.I)
+BLOCK = re.compile(r"<(?:br|hr)\b[^>]*>|</?(?:p|div|li|ul|ol|h[1-6]|dt|dd|dl|section|article|header|footer|tr|td|th|table"
+                   r"|blockquote|figure|figcaption|aside|nav)\b[^>]*>", re.I)
+
+def norm_doi(s):
+    m = re.search(r"\b(10\.\d{4,9}/[^\s\"<>{}]+)", urllib.parse.unquote(s or ""), re.I)
+    return re.sub(r"[.,;:)\]]+$", "", m.group(1)).lower() if m else None
+
+def html_lines(doc):
+    """HTML -> visible text, one line per block element"""
+    doc = re.sub(r"<(script|style|noscript|template)\b.*?</\1>", " ", doc, flags=re.S | re.I)
+    doc = BLOCK.sub("\n", re.sub(r"<!--.*?-->", " ", doc, flags=re.S))
+    doc = html.unescape(re.sub(r"<[^>]+>", " ", doc))
+    return [l for l in (" ".join(x.split()) for x in doc.split("\n")) if l]
+
+def role_line(line):
+    """"Conceptualization, Data curation" -> slugs, only when every part is a CRediT role"""
+    parts = [p for p in re.split(r"\s*[,;]\s*", line) if p]
+    slugs = [role_slug(re.sub(r"[—–-]", " ", p)) for p in parts]
+    return list(dict.fromkeys(slugs)) if parts and all(slugs) else None
+
+def roles_from_lines(lines, authors):
+    """A role line (after a "Roles"/"Contribution" label, or 2+ roles) belongs to the nearest
+    author name above it, with no other role line in between. -> roles per author, or None"""
+    names, out, found, prev_end = [fold(a["name"]) for a in authors], [[] for _ in authors], False, -1
+    for k, line in enumerate(lines):
+        lab = ROLE_LABEL.match(line)
+        labelled = bool(lab and lab.group(1)) or (k > 0 and re.fullmatch(r"(?:roles?|contributions?)\s*:?", lines[k - 1], re.I))
+        slugs = role_line(lab.group(1) if lab and lab.group(1) else line)
+        if not slugs or (not labelled and len(slugs) < 2): continue
+        for j in range(k - 1, max(prev_end, k - 16), -1):
+            f = fold(re.sub(r"[\d*†‡§,]+$", "", lines[j]))
+            if f in names and names.count(f) == 1:
+                i = names.index(f); out[i] += [x for x in slugs if x not in out[i]]; found = True; break
+        prev_end = k
+    return out if found else None
+
+def statement_from_lines(lines, paragraph=False):
+    """Text after an "Author contributions" heading: the rest of that line, else the next block. With
+    paragraph=True (plain text, PDF), the following lines up to a blank line are joined."""
+    for k, line in enumerate(lines):
+        m = STATEMENT_HEAD.match(line.strip())
+        if not m: continue
+        if m.group(1) and not paragraph: return m.group(1)[:4000]
+        out = [m.group(1)] if m.group(1) else []
+        for nxt in lines[k + 1:]:
+            if not nxt.strip():
+                if out: break
+                continue
+            out.append(nxt.strip())
+            if not paragraph: break
+        return " ".join(" ".join(out).split())[:4000] or None
+    return None
+
+def parse_article_html(doc):
+    """-> {doi, title, year, venue, contributors:[{name, family, given, orcid, roles, degree}], statement,
+    roles_from} with the statement already read when no roles are listed per author, or None"""
+    metas = []
+    for m in re.finditer(r"<meta\b([^>]*)>", doc, re.I):
+        a = dict((k.lower(), html.unescape(v)) for k, _, v in re.findall(r"([\w:.-]+)\s*=\s*([\"'])(.*?)\2", m.group(1)))
+        metas.append(((a.get("name") or a.get("property") or "").lower(), a.get("content") or ""))
+    def meta(*ks):
+        for k in ks:
+            for mk, v in metas:
+                if mk == k and v: return v
+        return None
+    ld = {}
+    for m in re.finditer(r"<script[^>]*application/ld\+json[^>]*>(.*?)</script>", doc, re.S | re.I):
+        try:
+            d = json.loads(m.group(1)); d = d if isinstance(d, list) else [d]
+            d = next((x for x in d if isinstance(x, dict) and (x.get("author") or x.get("headline"))), None)
+            if d: ld = d; break
+        except ValueError: pass
+    authors = []
+    for k, v in metas:
+        if k == "citation_author": authors.append({"name": v, "orcid": None})
+        elif k == "citation_author_orcid" and authors: authors[-1]["orcid"] = bare_orcid(v)
+    if not authors:
+        la = ld.get("author") or []
+        authors = [{"name": a if isinstance(a, str) else a.get("name") or "",
+                    "orcid": None if isinstance(a, str) else bare_orcid(a.get("identifier") or a.get("@id") or "")}
+                   for a in (la if isinstance(la, list) else [la])]
+        authors = [a for a in authors if a["name"]]
+    if not authors:
+        authors = [{"name": v, "orcid": None} for k, v in metas if k in ("dc.creator", "dc.contributor")]
+    cs = []
+    for a in authors:
+        sp = split_name(a["name"])
+        cs.append({"name": sp["name"], "family": sp["family"], "given": sp["given"], "orcid": a["orcid"], "roles": [], "degree": {}})
+    doi = norm_doi(meta("citation_doi", "prism.doi", "dc.identifier", "bepress_citation_doi"))
+    title = meta("citation_title", "dc.title") or ld.get("headline") or meta("og:title")
+    if not doi and not title: return None
+    lines = html_lines(doc)
+    roles = roles_from_lines(lines, cs) if cs else None
+    for c, r in zip(cs, roles or []): c["roles"] = r
+    stmt = statement_from_lines(lines)
+    date = meta("citation_publication_date", "citation_date", "citation_online_date", "dc.date", "prism.publicationdate") \
+        or ld.get("datePublished") or ""
+    y = re.search(r"\b(?:1[89]|20)\d\d\b", str(date))
+    roles_from = "structured" if roles else None
+    if not roles and stmt and cs and parse_statement(cs, stmt)[0]: roles_from = "statement"
+    return {"doi": doi, "title": title, "year": int(y.group(0)) if y else None,
+            "venue": meta("citation_journal_title", "prism.publicationname"),
+            "contributors": cs, "statement": stmt, "roles_from": roles_from}
+
 # ---------------------------------------------------------------- free-text CRediT statements
 # Port of CP.parseStatement (web/core/importers.js); tests/fixtures/statements.json holds the cases
 # both implementations must agree on. Two common shapes:
@@ -256,7 +370,8 @@ def who_is(contribs, tok):
     """'R.C.' | 'A.A. (Aman Arora)' | 'Romulus Costache' -> index into contribs, or None when not unique"""
     full = re.search(r"\(([^)]+)\)", tok)
     bare = re.sub(r"\(.*\)", "", tok).strip()
-    if full or not re.fullmatch(r"(?:[A-Z][a-z]?\.?[\s-]*){1,5}", bare):   # a written-out name
+    # initials ("R.C.", "QBP", "Ch.L."): need a dot, or no lower case -- "Bo Li" is a name
+    if full or not re.fullmatch(r"(?:[A-Z][a-z]?\.?[\s-]*){1,5}", bare) or ("." not in bare and bare != bare.upper()):
         return match_author({"names": [full.group(1) if full else bare]}, contribs)[0]
     ini = re.sub(r"[^A-Za-z]", "", bare).lower()
     parts = [(_letters(g + " " + f), _letters(f)[:1]) for g, f in map(_name_parts, contribs)]
@@ -525,6 +640,99 @@ def cmd_fetch(args):
         print(f"  ! {failed} without roles because a source was unavailable (marked !). Run the same "
               f"fetch again later: answers already received are cached, only the gaps are re-requested.",
               file=sys.stderr)
+
+# ---------------------------------------------------------------- full text you supply
+# For papers no open source covers: JATS .xml, a saved article page (.html), plain text, or a PDF
+# (through pdftotext). Each file is matched to a paper by its DOI: in its metadata, in its file name
+# (10.3390_w12061549.pdf), or the first of the author's DOIs in its text.
+
+FULLTEXT_EXT = (".xml", ".nxml", ".html", ".htm", ".txt", ".pdf")
+
+def pdf_text(path):
+    exe = shutil.which("pdftotext")
+    if not exe:
+        raise RuntimeError("needs pdftotext (macOS: brew install poppler; Debian/Ubuntu: apt install poppler-utils), "
+                           "or save the article's web page as .html instead")
+    return subprocess.run([exe, "-enc", "UTF-8", path, "-"], capture_output=True, check=True, timeout=120).stdout.decode("utf-8", "replace")
+
+def read_fulltext(path):
+    """-> {doi, text, contributors (with roles) or [], statement, roles_from}"""
+    ext = os.path.splitext(path)[1].lower()
+    if ext == ".pdf": txt = pdf_text(path)
+    else:
+        with open(path, encoding="utf-8", errors="replace") as f: txt = f.read()
+    if ext in (".xml", ".nxml"):
+        m = re.search(r'<article-id[^>]*pub-id-type="doi"[^>]*>([^<]+)<', txt)
+        r = roles_from_jats(txt) or {"contributors": [], "statement": None}
+        return {"doi": norm_doi(m.group(1)) if m else None, "text": txt, "contributors": r["contributors"],
+                "statement": r["statement"], "roles_from": r.get("roles_from", "structured")}
+    if ext in (".html", ".htm"):
+        r = parse_article_html(txt) or {"doi": None, "contributors": [], "statement": None, "roles_from": None}
+        has = any(c["roles"] for c in r["contributors"])
+        return {"doi": r["doi"], "text": txt, "contributors": r["contributors"] if has else [],
+                "statement": r["statement"], "roles_from": r["roles_from"]}
+    return {"doi": None, "text": txt, "contributors": [], "roles_from": None,
+            "statement": statement_from_lines(txt.splitlines(), paragraph=True)}
+
+def which_work(path, ft, by_doi):
+    if ft["doi"] in by_doi: return ft["doi"]
+    name = os.path.basename(path).lower()
+    for d in by_doi:
+        if any(d.replace("/", sep) in name for sep in ("/", "_", "-", " ")): return d
+    pos = {d: ft["text"].lower().find(d) for d in by_doi}
+    pos = {d: p for d, p in pos.items() if p >= 0}
+    return min(pos, key=pos.get) if pos else None
+
+def cmd_fulltext(args):
+    who, rows = load(args.jsonl)
+    missing = [r for r in rows if not r.get("roles")]
+    if not args.folder:
+        print(f"{len(missing)} of {len(rows)} works have no CRediT roles for {who.get('name', 'this author')}.")
+        for r in sorted(missing, key=lambda r: -(r.get("year") or 0)):
+            link = "https://doi.org/" + r["doi"] if r.get("doi") else r.get("openalex", "")
+            print(f"  {r.get('year') or '????'}  {link:<50} {(r.get('title') or '')[:70]}"
+                  + ("  (! source was down: fetch again first)" if r.get("errors") else ""))
+        print(f"\nSave the article page (.html), JATS (.xml), text or PDF of any of these into a folder, then:\n"
+              f"  credit-profile fulltext {args.jsonl} FOLDER")
+        return
+    by_doi = {r["doi"].lower(): r for r in missing if r.get("doi")}
+    tgt = {"orcid": who.get("orcid"), "names": who.get("names") or [who.get("name")]}
+    files = sorted(os.path.join(dp, f) for dp, _, fs in os.walk(args.folder) for f in fs if f.lower().endswith(FULLTEXT_EXT))
+    added = 0
+    for path in files:
+        name = os.path.relpath(path, args.folder)
+        try:
+            ft = read_fulltext(path)
+        except Exception as e:
+            print(f"  ! {name}: {e}", file=sys.stderr); continue
+        doi = which_work(path, ft, by_doi)
+        if not doi:
+            print(f"  - {name}: not one of the works without roles (no matching DOI)", file=sys.stderr); continue
+        r = by_doi[doi]
+        if ft["contributors"]:
+            i, how = match(tgt, ft["contributors"], r.get("target_index"), r.get("n_authors") or 0)
+            cs = ft["contributors"]
+            r.update(source="file", match=how, contributors=cs, target_index=i, file=name,
+                     roles_from=ft["roles_from"] or "structured", statement=r.get("statement") or ft["statement"],
+                     role_counts={s: sum(s in c["roles"] for c in cs) for s in ROLES})
+            if i is not None: r["roles"], r["degree"] = cs[i]["roles"], cs[i]["degree"]
+        elif ft["statement"]:
+            r["statement"], r["file"] = ft["statement"], name
+            apply_statement(r)
+        tag = (f"roles ({r['roles_from']})" if r.get("roles") else
+               "roles, author not matched" if r.get("source") else
+               "statement found, not readable as CRediT roles" if ft["statement"] else "no roles or statement found")
+        print(f"  {doi:<40} <- {name}: {tag}", file=sys.stderr)
+        added += bool(r.get("roles"))
+        if r.get("roles"): del by_doi[doi]
+    out = args.output or args.jsonl
+    tmp = out + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(json.dumps({"_author": who, "format": FORMATS["jsonl"]}, ensure_ascii=False) + "\n")
+        for r in rows: f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    os.replace(tmp, out)
+    print(f"\n{len(files)} files read; roles added for {added} works -> {out}; "
+          f"{len(missing) - added} works still without roles", file=sys.stderr)
 
 def cmd_subfields(args):
     res = openalex("subfields", search=" ".join(args.query), **{"per-page": 10})
@@ -1041,6 +1249,9 @@ def main():
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--orcid"); g.add_argument("--openalex", help="OpenAlex author id, e.g. A5023888391")
     p.add_argument("-o", "--output"); p.add_argument("--limit", type=int, default=0)
+    p = sp.add_parser("fulltext", help="add roles from full text you downloaded (.html, .xml, .txt, .pdf)")
+    p.add_argument("jsonl"); p.add_argument("folder", nargs="?", help="folder of files; without it, list the works that need one")
+    p.add_argument("-o", "--output", help="default: update the .jsonl in place")
     p = sp.add_parser("subfields"); p.add_argument("query", nargs="+")
     p = sp.add_parser("cohort")
     p.add_argument("--subfield", required=True, help="OpenAlex subfield id, e.g. 2312 (see `subfields`)")
@@ -1059,6 +1270,7 @@ def main():
     elif args.cmd == "fetch":   cmd_fetch(args)
     elif args.cmd == "profile": cmd_profile(args)
     elif args.cmd == "subfields": cmd_subfields(args)
+    elif args.cmd == "fulltext": cmd_fulltext(args)
     elif args.cmd == "cohort":  cmd_cohort(args)
     else: ap.print_help(); sys.exit(2)
 

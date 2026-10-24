@@ -272,6 +272,33 @@ test("formats: unversioned .jsonl read as before, current read, newer refused", 
   assert.throws(() => CP.checkFormat("session", 2), /newer/);
 });
 
+test("article pages: shared fixture cases (tests/fixtures/article_html.json), same results as the CLI", () => {
+  const { cases } = JSON.parse(fs.readFileSync(path.join(ROOT, "..", "tests", "fixtures", "article_html.json"), "utf8"));
+  for (const c of cases) {
+    const w = CP.parseArticleHTML(c.html), e = c.expect;
+    assert.deepEqual([w.doi, w.year, w.authors.length], [e.doi, e.year, e.n_authors], c.name);
+    assert.deepEqual(w.authors.map((a) => a.roles.slice().sort()), e.roles, c.name);
+    assert.equal(w.statement, e.statement, c.name);
+  }
+});
+
+test(".jsonl rows whose roles the CLI read from a statement are marked as such", () => {
+  const jl = JSON.stringify({ _author: { id: "A1", name: "Jane Doe" } }) + "\n" + JSON.stringify({ doi: "10.1000/s", title: "S", year: 2021,
+    n_authors: 1, position: "first", target_index: 0, source: "file", roles_from: "statement", roles: ["software"],
+    contributors: [{ name: "Jane Doe", roles: ["software"], degree: {} }] });
+  assert.equal(CP.parseJSONL(jl)[0].rolesFrom, "statement");
+});
+
+test("article pages: picked by importText and merged into the reference-manager record by DOI", () => {
+  const { cases } = JSON.parse(fs.readFileSync(path.join(ROOT, "..", "tests", "fixtures", "article_html.json"), "utf8"));
+  const page = CP.importText(cases[1].html, "article.html");
+  assert.equal(page.length, 1);
+  const ris = CP.importText("TY  - JOUR\nTI  - x\nAU  - Ma, Tianzhao\nDO  - 10.1088/1361-6501/aea4e3\nPY  - 2026\nER  - \n", "refs.ris");
+  const [w] = CP.mergeWorks(ris.concat(page));
+  assert.equal(w.authors.length, 6);
+  assert.ok(w.hasRoles && w.authors[0].roles.includes("conceptualization"));
+});
+
 const people = (...names) => names.map((n) => ({ name: n, family: "", given: "", orcid: null, roles: [], degree: {} }));
 
 test("statements: shared fixture cases (tests/fixtures/statements.json), same results as the CLI", () => {

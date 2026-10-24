@@ -5,7 +5,7 @@
      nAuthors, position, target,          // target = index into authors (set by CP.attachTarget)
      hasRoles, statement, subjects:[{sub, score, how}], cited, oa:{status,url}, from:[source] }
 
-   No network. Formats: BibTeX, RIS, CSL-JSON, JATS XML, credit-profile .jsonl,
+   No network. Formats: BibTeX, RIS, CSL-JSON, JATS XML, saved article pages (.html), credit-profile .jsonl,
    and plain text (reference lists, or one DOI per line). */
 (function (CP) {
   "use strict";
@@ -42,7 +42,8 @@
   /** "R.C." | "A.A. (Aman Arora)" | "Romulus Costache" -> index into authors, or null when not unique */
   function whoIs(authors, tok) {
     const full = /\(([^)]+)\)/.exec(tok), bare = tok.replace(/\(.*\)/, "").trim();
-    if (full || !/^(?:[A-Z][a-z]?\.?[\s-]*){1,5}$/.test(bare)) {   // a written-out name
+    // initials ("R.C.", "QBP", "Ch.L."): need a dot, or no lower case -- "Bo Li" is a name
+    if (full || !/^(?:[A-Z][a-z]?\.?[\s-]*){1,5}$/.test(bare) || (!bare.includes(".") && bare !== bare.toUpperCase())) {   // a written-out name
       const [i] = CP.matchAuthor({ names: [full ? full[1] : bare] }, authors);
       return i;
     }
@@ -129,6 +130,7 @@
     if (ext === "bib" || /^@\w+\s*[{(]/m.test(head)) return CP.parseBibTeX(text);
     if (ext === "ris" || /^TY  - /m.test(head)) return CP.parseRIS(text);
     if (ext === "jsonl" || head.startsWith('{"_author"')) return CP.parseJSONL(text);
+    if (ext === "html" || ext === "htm" || /^<!doctype html|^<html[\s>]/i.test(head)) { const w = CP.parseArticleHTML(text); return w ? [w] : []; }
     if (ext === "xml" || ext === "nxml" || /<article[\s>]/.test(head) || head.startsWith("<?xml")) {
       const w = CP.parseJATS(text); return w ? [w] : [];
     }
@@ -282,6 +284,8 @@
         nAuthors: r.n_authors, position: r.position, target: r.target_index, statement: r.statement,
         subjects: sf ? [{ sub: String(sf.id), score: 1, how: "openalex" }] : [], from: "credit-profile",
       }));
+      const w = out[out.length - 1];
+      if (r.roles_from === "statement" && w.hasRoles) w.rolesFrom = "statement";   // read by the CLI from a statement
     }
     if (who) out.author = { name: who.name, names: who.names || [who.name], orcid: who.orcid, openalex: who.id, fromFile: true };
     return out;
@@ -333,6 +337,87 @@
       title, doi: txt(id("doi")), year: pd.sort()[0], venue: txt(first(xml, "journal-title")),
       abstract: txt(first(meta, "abstract")), keywords: all(meta, "kwd").map((k) => txt(k.body)),
       authors, statement: statement && statement.slice(0, 4000), type: "article", from: "jats",
+    });
+  };
+
+  /* ------------------------------------------------------------------ article web pages (saved .html) */
+  // A publisher's article page, saved from the browser or read by the extension. Two shapes of roles:
+  //   per author (eLife "Contribution", PLOS "Roles", IOP "ROLES"): a list of CRediT labels shortly
+  //     after the author's name;
+  //   a statement under "Author contributions" / "CRediT authorship contribution statement"
+  //     (MDPI, Elsevier, Springer), read by CP.parseStatement.
+  // Metadata from <meta name="citation_*">, else Dublin Core and JSON-LD. Port: credit_profile.parse_article_html;
+  // both are held to tests/fixtures/article_html.json.
+  const STATEMENT_HEAD = /^(?:authors?['’]?s?['’]? contributions?|contributions|credit authorship contribution statement|author contribution statement)\s*:?\s*(.*)$/i;
+  const ROLE_LABEL = /^(?:roles?|contributions?)\s*:?\s*(.*)$/i;
+
+  /** HTML -> visible text, one line per block element */
+  CP.htmlLines = function (html) {
+    return CP.decodeEntities(String(html)
+      .replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ")
+      .replace(/<(?:br|hr)\b[^>]*>|<\/?(?:p|div|li|ul|ol|h[1-6]|dt|dd|dl|section|article|header|footer|tr|td|th|table|blockquote|figure|figcaption|aside|nav)\b[^>]*>/gi, "\n")
+      .replace(/<[^>]+>/g, " ")).split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+  };
+
+  /** "Conceptualization, Data curation" -> slugs, only when every part is a CRediT role */
+  CP.roleLine = function (line) {
+    const parts = line.split(/\s*[,;]\s*/).filter(Boolean), slugs = parts.map((p) => CP.roleSlug(p.replace(/[—–-]/g, " ")));
+    return parts.length && slugs.every(Boolean) ? [...new Set(slugs)] : null;
+  };
+
+  /** Roles listed per author: a role line (after a "Roles"/"Contribution" label, or 2+ roles) belongs
+      to the nearest author name above it, with no other role line in between. -> roles per author, or null */
+  CP.rolesFromLines = function (lines, authors) {
+    const names = authors.map((a) => CP.fold(a.name)), out = authors.map(() => []);
+    let any = false, prevEnd = -1;
+    lines.forEach((line, k) => {
+      const lab = ROLE_LABEL.exec(line), labelled = !!(lab && lab[1]) || (k > 0 && /^(?:roles?|contributions?)\s*:?$/i.test(lines[k - 1]));
+      const slugs = CP.roleLine(lab && lab[1] ? lab[1] : line);
+      if (!slugs || (!labelled && slugs.length < 2)) return;
+      for (let j = k - 1; j > prevEnd && j >= k - 15; j--) {
+        const f = CP.fold(lines[j].replace(/[\d*†‡§,]+$/, "")), i = names.indexOf(f);
+        if (i >= 0 && names.lastIndexOf(f) === i) { slugs.forEach((x) => out[i].includes(x) || out[i].push(x)); any = true; break; }
+      }
+      prevEnd = k;
+    });
+    return any ? out : null;
+  };
+
+  /** Statement text after an "Author contributions" heading (same line or the next block). */
+  CP.statementFromLines = function (lines) {
+    for (let k = 0; k < lines.length; k++) {
+      const m = STATEMENT_HEAD.exec(lines[k]);
+      if (m) return (m[1] || lines[k + 1] || "").slice(0, 4000) || null;
+    }
+    return null;
+  };
+
+  CP.parseArticleHTML = function (html) {
+    const metas = [...String(html).matchAll(/<meta\b([^>]*)>/gi)].map((m) => ({
+      k: (attr(m[1], "name") || attr(m[1], "property") || "").toLowerCase(), v: CP.decodeEntities(attr(m[1], "content") || "") }));
+    const meta = (...ks) => { for (const k of ks) { const x = metas.find((m) => m.k === k && m.v); if (x) return x.v; } return null; };
+    let ld = {};
+    for (const m of String(html).matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+      try { const d = [].concat(JSON.parse(m[1])).find((x) => x && (x.author || x.headline)); if (d) { ld = d; break; } } catch (e) { /* not JSON */ }
+    }
+    // authors: citation_author (each followed by its own citation_author_orcid), else JSON-LD, else Dublin Core
+    let authors = [];
+    for (const m of metas) {
+      if (m.k === "citation_author") authors.push({ name: m.v, orcid: null });
+      else if (m.k === "citation_author_orcid" && authors.length) authors[authors.length - 1].orcid = CP.bareOrcid(m.v);
+    }
+    if (!authors.length) authors = [].concat(ld.author || []).map((a) => ({ name: typeof a === "string" ? a : a.name || "", orcid: CP.bareOrcid(a.identifier || a["@id"] || "") })).filter((a) => a.name);
+    if (!authors.length) authors = metas.filter((m) => m.k === "dc.creator" || m.k === "dc.contributor").map((m) => ({ name: m.v, orcid: null }));
+    authors = authors.map((a) => Object.assign(CP.splitName(a.name), { orcid: a.orcid }));
+    const doi = CP.normDoi(meta("citation_doi", "prism.doi", "dc.identifier", "bepress_citation_doi") || "");
+    const title = meta("citation_title", "dc.title") || ld.headline || meta("og:title");
+    if (!doi && !title) return null;
+    const lines = CP.htmlLines(html), roles = authors.length ? CP.rolesFromLines(lines, authors) : null;
+    const date = meta("citation_publication_date", "citation_date", "citation_online_date", "dc.date", "prism.publicationdate") || ld.datePublished || "";
+    return CP.makeWork({
+      title, doi, year: (/\b(1[89]|20)\d\d\b/.exec(date) || [])[0], venue: meta("citation_journal_title", "prism.publicationname"),
+      authors: authors.map((a, i) => Object.assign(a, { roles: roles ? roles[i] : [] })),
+      statement: CP.statementFromLines(lines), url: meta("citation_abstract_html_url", "og:url"), type: "article", from: "html",
     });
   };
 
