@@ -1,5 +1,4 @@
-/* credit-profile report: small SVG chart kit. No dependencies, so it works offline
-   and inside an extension. Every chart: thin marks, 2px surface gaps, recessive
+/* credit-profile report: small SVG chart kit. No dependencies, so it works offline. Every chart: thin marks, 2px surface gaps, recessive
    grid, a hover tooltip per mark, and a table view (toggle on the card).
    Colors are CSS variables (--s1.. --s5, --other, ...) so light/dark swap in CSS.
    All labels are inserted with textContent: titles and names come from user files. */

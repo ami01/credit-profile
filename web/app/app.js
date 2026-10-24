@@ -507,7 +507,7 @@
     addEventListener("hashchange", () => applyHash(demo));
   }
   /** URL settings, e.g. report.html#demo&custom=meteorology,monsoon&from=2015&authorship=corresponding
-      (used for sharing a view and by the browser extension). */
+      (used for sharing a view). */
   function applyHash(demo) {
     const q = new URLSearchParams(location.hash.slice(1));
     if (["light", "dark"].includes(q.get("theme"))) document.documentElement.dataset.theme = q.get("theme");

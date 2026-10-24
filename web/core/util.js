@@ -1,6 +1,6 @@
 /* credit-profile core: shared helpers and the CRediT vocabulary.
    Every core file attaches to one namespace, CP, so the same code runs in a page,
-   under Node (tests), and in an extension service worker (no DOM there). */
+   under Node (tests), and in the browser extension (extension/). No DOM needed. */
 (function (CP) {
   "use strict";
 

@@ -282,6 +282,13 @@ test("article pages: shared fixture cases (tests/fixtures/article_html.json), sa
   }
 });
 
+test("Crossref roles: shared real records (tests/fixtures/crossref_roles.json), same results as the CLI", () => {
+  const { cases } = JSON.parse(fs.readFileSync(path.join(ROOT, "..", "tests", "fixtures", "crossref_roles.json"), "utf8"));
+  for (const c of cases) assert.deepEqual(CP.parseCrossref(c.message).authors.map((a) => a.roles), c.expect_roles, c.doi);
+  const w = CP.parseCrossref({ author: [{ family: "Eisen", role: [{ vocabulary: "crossref", role: "author" }, { vocabulary: "other", role: "resources" }] }] });
+  assert.equal(w.hasRoles, false);
+});
+
 test(".jsonl rows whose roles the CLI read from a statement are marked as such", () => {
   const jl = JSON.stringify({ _author: { id: "A1", name: "Jane Doe" } }) + "\n" + JSON.stringify({ doi: "10.1000/s", title: "S", year: 2021,
     n_authors: 1, position: "first", target_index: 0, source: "file", roles_from: "statement", roles: ["software"],

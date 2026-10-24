@@ -21,6 +21,24 @@ credit-profile --version
 `pip install git+https://github.com/ami01/credit-profile` works too (best inside a virtualenv).
 From a clone, `./credit-profile …` runs without installing. Update with `pipx upgrade credit-profile`.
 
+## Browser extension
+
+On any article page, click the extension's button to see each author's CRediT roles. It reads them
+from the page itself (eLife, PLOS, IOP list them; MDPI and Elsevier have a statement), else from
+Crossref, else from the Europe PMC full text, and says where it looked. It also works in the browser's
+PDF viewer when the address contains the DOI. **Collect** papers as you read, then **Download** them
+as a `.jsonl` and drop it on the report page.
+
+```bash
+python3 extension/build.py     # -> extension/dist/chrome, extension/dist/firefox (+ .zip for the stores)
+```
+
+Chrome / Edge: `chrome://extensions` → Developer mode → Load unpacked → `extension/dist/chrome`.
+Firefox: `about:debugging` → This Firefox → Load Temporary Add-on → `extension/dist/firefox/manifest.json`.
+
+It reads a page only when you click the button (`activeTab`), contacts only Crossref and Europe
+PMC, and keeps collected papers in the browser's extension storage.
+
 ## Report page (offline, no install)
 
 Open **`web/dist/credit-profile.html`** in any browser: it is one self-contained file
@@ -77,7 +95,7 @@ papers re-dated when a publisher put its archive online). Set *Use* to *in* to c
 
 Source files live in `web/` (`core/` is shared logic, `app/` the page). Rebuild the single file
 with `python3 web/tools/build.py`; refresh the topic lexicon with `python3 web/tools/build_lexicon.py`.
-Tests: `node --test web/test/*.test.js`.
+Tests: `node --test web/test/*.test.js extension/test/*.test.js`.
 
 ## Command line (online fetch)
 
@@ -231,6 +249,6 @@ rarely contains enough papers per author to rank them.
 
 ```bash
 python3 -m unittest discover tests      # CLI: offline, fixtures only
-node --test web/test/*.test.js           # report page core: offline
+node --test web/test/*.test.js extension/test/*.test.js   # report page core and extension: offline
 ```
 

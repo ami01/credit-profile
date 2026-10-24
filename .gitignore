@@ -13,3 +13,4 @@ runs/
 /dist/
 *.egg-info/
 _site/
+extension/dist/

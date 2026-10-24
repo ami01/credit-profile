@@ -201,7 +201,7 @@ var CP_LEXICON = {"built":"2026-10-21","source":"OpenAlex topics (CC0)","subfiel
 <script>/* core/util.js */
 /* credit-profile core: shared helpers and the CRediT vocabulary.
    Every core file attaches to one namespace, CP, so the same code runs in a page,
-   under Node (tests), and in an extension service worker (no DOM there). */
+   under Node (tests), and in the browser extension (extension/). No DOM needed. */
 (function (CP) {
   "use strict";
 
@@ -657,7 +657,7 @@ var CP_LEXICON = {"built":"2026-10-21","source":"OpenAlex topics (CC0)","subfiel
 
   /* ------------------------------------------------------------------ JATS XML */
   // Regex-level reader: JATS front matter is regular enough, and DOMParser does not
-  // exist in extension service workers.
+  // exist under Node or in extension service workers.
   // (?=[\s>]) not \b: "\b" would let <fn> match <fn-group> and <contrib> match <contrib-group>
   const tagRe = (t) => new RegExp("<" + t + "(?=[\\s>])([^>]*)>([\\s\\S]*?)</" + t + ">", "g");
   const first = (xml, t) => { const m = tagRe(t).exec(xml); return m ? m[2] : null; };
@@ -702,6 +702,25 @@ var CP_LEXICON = {"built":"2026-10-21","source":"OpenAlex topics (CC0)","subfiel
       abstract: txt(first(meta, "abstract")), keywords: all(meta, "kwd").map((k) => txt(k.body)),
       authors, statement: statement && statement.slice(0, 4000), type: "article", from: "jats",
     });
+  };
+
+  /* ------------------------------------------------------------------ Crossref REST /works message */
+  /** Port of credit_profile.roles_from_crossref. author[].role = [{vocabulary: "crossref" | "credit", role}];
+      only the credit vocabulary is CRediT. -> Work (hasRoles false when nothing was deposited) */
+  CP.parseCrossref = function (msg) {
+    const authors = (msg.author || []).map((a) => {
+      const roles = [], degree = {};
+      for (const r of [].concat(a.role || [])) {
+        if (r && typeof r === "object" && String(r.vocabulary || r.vocab || "credit").toLowerCase() !== "credit") continue;
+        const s = typeof r === "object" ? CP.roleSlug(r.role || r.type || r.name || "", r.uri || r["vocabulary-term"] || r.id || "") : CP.roleSlug(String(r));
+        if (s && !roles.includes(s)) { roles.push(s); if (r.degree || r["specific-use"]) degree[s] = r.degree || r["specific-use"]; }
+      }
+      return { name: [a.given, a.family].filter(Boolean).join(" ") || a.name || "", family: a.family || a.name || "", given: a.given || "",
+               orcid: a.ORCID || null, roles, degree };
+    });
+    const dp = ((msg.published || msg.issued || {})["date-parts"] || [[]])[0];
+    return CP.makeWork({ title: [].concat(msg.title || [])[0], doi: msg.DOI, year: dp[0], venue: [].concat(msg["container-title"] || [])[0],
+      authors, type: msg.type, from: "crossref" });
   };
 
   /* ------------------------------------------------------------------ article web pages (saved .html) */
@@ -1464,8 +1483,7 @@ var CP_LEXICON = {"built":"2026-10-21","source":"OpenAlex topics (CC0)","subfiel
 
 </script>
 <script>/* app/charts.js */
-/* credit-profile report: small SVG chart kit. No dependencies, so it works offline
-   and inside an extension. Every chart: thin marks, 2px surface gaps, recessive
+/* credit-profile report: small SVG chart kit. No dependencies, so it works offline. Every chart: thin marks, 2px surface gaps, recessive
    grid, a hover tooltip per mark, and a table view (toggle on the card).
    Colors are CSS variables (--s1.. --s5, --other, ...) so light/dark swap in CSS.
    All labels are inserted with textContent: titles and names come from user files. */
@@ -2265,7 +2283,7 @@ var CP_LEXICON = {"built":"2026-10-21","source":"OpenAlex topics (CC0)","subfiel
     addEventListener("hashchange", () => applyHash(demo));
   }
   /** URL settings, e.g. report.html#demo&custom=meteorology,monsoon&from=2015&authorship=corresponding
-      (used for sharing a view and by the browser extension). */
+      (used for sharing a view). */
   function applyHash(demo) {
     const q = new URLSearchParams(location.hash.slice(1));
     if (["light", "dark"].includes(q.get("theme"))) document.documentElement.dataset.theme = q.get("theme");

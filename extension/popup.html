@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CRediT roles</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>CRediT roles</h1>
+    <p id="paper" class="muted">Reading this page…</p>
+  </header>
+  <main id="out" aria-live="polite"></main>
+  <footer>
+    <button id="collect" disabled>Collect this paper</button>
+    <button id="download" disabled>Download collected (0)</button>
+    <button id="clear" class="quiet" disabled>Clear</button>
+    <p class="muted small">Collected papers download as a <code>.jsonl</code>: drop it on the credit-profile report page.</p>
+  </footer>
+  <script src="core/util.js"></script>
+  <script src="core/importers.js"></script>
+  <script src="core/match.js"></script>
+  <script src="lookup.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
