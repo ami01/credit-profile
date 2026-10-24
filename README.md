@@ -125,7 +125,9 @@ It reads saved article pages (`.html`), JATS (`.xml`), text (`.txt`) and PDFs (t
 `pdftotext`; macOS `brew install poppler`, Debian/Ubuntu `apt install poppler-utils`). A file is
 matched to its paper by the DOI in its metadata, its file name (`10.3390_w12061549.pdf`) or the
 first of the author's DOIs in its text. Article pages often list each author's roles (eLife, PLOS,
-IOP) or carry an "Author contributions" statement (MDPI, Elsevier); both are read. Works that
+IOP) or carry an "Author contributions" statement (MDPI, Elsevier, PLOS and eLife PDFs); both are
+read. In PDFs, running heads, feet and page numbers are removed first, since statements often cross a
+page break. Works that
 already have roles are never changed. The report page reads saved `.html` pages too: drop them
 next to the reference-manager export.
 

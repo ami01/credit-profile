@@ -67,8 +67,9 @@
       .replace(/\s*All authors (?:have )?read[\s\S]*$/i, "").replace(/\s+/g, " ").trim();
     const found = authors.map(() => new Set()), unresolved = [];
     const give = (i, slugs) => slugs.forEach((s) => found[i].add(s));
-    // role first: clauses split on ";", the role label ends at the first ", " ": " or ". " before the names
-    for (const clause of text.split(";")) {
+    // role first: the role label ends at the first ", " ": " or ". " before the names. Clauses end at ";",
+    // or at ". " before "Label:" (PLOS: "Conceptualization: A, B. Data curation: C.")
+    for (const clause of text.split(/;|\.\s+(?=[A-Z][A-Za-z –—&-]{2,45}:)/)) {
       const m = /^\s*([A-Za-z][^,:.]*?)\s*[,:.]\s+(.+)$/.exec(clause);
       const slug = m && CP.roleSlug(m[1].replace(/[—–-]/g, " "));
       if (!slug) continue;
@@ -87,6 +88,16 @@
         const slugs = roleList(roles), i = slugs.length ? whoIs(authors, name.trim()) : null;
         if (slugs.length) i == null ? unresolved.push(name.trim()) : give(i, slugs);
         name = next;
+      }
+    }
+    // names, then roles (eLife): "Name, Name, Role, Role; Name, Role"
+    if (!found.some((s) => s.size)) {
+      for (const clause of text.split(";")) {
+        const items = clause.split(",").map((x) => x.replace(/^[\s.]+|[\s.]+$/g, "")).filter(Boolean);
+        const slugs = items.map((x) => CP.roleSlug(x.replace(/[—–-]/g, " ")));
+        const k = items.findIndex((_, j) => slugs.slice(j).every(Boolean));
+        if (k < 1) continue;   // needs a name before the roles
+        for (const tok of items.slice(0, k)) { const i = whoIs(authors, tok); i == null ? unresolved.push(tok) : give(i, slugs.slice(k)); }
       }
     }
     let assigned = 0;
@@ -371,7 +382,7 @@
   //     (MDPI, Elsevier, Springer), read by CP.parseStatement.
   // Metadata from <meta name="citation_*">, else Dublin Core and JSON-LD. Port: credit_profile.parse_article_html;
   // both are held to tests/fixtures/article_html.json.
-  const STATEMENT_HEAD = /^(?:authors?['’]?s?['’]? contributions?|contributions|credit authorship contribution statement|author contribution statement)\s*:?\s*(.*)$/i;
+  const STATEMENT_HEAD = /^(?:authors?['’]?s?['’]? contributions?|contributions|credit authorship contribution statement|author contribution statement)\s*(?::\s*(.*)|\.?\s*$)/i;   // a colon, or alone on its line
   const ROLE_LABEL = /^(?:roles?|contributions?)\s*:?\s*(.*)$/i;
 
   /** HTML -> visible text, one line per block element */

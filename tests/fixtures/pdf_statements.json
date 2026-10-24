@@ -1,0 +1,538 @@
+{
+ "_about": "pdftotext output (poppler 26.10) of four open-access PDFs, cut to the contribution section plus two lines either side. repeated_elsewhere: lines of this section that occur 3+ times in the whole document (running heads and feet); the test appends them twice so they repeat as in the full text. roles: per author, sorted, from an independent reference (see 'reference'). Fetched 2026-10-24.",
+ "cases": [
+  {
+   "name": "MDPI Sensors 2021 (PMC open data): inline heading, wrapped, 'Funding:' follows with no blank line",
+   "doi": "10.3390/s21010280",
+   "reference": "the paper's JATS XML statement",
+   "lines": [
+    "results in order to improve the measures taken to mitigate the negative effects of flash-flood",
+    "hazards within the study area.",
+    "Author Contributions: Conceptualization, R.C., A.A. (Alireza Arabameri) and Q.B.P.; data curation,",
+    "R.C., A.A. (Alireza Arabameri), Q.B.P., B.T.P., M.P. and A.A. (Aman Arora); methodology, R.C., A.A.",
+    "(Alireza Arabameri), Q.B.P., B.T.P., M.P., A.A. (Aman Arora), N.T.T.L. and I.C.; writing—original",
+    "draft. R.C., A.A. (Alireza Arabameri), Q.B.P., B.T.P., M.P. and A.A. (Aman Arora); writing—review",
+    "and editing, R.C., A.A. (Alireza Arabameri), Q.B.P., B.T.P., M.P., A.A. (Aman Arora), T.B., N.T.T.L.",
+    "and I.C. All authors have read and agreed to the published version of the manuscript.",
+    "Funding: This research was partly funded by the Austrian Science Fund (FWF) through the Doctoral",
+    "College GIScience (DK W 1237-N23) at the University of Salzburg."
+   ],
+   "repeated_elsewhere": [],
+   "authors": [
+    "Romulus Costache",
+    "Alireza Arabameri",
+    "Thomas Blaschke",
+    "Quoc Bao Pham",
+    "Binh Thai Pham",
+    "Manish Pandey",
+    "Aman Arora",
+    "Nguyen Thi Thuy Linh",
+    "Iulia Costache"
+   ],
+   "roles": [
+    [
+     "conceptualization",
+     "data-curation",
+     "methodology",
+     "writing-original-draft",
+     "writing-review-editing"
+    ],
+    [
+     "conceptualization",
+     "data-curation",
+     "methodology",
+     "writing-original-draft",
+     "writing-review-editing"
+    ],
+    [
+     "writing-review-editing"
+    ],
+    [
+     "conceptualization",
+     "data-curation",
+     "methodology",
+     "writing-original-draft",
+     "writing-review-editing"
+    ],
+    [
+     "data-curation",
+     "methodology",
+     "writing-original-draft",
+     "writing-review-editing"
+    ],
+    [
+     "data-curation",
+     "methodology",
+     "writing-original-draft",
+     "writing-review-editing"
+    ],
+    [
+     "data-curation",
+     "methodology",
+     "writing-original-draft",
+     "writing-review-editing"
+    ],
+    [
+     "methodology",
+     "writing-review-editing"
+    ],
+    [
+     "methodology",
+     "writing-review-editing"
+    ]
+   ]
+  },
+  {
+   "name": "PLOS ONE 2022: 'Role: names.' lines, a page break with running head, title and page number inside",
+   "doi": "10.1371/journal.pone.0267212",
+   "reference": "PLOS's JATS <role> tags",
+   "lines": [
+    "support and feedback on the manuscript.",
+    "",
+    "Author Contributions",
+    "Conceptualization: Rogelio Zuniga-Montanez, David A. Coil, Jonathan A. Eisen, Minji Kim,",
+    "Karen Shapiro, Heather N. Bischel.",
+    "Data curation: Rogelio Zuniga-Montanez, David A. Coil, Randi Pechacek.",
+    "Formal analysis: Rogelio Zuniga-Montanez, David A. Coil, Randi Pechacek, Minji Kim,",
+    "Heather N. Bischel.",
+    "Funding acquisition: David A. Coil, Heather N. Bischel.",
+    "Investigation: Rogelio Zuniga-Montanez, David A. Coil, Randi Pechacek, Roque G. Guerrero,",
+    "Minji Kim, Heather N. Bischel.",
+    "Methodology: Rogelio Zuniga-Montanez, David A. Coil, Jonathan A. Eisen, Randi Pechacek,",
+    "Roque G. Guerrero, Minji Kim, Heather N. Bischel.",
+    "Project administration: Rogelio Zuniga-Montanez, David A. Coil, Karen Shapiro, Heather N.",
+    "Bischel.",
+    "",
+    "PLOS ONE | https://doi.org/10.1371/journal.pone.0267212 April 22, 2022",
+    "",
+    "12 / 15",
+    "",
+    "",
+    "PLOS ONE",
+    "",
+    "SARS-CoV-2 indoor environmental monitoring",
+    "",
+    "Supervision: Rogelio Zuniga-Montanez, David A. Coil, Jonathan A. Eisen, Karen Shapiro,",
+    "Heather N. Bischel.",
+    "Validation: Rogelio Zuniga-Montanez, Randi Pechacek, Minji Kim.",
+    "Visualization: Rogelio Zuniga-Montanez.",
+    "Writing – original draft: Rogelio Zuniga-Montanez, David A. Coil, Randi Pechacek, Roque",
+    "G. Guerrero.",
+    "Writing – review & editing: Rogelio Zuniga-Montanez, David A. Coil, Jonathan A. Eisen,",
+    "Randi Pechacek, Roque G. Guerrero, Minji Kim, Karen Shapiro, Heather N. Bischel.",
+    "",
+    "References",
+    "1."
+   ],
+   "repeated_elsewhere": [
+    "PLOS ONE",
+    "PLOS ONE | https://doi.org/10.1371/journal.pone.0267212 April 22, 2022",
+    "SARS-CoV-2 indoor environmental monitoring"
+   ],
+   "authors": [
+    "Rogelio Zuniga-Montanez",
+    "David A. Coil",
+    "Jonathan A. Eisen",
+    "Randi Pechacek",
+    "Roque G. Guerrero",
+    "Minji Kim",
+    "Karen Shapiro",
+    "Heather N. Bischel"
+   ],
+   "roles": [
+    [
+     "conceptualization",
+     "data-curation",
+     "formal-analysis",
+     "investigation",
+     "methodology",
+     "project-administration",
+     "supervision",
+     "validation",
+     "visualization",
+     "writing-original-draft",
+     "writing-review-editing"
+    ],
+    [
+     "conceptualization",
+     "data-curation",
+     "formal-analysis",
+     "funding-acquisition",
+     "investigation",
+     "methodology",
+     "project-administration",
+     "supervision",
+     "writing-original-draft",
+     "writing-review-editing"
+    ],
+    [
+     "conceptualization",
+     "methodology",
+     "supervision",
+     "writing-review-editing"
+    ],
+    [
+     "data-curation",
+     "formal-analysis",
+     "investigation",
+     "methodology",
+     "validation",
+     "writing-original-draft",
+     "writing-review-editing"
+    ],
+    [
+     "investigation",
+     "methodology",
+     "writing-original-draft",
+     "writing-review-editing"
+    ],
+    [
+     "conceptualization",
+     "formal-analysis",
+     "investigation",
+     "methodology",
+     "validation",
+     "writing-review-editing"
+    ],
+    [
+     "conceptualization",
+     "project-administration",
+     "supervision",
+     "writing-review-editing"
+    ],
+    [
+     "conceptualization",
+     "formal-analysis",
+     "funding-acquisition",
+     "investigation",
+     "methodology",
+     "project-administration",
+     "supervision",
+     "writing-review-editing"
+    ]
+   ]
+  },
+  {
+   "name": "eLife 2025: 'Name, Name, Role, Role;' across a page break",
+   "doi": "10.7554/elife.106976",
+   "reference": "Crossref's deposited roles",
+   "lines": [
+    "decision to submit the work for publication.",
+    "",
+    "Author contributions",
+    "Marisa J Brothwell, Conceptualization, Data curation, Formal analysis, Funding acquisition, Validation, Investigation, Visualization, Methodology, Writing – original draft, Writing – review and editing;",
+    "Guoshen Cao, Conceptualization, Data curation, Formal analysis, Investigation, Methodology, Writing",
+    "– review and editing; J Alan Maschek, Quentinn J Pearce, Linda S Nikolova, Resources, Data curation,",
+    "Formal analysis, Methodology; Annelise M Poss, Investigation, Writing – review and editing; Alek D",
+    "",
+    "Brothwell et al. eLife 2025;14:RP106976. DOI: https://doi.org/10.7554/eLife.106976",
+    "",
+    "\b",
+    "",
+    "25 of 30",
+    "",
+    "",
+    "Cell Biology",
+    "",
+    "Research article﻿﻿﻿﻿﻿﻿",
+    "",
+    "Peterlin, Justin L Shahtout, Edwin R Miranda, Ran Hee Choi, Stephen T Decker, Investigation, Methodology, Writing – review and editing; Liping Wang, Data curation, Formal analysis, Methodology; Talia B",
+    "Baker, Allison M Manuel, Resources, Investigation; Piyarat Siripoksup, Data curation, Formal analysis,",
+    "Methodology, Writing – review and editing; Jordan M Johnson, Formal analysis, Investigation, Methodology, Writing – review and editing; Fabian M Finger, Resources, Methodology, Writing – review",
+    "and editing; Alexandre Prola, Resources, Formal analysis, Methodology, Writing – review and editing;",
+    "Sarah A Pellizzari, Formal analysis, Investigation, Methodology; Gillian L Hale, Mallikarjun Patil, Sara",
+    "M Nowinski, Daniel S Lark, Investigation, Methodology; Shinya Watanabe, Resources, Investigation,",
+    "Writing – review and editing; Kajsa E Affolter, Resources; Trevor S Tippetts, Resources, Formal analysis, Writing – review and editing; J Leon Catrow, Resources, Investigation, Methodology; William L",
+    "Holland, Data curation, Supervision, Funding acquisition, Investigation, Writing – review and editing;",
+    "Kelsey H Fisher-Wellman, Resources, Supervision, Investigation, Methodology, Writing – review",
+    "and editing; Patrice N Mimche, Resources, Supervision, Investigation, Writing – review and editing;",
+    "Kimberley Evason, Resources, Investigation, Methodology, Writing – review and editing; James E",
+    "Cox, Resources, Funding acquisition, Investigation, Methodology, Writing – review and editing; Scott",
+    "A Summers, Supervision, Funding acquisition, Investigation, Methodology; Zach Gerhart-Hines,",
+    "Resources, Supervision, Writing – review and editing; Katsuhiko Funai, Conceptualization, Resources,",
+    "Data curation, Formal analysis, Supervision, Funding acquisition, Investigation, Methodology, Writing",
+    "– original draft, Project administration, Writing – review and editing",
+    "Author ORCIDs",
+    "Alek D Peterlin ‍ ‍https://orcid.org/0000-0002-2837-7446"
+   ],
+   "repeated_elsewhere": [
+    "Brothwell et al. eLife 2025;14:RP106976. DOI: https://doi.org/10.7554/eLife.106976",
+    "Cell Biology",
+    "Research article"
+   ],
+   "authors": [
+    "Marisa J Brothwell",
+    "Guoshen Cao",
+    "J Alan Maschek",
+    "Annelise M Poss",
+    "Alek D Peterlin",
+    "Liping Wang",
+    "Talia B Baker",
+    "Justin L Shahtout",
+    "Piyarat Siripoksup",
+    "Quentinn J Pearce",
+    "Jordan M Johnson",
+    "Fabian M Finger",
+    "Alexandre Prola",
+    "Sarah A Pellizzari",
+    "Gillian L Hale",
+    "Allison M Manuel",
+    "Shinya Watanabe",
+    "Edwin R Miranda",
+    "Kajsa E Affolter",
+    "Trevor S Tippetts",
+    "Linda S Nikolova",
+    "Ran Hee Choi",
+    "Stephen T Decker",
+    "Mallikarjun Patil",
+    "J Leon Catrow",
+    "William L Holland",
+    "Sara M Nowinski",
+    "Daniel S Lark",
+    "Kelsey H Fisher-Wellman",
+    "Patrice N Mimche",
+    "Kimberley Evason",
+    "James E Cox",
+    "Scott A Summers",
+    "Zach Gerhart-Hines",
+    "Katsuhiko Funai"
+   ],
+   "roles": [
+    [
+     "conceptualization",
+     "data-curation",
+     "formal-analysis",
+     "funding-acquisition",
+     "investigation",
+     "methodology",
+     "validation",
+     "visualization",
+     "writing-original-draft",
+     "writing-review-editing"
+    ],
+    [
+     "conceptualization",
+     "data-curation",
+     "formal-analysis",
+     "investigation",
+     "methodology",
+     "writing-review-editing"
+    ],
+    [
+     "data-curation",
+     "formal-analysis",
+     "methodology",
+     "resources"
+    ],
+    [
+     "investigation",
+     "writing-review-editing"
+    ],
+    [
+     "investigation",
+     "methodology",
+     "writing-review-editing"
+    ],
+    [
+     "data-curation",
+     "formal-analysis",
+     "methodology"
+    ],
+    [
+     "investigation",
+     "resources"
+    ],
+    [
+     "investigation",
+     "methodology",
+     "writing-review-editing"
+    ],
+    [
+     "data-curation",
+     "formal-analysis",
+     "methodology",
+     "writing-review-editing"
+    ],
+    [
+     "data-curation",
+     "formal-analysis",
+     "methodology",
+     "resources"
+    ],
+    [
+     "formal-analysis",
+     "investigation",
+     "methodology",
+     "writing-review-editing"
+    ],
+    [
+     "methodology",
+     "resources",
+     "writing-review-editing"
+    ],
+    [
+     "formal-analysis",
+     "methodology",
+     "resources",
+     "writing-review-editing"
+    ],
+    [
+     "formal-analysis",
+     "investigation",
+     "methodology"
+    ],
+    [
+     "investigation",
+     "methodology"
+    ],
+    [
+     "investigation",
+     "resources"
+    ],
+    [
+     "investigation",
+     "resources",
+     "writing-review-editing"
+    ],
+    [
+     "investigation",
+     "methodology",
+     "writing-review-editing"
+    ],
+    [
+     "resources"
+    ],
+    [
+     "formal-analysis",
+     "resources",
+     "writing-review-editing"
+    ],
+    [
+     "data-curation",
+     "formal-analysis",
+     "methodology",
+     "resources"
+    ],
+    [
+     "investigation",
+     "methodology",
+     "writing-review-editing"
+    ],
+    [
+     "investigation",
+     "methodology",
+     "writing-review-editing"
+    ],
+    [
+     "investigation",
+     "methodology"
+    ],
+    [
+     "investigation",
+     "methodology",
+     "resources"
+    ],
+    [
+     "data-curation",
+     "funding-acquisition",
+     "investigation",
+     "supervision",
+     "writing-review-editing"
+    ],
+    [
+     "investigation",
+     "methodology"
+    ],
+    [
+     "investigation",
+     "methodology"
+    ],
+    [
+     "investigation",
+     "methodology",
+     "resources",
+     "supervision",
+     "writing-review-editing"
+    ],
+    [
+     "investigation",
+     "resources",
+     "supervision",
+     "writing-review-editing"
+    ],
+    [
+     "investigation",
+     "methodology",
+     "resources",
+     "writing-review-editing"
+    ],
+    [
+     "funding-acquisition",
+     "investigation",
+     "methodology",
+     "resources",
+     "writing-review-editing"
+    ],
+    [
+     "funding-acquisition",
+     "investigation",
+     "methodology",
+     "supervision"
+    ],
+    [
+     "resources",
+     "supervision",
+     "writing-review-editing"
+    ],
+    [
+     "conceptualization",
+     "data-curation",
+     "formal-analysis",
+     "funding-acquisition",
+     "investigation",
+     "methodology",
+     "project-administration",
+     "resources",
+     "supervision",
+     "writing-original-draft",
+     "writing-review-editing"
+    ]
+   ]
+  },
+  {
+   "name": "BMC Plant Biology 2025 (Springer): prose, no CRediT roles",
+   "doi": "10.1186/s12870-025-06100-0",
+   "reference": null,
+   "lines": [
+    "University of the Negev) for their invaluable insights, constructive feedback,",
+    "and thoughtful discussion.",
+    "Author contributions",
+    "Y.G., J.H, D.K., V.N. and V.T. wrote the manuscript and contributed to the",
+    "literature search and the structure of the manuscript. Y.G., J.H., and D.K.",
+    "designed and conducted the research. A.B. contributes to metabolic",
+    "extraction and LC-MS calibration. Y.G. analyzed data. Y.G., J.H., and K.D. wrote",
+    "the manuscript, V.N., and V.T. supervised and revised it. All authors revised and",
+    "approved the final version of the manuscript.",
+    "Funding",
+    "The project was funded by the United States – Israel Binational Science"
+   ],
+   "repeated_elsewhere": [],
+   "authors": [
+    "Yoshiahu Goldstein",
+    "Jinlong Han",
+    "Daniel Kunk",
+    "Albert Batushansky",
+    "Vamsi Nalam",
+    "Vered Tzin"
+   ],
+   "roles": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    []
+   ]
+  }
+ ]
+}

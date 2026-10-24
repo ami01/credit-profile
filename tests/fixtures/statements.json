@@ -48,6 +48,18 @@
       "authors": ["Jane Doe", "Bo Li", "Yu Xu"],
       "statement": "Jane Doe: Conceptualization, Methodology. Bo Li: Software, Writing – review & editing. Yu Xu: Investigation.",
       "roles": [["conceptualization", "methodology"], ["software", "writing-review-editing"], ["investigation"]], "assigned": 3, "unresolved": []
+    },
+    {
+      "name": "role first with colons and no semicolons (PLOS PDF): 'Role: names.' clauses end at '. ' before the next label",
+      "authors": ["Rogelio Zuniga-Montanez", "David A Coil", "Heather N Bischel"],
+      "statement": "Conceptualization: Rogelio Zuniga-Montanez, David A. Coil, Heather N. Bischel. Funding acquisition: David A. Coil, Heather N. Bischel. Writing – review & editing: Rogelio Zuniga-Montanez, Heather N. Bischel.",
+      "roles": [["conceptualization", "writing-review-editing"], ["conceptualization", "funding-acquisition"], ["conceptualization", "funding-acquisition", "writing-review-editing"]], "assigned": 3, "unresolved": []
+    },
+    {
+      "name": "names, then roles (eLife): 'Name, Name, Role, Role; Name, Role'",
+      "authors": ["Marisa J Brothwell", "J Alan Maschek", "Quentinn J Pearce", "Katsuhiko Funai"],
+      "statement": "Marisa J Brothwell, Conceptualization, Writing – original draft; J Alan Maschek, Quentinn J Pearce, Resources, Data curation; Katsuhiko Funai, Supervision, Writing – review and editing",
+      "roles": [["conceptualization", "writing-original-draft"], ["resources", "data-curation"], ["resources", "data-curation"], ["supervision", "writing-review-editing"]], "assigned": 4, "unresolved": []
     }
   ]
 }

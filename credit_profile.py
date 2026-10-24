@@ -272,7 +272,11 @@ def roles_from_jats(xml):
 # else an "Author contributions" statement (MDPI, Elsevier, Springer).
 
 STATEMENT_HEAD = re.compile(r"^(?:authors?['’]?s?['’]? contributions?|contributions|credit authorship contribution statement"
-                            r"|author contribution statement)\s*:?\s*(.*)$", re.I)
+                            r"|author contribution statement)\s*(?::\s*(.*)|\.?\s*$)", re.I)   # a colon, or alone on its line
+SECTION_END = re.compile(r"^(?:funding(?!\s+acquisition)|conflicts? of interest|competing interests?|declarations? of|acknowledge?ments?|data (?:and code )?"
+                         r"availability|institutional review board|informed consent|ethics|author orcids|additional information"
+                         r"|supporting information|supplementary (?:material|information)|abbreviations|references|(?:financial )?disclosure)\b", re.I)
+PAGE_NO = re.compile(r"^(?:page\s*)?\d+(?:\s*(?:/|of)\s*\d+)?$", re.I)
 ROLE_LABEL = re.compile(r"^(?:roles?|contributions?)\s*:?\s*(.*)$", re.I)
 BLOCK = re.compile(r"<(?:br|hr)\b[^>]*>|</?(?:p|div|li|ul|ol|h[1-6]|dt|dd|dl|section|article|header|footer|tr|td|th|table"
                    r"|blockquote|figure|figcaption|aside|nav)\b[^>]*>", re.I)
@@ -311,18 +315,28 @@ def roles_from_lines(lines, authors):
     return out if found else None
 
 def statement_from_lines(lines, paragraph=False):
-    """Text after an "Author contributions" heading: the rest of that line, else the next block. With
-    paragraph=True (plain text, PDF), the following lines up to a blank line are joined."""
+    """Text after an "Author contributions" heading: the rest of that line, else the next block.
+    With paragraph=True (plain text, PDF) the lines that follow are joined up to the next section
+    heading; statements cross page breaks, so page furniture is dropped first: lines repeated 3+
+    times (running heads and feet) and page numbers."""
+    if paragraph:
+        lines = [re.sub(r"[\x00-\x08\x0b-\x1f\ufeff\u200b-\u200d]", "", l).strip() for l in lines]
+        seen = {}
+        for l in lines: seen[l] = seen.get(l, 0) + 1
+        lines = ["" if seen[l] >= 3 or PAGE_NO.match(l) else l for l in lines]
     for k, line in enumerate(lines):
         m = STATEMENT_HEAD.match(line.strip())
         if not m: continue
         if m.group(1) and not paragraph: return m.group(1)[:4000]
         out = [m.group(1)] if m.group(1) else []
         for nxt in lines[k + 1:]:
-            if not nxt.strip():
-                if out: break
+            nxt = nxt.strip()
+            if not nxt:
+                if out and not paragraph: break
                 continue
-            out.append(nxt.strip())
+            if paragraph and (SECTION_END.match(nxt) or sum(map(len, out)) > 4000): break
+            if out and re.search(r"\w-$", out[-1]): out[-1] += nxt   # "Fisher-" + "Wellman"
+            else: out.append(nxt)
             if not paragraph: break
         return " ".join(" ".join(out).split())[:4000] or None
     return None
@@ -424,7 +438,9 @@ def parse_statement(contribs, statement):
     def give(i, slugs):
         for s in slugs:
             if s not in found[i]: found[i].append(s)
-    for clause in t.split(";"):           # role first: the label ends at the first ", " ": " or ". "
+    # role first: the label ends at the first ", " ": " or ". ". Clauses end at ";", or at ". " before
+    # "Label:" (PLOS: "Conceptualization: A, B. Data curation: C.")
+    for clause in re.split(r";|\.\s+(?=[A-Z][A-Za-z –—&-]{2,45}:)", t):
         m = re.match(r"^\s*([A-Za-z][^,:.]*?)\s*[,:.]\s+(.+)$", clause, re.S)
         slug = m and role_slug(re.sub(r"[—–-]", " ", m.group(1)))
         if not slug: continue
@@ -446,6 +462,16 @@ def parse_statement(contribs, statement):
                 if i is None: unresolved.append(name.strip())
                 else: give(i, slugs)
             name = nxt
+    if not any(found):                     # names, then roles (eLife): "Name, Name, Role, Role; Name, Role"
+        for clause in t.split(";"):
+            items = [x.strip(" .") for x in clause.split(",") if x.strip(" .")]
+            slugs = [role_slug(re.sub(r"[—–-]", " ", x)) for x in items]
+            k = next((j for j in range(len(items)) if all(slugs[j:])), None)
+            if not k: continue             # needs a name before the roles
+            for tok in items[:k]:
+                i = who_is(contribs, tok)
+                if i is None: unresolved.append(tok)
+                else: give(i, [s for s in slugs[k:]])
     assigned = 0
     for c, f in zip(contribs, found):
         if f and not c.get("roles"):

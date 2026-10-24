@@ -583,6 +583,25 @@ class ArticlePages(unittest.TestCase):
                 self.assertEqual([sorted(c["roles"]) for c in r["contributors"]], e["roles"])
                 self.assertEqual(r["statement"], e["statement"])
 
+class PdfStatements(unittest.TestCase):
+    """Real pdftotext output: page furniture dropped, the section ends at the next heading, and the
+    roles match an independent reference (JATS role tags, Crossref deposits)."""
+    def test_real_pdf_sections(self):
+        with open(os.path.join(HERE, "fixtures", "pdf_statements.json"), encoding="utf-8") as f:
+            cases = json.load(f)["cases"]
+        for case in cases:
+            with self.subTest(case["name"]):
+                stmt = cp.statement_from_lines(case["lines"] + case["repeated_elsewhere"] * 2, paragraph=True)
+                cs = [{"name": n, "roles": []} for n in case["authors"]]
+                cp.parse_statement(cs, stmt or "")
+                self.assertEqual([sorted(c["roles"]) for c in cs], case["roles"])
+                self.assertFalse(any(l in (stmt or "") for l in case["repeated_elsewhere"]))
+
+    def test_heading_needs_a_colon_or_its_own_line(self):
+        self.assertIsNone(cp.statement_from_lines(["Author contributions are listed in the table below.", "Conceptualization, A.B."]))
+        self.assertEqual(cp.statement_from_lines(["Author contributions", "Methodology, A.B."]), "Methodology, A.B.")
+        self.assertEqual(cp.statement_from_lines(["Funding acquisition: A.B.", "Author Contributions: Software, A.B."], paragraph=True), "Software, A.B.")
+
 class Fulltext(unittest.TestCase):
     """credit-profile fulltext: files the user downloaded fill works no open source covered."""
     def setUp(self):

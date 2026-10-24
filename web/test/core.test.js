@@ -304,6 +304,12 @@ test(".jsonl rows whose roles the CLI read from a statement are marked as such",
   assert.equal(CP.parseJSONL(jl)[0].rolesFrom, "statement");
 });
 
+test("article pages: an 'Author contributions' heading needs a colon or its own line", () => {
+  assert.equal(CP.statementFromLines(["Author contributions are listed in the table below.", "Conceptualization, A.B."]), null);
+  assert.equal(CP.statementFromLines(["Author contributions", "Methodology, A.B."]), "Methodology, A.B.");
+  assert.equal(CP.statementFromLines(["Author Contributions: Software, A.B."]), "Software, A.B.");
+});
+
 test("article pages: picked by importText and merged into the reference-manager record by DOI", () => {
   const { cases } = JSON.parse(fs.readFileSync(path.join(ROOT, "..", "tests", "fixtures", "article_html.json"), "utf8"));
   const page = CP.importText(cases[1].html, "article.html");
