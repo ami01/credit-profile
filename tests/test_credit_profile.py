@@ -2,15 +2,11 @@
 import io, json, os, sys, tempfile, unittest
 from contextlib import redirect_stdout, redirect_stderr
 from unittest import mock
-import importlib.util
-from importlib.machinery import SourceFileLoader
 from types import SimpleNamespace
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-_path = os.path.join(HERE, "..", "credit-profile")
-_spec = importlib.util.spec_from_loader("credit_profile", SourceFileLoader("credit_profile", _path))
-cp = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(cp)   # load_module() was removed in Python 3.15
+sys.path.insert(0, os.path.join(HERE, ".."))
+import credit_profile as cp
 
 AID = "https://openalex.org/A111"
 JATS = """<?xml version="1.0"?>

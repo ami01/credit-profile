@@ -8,3 +8,8 @@ cohort-*.json
 .DS_Store
 # run outputs: fetched data, downloaded full text, built reports
 runs/
+# python packaging
+/build/
+/dist/
+*.egg-info/
+_site/

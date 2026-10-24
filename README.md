@@ -4,10 +4,22 @@ CRediT contributor-role profiles for researchers: what roles an author actually
 declared across their published papers (Conceptualization, Methodology, Data
 curation, …), compared with their co-authors and with their field.
 
-Single Python file, standard library only. No API key required.
+One Python module, standard library only (Python 3.9+). No API key required.
 
 **Status: prototype.** Tested offline against fixtures; the first live runs may
 surface API-format surprises (see *Known unknowns*).
+
+## Install
+
+The report page needs no install: open it in a browser (below). For the command line:
+
+```bash
+pipx install git+https://github.com/ami01/credit-profile   # or: uv tool install git+https://github.com/ami01/credit-profile
+credit-profile --version
+```
+
+`pip install git+https://github.com/ami01/credit-profile` works too (best inside a virtualenv).
+From a clone, `./credit-profile …` runs without installing. Update with `pipx upgrade credit-profile`.
 
 ## Report page (offline, no install)
 
@@ -18,8 +30,8 @@ Open **`web/dist/credit-profile.html`** in any browser: it is one self-contained
 |---|---|
 | `.bib`, `.ris`, CSL-JSON / Zotero export, a pasted reference list or DOI list | output over time, authorship (first / corresponding), subjects, co-authors, venues |
 | JATS article XML from PubMed Central (`.xml`) | the above **plus CRediT roles** |
-| a `.jsonl` from `./credit-profile fetch` (online) | the above with roles from Crossref / Europe PMC and OpenAlex subjects |
-| `cohort-*.json` from `./credit-profile cohort` | role index against the field |
+| a `.jsonl` from `credit-profile fetch` (online) | the above with roles from Crossref / Europe PMC and OpenAlex subjects |
+| `cohort-*.json` from `credit-profile cohort` | role index against the field |
 
 Nothing is uploaded. Click **Demo** to try it with a fictional author.
 
@@ -64,17 +76,17 @@ Tests: `node --test web/test/*.test.js`.
 ## Command line (online fetch)
 
 ```bash
-./credit-profile search "Jane Doe"                        # find the OpenAlex author id
-./credit-profile fetch --orcid 0000-0002-1825-0097 -o jane.jsonl
-./credit-profile profile jane.jsonl --csv jane.csv --svg jane.svg
+credit-profile search "Jane Doe"                        # find the OpenAlex author id
+credit-profile fetch --orcid 0000-0002-1825-0097 -o jane.jsonl
+credit-profile profile jane.jsonl --csv jane.csv --svg jane.svg
 ```
 
 Add a field baseline:
 
 ```bash
-./credit-profile subfields "water science"                # -> subfield id, e.g. 2312
-./credit-profile cohort --subfield 2312 --years 2018-2025 --sample 1000
-./credit-profile profile jane.jsonl --cohort cohort-2312.json --index-svg jane-index.svg
+credit-profile subfields "water science"                # -> subfield id, e.g. 2312
+credit-profile cohort --subfield 2312 --years 2018-2025 --sample 1000
+credit-profile profile jane.jsonl --cohort cohort-2312.json --index-svg jane-index.svg
 ```
 
 Optional environment variables:

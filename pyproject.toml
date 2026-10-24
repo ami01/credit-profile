@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "credit-profile"
+dynamic = ["version"]
+description = "CRediT contributor-role profile for one author, from OpenAlex, Crossref and Europe PMC. No API key, no dependencies."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+keywords = ["CRediT", "contributor roles", "bibliometrics", "OpenAlex", "Crossref", "ORCID"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Environment :: Console",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+]
+
+[project.scripts]
+credit-profile = "credit_profile:main"
+
+[tool.setuptools]
+py-modules = ["credit_profile"]
+
+[tool.setuptools.dynamic]
+version = { attr = "credit_profile.__version__" }
