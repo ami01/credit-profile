@@ -155,6 +155,17 @@ class Match(unittest.TestCase):
         self.assertEqual(cp.match({"orcid": None, "names": ["Q Nobody"]}, self.C, 1, 2), (1, "position"))
         self.assertEqual(cp.match({"orcid": None, "names": ["Q Nobody"]}, self.C, 1, 5), (None, None))
 
+    def test_shared_fixture_cases(self):
+        """Shared with the report page's tests: both matchers must agree on every case."""
+        with open(os.path.join(HERE, "fixtures", "matching.json"), encoding="utf-8") as f:
+            cases = json.load(f)["cases"]
+        for case in cases:
+            with self.subTest(case["name"]):
+                self.assertEqual(list(cp.match_author(case["target"], case["authors"])[:2]), case["expect"])
+    def test_position_fallback_not_when_the_name_is_ambiguous(self):
+        cs = [{"name": "Jane Doe"}, {"name": "John Doe"}]
+        self.assertEqual(cp.match({"names": ["J Doe"]}, cs, 1, 2), (None, None))
+
 class EndToEnd(unittest.TestCase):
     def setUp(self):
         self._get, cp.get = cp.get, fake_get
@@ -445,8 +456,6 @@ class Cache(unittest.TestCase):
         finally:
             cp.urllib.request.urlopen, cp.CACHE = orig, old
 
-if __name__ == "__main__":
-    unittest.main()
 
 class Statements(unittest.TestCase):
     """Shared with the report page's tests: both parsers must agree on every case."""
@@ -474,3 +483,6 @@ class Statements(unittest.TestCase):
                          (["conceptualization"], "statement", 1))
         ag = cp.aggregate(rows)
         self.assertEqual((ag["covered"], ag["from_statement"], ag["roles"]["conceptualization"]["from_statement"]), (1, 1, 1))
+
+if __name__ == "__main__":
+    unittest.main()

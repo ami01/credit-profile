@@ -295,12 +295,12 @@ ol.work b { font-weight: 600; }
       <p><b>Offline, R. Costache:</b> 6 papers from a RIS file, with full text from Europe PMC for 1 of them. The roles were read from that paper's free-text statement, with all nine authors resolved.</p>
       <p><b>Bugs fixed on the way:</b> statements in MDPI's <code>&lt;notes&gt;</code> were missed, papers in a series with different DOIs were merged into one, and online fetches dropped the author list.</p>
       <p><b>Both front ends now read free-text statements</b> and agree on every case in a shared fixture file.</p>
+      <p><b>Both front ends now match authors the same way</b> (ORCID first, then a name that is unique on the paper), held to <code>tests/fixtures/matching.json</code>. Only the CLI keeps its author-position fallback, and only when no name fits.</p>
     </div>
   </div>
 
   <h2>Open work</h2>
   <ol class="work prose">
-    <li><span class="tag p0">first</span><b>More shared test fixtures for Python and JavaScript.</b> Statement parsing already has one (<code>tests/fixtures/statements.json</code>). Author matching still differs: Python falls back to author position, while JavaScript rejects a name match when the ORCID differs.</li>
     <li><span class="tag p1">next</span><b>A version number in each contract file</b>, so old files are read on purpose rather than by guesswork.</li>
     <li><span class="tag p1">next</span><b>Guard against files that are not one person's list.</b> Warn when the suggested owner is on few of the papers. Cap how far the author's other papers can pull a subject. Give generic MeSH terms almost no weight.</li>
     <li><span class="tag p2">later</span><b>Confirm Crossref's role format</b> on a paper that actually has deposited roles. None of the 127 works tested had any.</li>

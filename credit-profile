@@ -108,8 +108,27 @@ def fold(s):
     return " ".join(re.sub(r"[^a-z0-9]+", " ", s.lower().replace("&", " and ")).split())
 
 def bare_orcid(s):
-    m = re.search(r"(\d{4}-\d{4}-\d{4}-\d{3}[\dX])", s or "")
-    return m.group(1) if m else None
+    m = re.search(r"(\d{4}-\d{4}-\d{4}-\d{3}[\dX])", s or "", re.I)
+    return m.group(1).upper() if m else None
+
+PARTICLES = re.compile(r"^(van|von|der|den|de|del|della|da|di|du|le|la|al|el|bin|ibn)$", re.I)
+
+def split_name(raw):
+    """'Doe, Jane A.' | 'Jane A. Doe' | 'Doe JA' -> {name, family, given} (port of CP.splitName)"""
+    s = " ".join(re.sub(r"[{}]", "", raw or "").split())
+    if not s: return {"name": "", "family": "", "given": ""}
+    if "," in s:
+        family, given = s.split(",", 1)
+        family, given = family.strip(), given.strip()
+        return {"name": f"{given} {family}".strip(), "family": family, "given": given}
+    parts = s.split(" ")
+    # Vancouver style "Doe JA": trailing token of 1-3 capitals is initials
+    if len(parts) > 1 and re.fullmatch(r"[A-Z]{1,3}", parts[-1]):
+        given = ". ".join(parts.pop()) + "."
+        return {"name": given + " " + " ".join(parts), "family": " ".join(parts), "given": given}
+    i = len(parts) - 1
+    while i > 1 and PARTICLES.match(parts[i - 1]): i -= 1
+    return {"name": s, "family": " ".join(parts[i:]), "given": " ".join(parts[:i])}
 
 def role_slug(text="", uri=""):
     """Map a role label or CRediT term URI to a ROLES slug, or None."""
@@ -149,7 +168,7 @@ def roles_from_crossref(msg):
                     if d: degree[s] = d
         any_roles |= bool(roles)
         out.append({"name": " ".join(x for x in (a.get("given"), a.get("family")) if x) or a.get("name", ""),
-                    "family": a.get("family") or a.get("name", ""),
+                    "family": a.get("family") or a.get("name", ""), "given": a.get("given") or "",
                     "orcid": bare_orcid(a.get("ORCID")), "roles": roles, "degree": degree})
     return {"contributors": out, "statement": None} if any_roles else None
 
@@ -189,7 +208,7 @@ def roles_from_jats(xml):
                 if r.get("degree-contribution") or r.get("specific-use"):
                     degree[s] = r.get("degree-contribution") or r.get("specific-use")
         any_roles |= bool(roles)
-        out.append({"name": name, "family": fam or name, "orcid": orcid, "roles": roles, "degree": degree})
+        out.append({"name": name, "family": fam or name, "given": giv, "orcid": orcid, "roles": roles, "degree": degree})
     stmt = None
     for el in root.iter():   # MDPI in PMC uses <notes><title>Author Contributions</title>
         if (el.tag == "fn" and el.get("fn-type") == "con") or \
@@ -214,18 +233,15 @@ def _letters(s):
 
 def _name_parts(c):
     """-> (given, family); OpenAlex author lists carry only a display name"""
-    full = " ".join((c.get("name") or "").split())
-    fam = c.get("family") or (full.rsplit(" ", 1)[-1] if full else "")
-    given = full[: -len(fam)].strip() if fam and full.endswith(fam) else ""
-    return given, fam
+    sp = split_name(c.get("name"))
+    return c.get("given") or sp["given"], c.get("family") or sp["family"]
 
 def who_is(contribs, tok):
     """'R.C.' | 'A.A. (Aman Arora)' | 'Romulus Costache' -> index into contribs, or None when not unique"""
     full = re.search(r"\(([^)]+)\)", tok)
     bare = re.sub(r"\(.*\)", "", tok).strip()
     if full or not re.fullmatch(r"(?:[A-Z][a-z]?\.?[\s-]*){1,5}", bare):   # a written-out name
-        named = [dict(c, family=_name_parts(c)[1]) for c in contribs]
-        return match({"orcid": None, "names": [full.group(1) if full else bare]}, named, None, -1)[0]
+        return match_author({"names": [full.group(1) if full else bare]}, contribs)[0]
     ini = re.sub(r"[^A-Za-z]", "", bare).lower()
     parts = [(_letters(g + " " + f), _letters(f)[:1]) for g, f in map(_name_parts, contribs)]
     # exact initials first ("Q.B.P." = Quoc Bao Pham); then first + family initial ("R.C." = Romulus Dumitru Costache)
@@ -292,23 +308,41 @@ def apply_statement(r):
 
 # ---------------------------------------------------------------- matching
 
+def match_author(target, contributors):
+    """Port of CP.matchAuthor (web/core/match.js); tests/fixtures/matching.json holds the cases both
+    must agree on. ORCID first; else a name match that is unique on the paper. Two "J. Doe"s give
+    no match unless exactly one is the full name. -> (index, orcid | name | None, name hits)"""
+    orcid = bare_orcid(target.get("orcid"))
+    if orcid:
+        for i, c in enumerate(contributors):
+            if bare_orcid(c.get("orcid")) == orcid: return i, "orcid", 1
+    names = []
+    for n in target.get("names") or [target.get("name")]:
+        if not n: continue
+        t = split_name(n)
+        names.append((fold(t["name"]), fold(t["family"]), fold(t["given"])[:1]))
+    hits, exact = [], []
+    for i, c in enumerate(contributors):
+        sp = split_name(c.get("name"))
+        fam, full = fold(c.get("family") or sp["family"]), fold(c.get("name"))
+        ini = fold(c.get("given") or sp["given"])[:1]
+        if not fam: continue
+        # an author with a different ORCID is someone else, whatever the name says
+        if orcid and c.get("orcid") and bare_orcid(c["orcid"]) != orcid: continue
+        if any(tf == full for tf, _, _ in names): exact.append(i)
+        if any(tf == full or (tfam == fam and (not ti or not ini or ti == ini)) for tf, tfam, ti in names):
+            hits.append(i)
+    if len(hits) == 1: return hits[0], "name", 1
+    if len(exact) == 1: return exact[0], "name", len(hits)
+    return None, None, len(hits)
+
 def match(target, contributors, position_index, n_authors):
     """Find the target author among a source's contributors.
     -> (index, method) ; method in orcid | name | position | None"""
-    t_orcid, t_names = target.get("orcid"), [fold(n) for n in target["names"] if n]
-    if t_orcid:
-        for i, c in enumerate(contributors):
-            if c.get("orcid") == t_orcid: return i, "orcid"
-    hits = []
-    for i, c in enumerate(contributors):
-        fam, full = fold(c.get("family")), fold(c.get("name"))
-        if not fam: continue
-        for tn in t_names:
-            if tn == full or (tn.endswith(" " + fam) or tn == fam) and tn[:1] == full[:1]:
-                hits.append(i); break
-    if len(hits) == 1: return hits[0], "name"
-    if position_index is not None and len(contributors) == n_authors and not hits:
-        return position_index, "position"   # same author count: trust the order
+    i, how, n_hits = match_author(target, contributors)
+    if i is not None: return i, how
+    if position_index is not None and len(contributors) == n_authors and not n_hits:
+        return position_index, "position"   # CLI only: same author count and no name fits, trust the order
     return None, None
 
 # ---------------------------------------------------------------- commands

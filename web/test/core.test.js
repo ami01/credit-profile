@@ -222,6 +222,11 @@ test("credit-profile .jsonl round trip keeps the stored target", () => {
   assert.equal(ws[0].subjects[0].how, "openalex");
 });
 
+test("matching: shared fixture cases (tests/fixtures/matching.json), same results as the CLI", () => {
+  const { cases } = JSON.parse(fs.readFileSync(path.join(ROOT, "..", "tests", "fixtures", "matching.json"), "utf8"));
+  for (const c of cases) assert.deepEqual(CP.matchAuthor(c.target, c.authors), c.expect, c.name);
+});
+
 const people = (...names) => names.map((n) => ({ name: n, family: "", given: "", orcid: null, roles: [], degree: {} }));
 
 test("statements: shared fixture cases (tests/fixtures/statements.json), same results as the CLI", () => {

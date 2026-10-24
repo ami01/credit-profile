@@ -102,6 +102,11 @@ name first, Elsevier: `Jane Doe: Conceptualization, Methodology. …`). Such rol
 stored with `"roles_from": "statement"`; `profile` also reads statements in `.jsonl` files fetched
 before this existed. Both parsers are held to the same cases in `tests/fixtures/statements.json`.
 
+The author is found on each paper by ORCID first, then by a name that is unique on that paper
+(`Doe, Jane`, `Jane Doe` and `Doe J` all work; an author with a different ORCID never matches).
+The CLI and the report page agree on every case in `tests/fixtures/matching.json`; the CLI also
+falls back to author position when the author counts agree and no name fits.
+
 `fetch` also keeps each work's OpenAlex author list, venue, citation count and open-access
 status, so co-author, team-size and venue charts work without role data.
 
