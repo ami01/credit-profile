@@ -1,5 +1,6 @@
 # Publishes the report page (built from web/) and the design doc to GitHub Pages.
 # One-time setup: repo Settings -> Pages -> Source: "GitHub Actions".
+# Skipped while the repo is private (free plans have no Pages for private repos).
 name: pages
 on:
   push:
@@ -14,6 +15,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   deploy:
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
