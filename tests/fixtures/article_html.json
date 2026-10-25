@@ -1,5 +1,5 @@
 {
- "_about": "Saved article pages -> work. Both readers (credit-profile parse_article_html, web/core CP.parseArticleHTML) must give these results. The three real pages are trimmed to their <meta> tags, JSON-LD and author details (fetched 2026-10-24); their expected roles come from an independent source: Crossref's deposited roles (eLife, IOP) and the article's JATS XML (PLOS). roles: sorted CRediT slugs per author, after any statement is read.",
+ "_about": "Saved article pages -> work. Both readers (credit-profile parse_article_html, web/core CP.parseArticleHTML) must give these results. The real pages are trimmed to their <meta> tags, JSON-LD and author details (fetched 2026-10-24; F1000 2026-10-25); their expected roles come from an independent source: Crossref's deposited roles (eLife, IOP) and the article's JATS XML (PLOS, F1000). roles: sorted CRediT slugs per author, after any statement is read.",
  "cases": [
   {
    "name": "eLife: 'Contribution' under each author; authors from JSON-LD (real page, trimmed)",
@@ -395,6 +395,55 @@
     "n_authors": 1,
     "roles": [
      []
+    ],
+    "statement": null
+   }
+  },
+  {
+   "name": "F1000: 'Roles:' under each name; names with trailing initials ('Deepika K S') split as 'S. Deepika K' (real page, trimmed)",
+   "html": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"dc.title\" content=\"Review of Hybrid Localization Frameworks in Wireless Sensor Networks for Precision Agriculture Applications\"><meta name=\"dc.description\" content=\" Localization is a critical component of Wireless Sensor Networks (WSNs), particularly in precision agriculture, where accurate sensor positioning is essential for irrigation management, crop monitoring, and environmental analysis. However, agricultural environments introduce challenges such as vegetation-induced attenuation, non&ndash;line-of-sight (NLOS) conditions, and large-scale deployments. This paper aims to review and analyse hybrid localization frameworks in WSNs and evaluate their effectiveness in improving accuracy, energy efficiency, and robustness under agricultural conditions. A comprehensive review of localization techniques, including range-free, range-based, optimization-based, machine learning, filtering, anchor-light, and UAV-assisted methods, is conducted. A unified taxonomy is developed to compare these approaches based on accuracy, scalability, energy consumption, and NLOS resilience. Additionally, a case study is performed using a hybrid RSSI&ndash;DV-Hop approach in both 2D and 3D agricultural environments under realistic attenuation conditions. The analysis shows that hybrid localization methods outperform standalone techniques in challenging environments. The proposed distance-level hybrid approach demonstrates reduced localization error compared to conventional methods, achieving improved RMSE performance under vegetation-induced attenuation in both 2D and 3D scenarios. Hybrid and adaptive localization frameworks offer a promising solution for reliable and energy-efficient WSN deployment in precision agriculture. Future research should focus on environment-aware algorithms, lightweight machine learning integration, and scalable real-world implementations. \"><meta name=\"dc.subject\" content=\"Wireless Sensor Networks (WSNs); Precision Agriculture; RSSI&ndash;DV-Hop; Hybrid Localization; Non‒Line-of-Sight (NLOS); 2D/3D Localization.\"><meta name=\"dc.creator\" content=\"K S, Deepika\"><meta name=\"dc.creator\" content=\"V, Sravani\"><meta name=\"dc.creator\" content=\"Venkata, Santhosh\"><meta name=\"dc.creator\" content=\"B T, Venugopal\"><meta name=\"dc.creator\" content=\"J Bhat, Soumya\"><meta name=\"dc.date\" content=\"2026/09/28\"><meta name=\"dc.identifier\" content=\"doi:10.12688/f1000research.184857.2\"><meta name=\"dc.source\" content=\"F1000Research 2026 15:1216\"><meta name=\"dc.format\" content=\"text/html\"><meta name=\"dc.language\" content=\"en\"><meta name=\"dc.publisher\" content=\"F1000 Research Limited\"><meta name=\"dc.rights\" content=\"https://creativecommons.org/licenses/by/4.0/\"><meta name=\"dc.relation\" content=\"doi:10.12688/f1000research.184857.1\"><meta name=\"dc.type\" content=\"text\"><meta name=\"citation_title\" content=\"Review of Hybrid Localization Frameworks in Wireless Sensor Networks for Precision Agriculture Applications\"><meta name=\"citation_journal_title\" content=\"F1000Research\"><meta name=\"citation_author\" content=\"Deepika K S\"><meta name=\"citation_author\" content=\"Sravani V\"><meta name=\"citation_author\" content=\"Santhosh Venkata\"><meta name=\"citation_author\" content=\"Venugopal B T\"><meta name=\"citation_author\" content=\"Soumya J Bhat\"><meta name=\"citation_publication_date\" content=\"2026/09/28\"><meta name=\"citation_doi\" content=\"10.12688/f1000research.184857.2\"></head><body><div class=margin-bottom> Deepika K S <br/> <span>Roles: </span> Conceptualization, Data Curation, Methodology, Resources, Validation, Writing – Original Draft Preparation </div> <div class=margin-bottom> Sravani V <br/> <span>Roles: </span> Conceptualization, Data Curation, Formal Analysis, Methodology, Resources, Writing – Review & Editing </div> <div class=margin-bottom> Santhosh Venkata <br/> <span>Roles: </span> Data Curation, Formal Analysis, Methodology, Visualization, Writing – Review & Editing </div> <div class=margin-bottom> Venugopal B T <br/> <span>Roles: </span> Formal Analysis, Methodology, Resources, Visualization, Writing – Original Draft Preparation </div> <div class=margin-bottom> Soumya J Bhat <br/> <span>Roles: </span> Data Curation, Methodology, Resources, Visualization, Writing – Original Draft Preparation </div></body></html>",
+   "expect": {
+    "doi": "10.12688/f1000research.184857.2",
+    "year": 2026,
+    "n_authors": 5,
+    "roles": [
+     [
+      "conceptualization",
+      "data-curation",
+      "methodology",
+      "resources",
+      "validation",
+      "writing-original-draft"
+     ],
+     [
+      "conceptualization",
+      "data-curation",
+      "formal-analysis",
+      "methodology",
+      "resources",
+      "writing-review-editing"
+     ],
+     [
+      "data-curation",
+      "formal-analysis",
+      "methodology",
+      "visualization",
+      "writing-review-editing"
+     ],
+     [
+      "formal-analysis",
+      "methodology",
+      "resources",
+      "visualization",
+      "writing-original-draft"
+     ],
+     [
+      "data-curation",
+      "methodology",
+      "resources",
+      "visualization",
+      "writing-original-draft"
+     ]
     ],
     "statement": null
    }

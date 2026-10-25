@@ -300,17 +300,23 @@ def role_line(line):
 
 def roles_from_lines(lines, authors):
     """A role line (after a "Roles"/"Contribution" label, or 2+ roles) belongs to the nearest
-    author name above it, with no other role line in between. -> roles per author, or None"""
-    names, out, found, prev_end = [fold(a["name"]) for a in authors], [[] for _ in authors], False, -1
+    author name above it, with no other role line in between. -> roles per author, or None
+    The name may also be written family first, as the metadata had it: "Deepika K S" was split
+    as "S. Deepika K" (the trailing capital read as an initial), "Doe Jane" is Jane Doe."""
+    names = {}
+    for i, a in enumerate(authors):
+        for v in {fold(a["name"]), fold(f'{a.get("family") or ""} {a.get("given") or ""}')} - {""}:
+            names.setdefault(v, set()).add(i)
+    out, found, prev_end = [[] for _ in authors], False, -1
     for k, line in enumerate(lines):
         lab = ROLE_LABEL.match(line)
         labelled = bool(lab and lab.group(1)) or (k > 0 and re.fullmatch(r"(?:roles?|contributions?)\s*:?", lines[k - 1], re.I))
         slugs = role_line(lab.group(1) if lab and lab.group(1) else line)
         if not slugs or (not labelled and len(slugs) < 2): continue
         for j in range(k - 1, max(prev_end, k - 16), -1):
-            f = fold(re.sub(r"[\d*†‡§,]+$", "", lines[j]))
-            if f in names and names.count(f) == 1:
-                i = names.index(f); out[i] += [x for x in slugs if x not in out[i]]; found = True; break
+            hit = names.get(fold(re.sub(r"[\d*†‡§,]+$", "", lines[j])), ())
+            if len(hit) == 1:
+                i = next(iter(hit)); out[i] += [x for x in slugs if x not in out[i]]; found = True; break
         prev_end = k
     return out if found else None
 

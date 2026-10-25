@@ -403,15 +403,20 @@
   /** Roles listed per author: a role line (after a "Roles"/"Contribution" label, or 2+ roles) belongs
       to the nearest author name above it, with no other role line in between. -> roles per author, or null */
   CP.rolesFromLines = function (lines, authors) {
-    const names = authors.map((a) => CP.fold(a.name)), out = authors.map(() => []);
+    // the name may also be written family first, as the metadata had it: "Deepika K S" was split as
+    // "S. Deepika K" (the trailing capital read as an initial), "Doe Jane" is Jane Doe
+    const names = new Map(), out = authors.map(() => []);
+    authors.forEach((a, i) => new Set([CP.fold(a.name), CP.fold(`${a.family || ""} ${a.given || ""}`)]).forEach((v) => {
+      if (v) names.set(v, (names.get(v) || new Set()).add(i));
+    }));
     let any = false, prevEnd = -1;
     lines.forEach((line, k) => {
       const lab = ROLE_LABEL.exec(line), labelled = !!(lab && lab[1]) || (k > 0 && /^(?:roles?|contributions?)\s*:?$/i.test(lines[k - 1]));
       const slugs = CP.roleLine(lab && lab[1] ? lab[1] : line);
       if (!slugs || (!labelled && slugs.length < 2)) return;
       for (let j = k - 1; j > prevEnd && j >= k - 15; j--) {
-        const f = CP.fold(lines[j].replace(/[\d*†‡§,]+$/, "")), i = names.indexOf(f);
-        if (i >= 0 && names.lastIndexOf(f) === i) { slugs.forEach((x) => out[i].includes(x) || out[i].push(x)); any = true; break; }
+        const hit = names.get(CP.fold(lines[j].replace(/[\d*†‡§,]+$/, "")));
+        if (hit && hit.size === 1) { const [i] = hit; slugs.forEach((x) => out[i].includes(x) || out[i].push(x)); any = true; break; }
       }
       prevEnd = k;
     });
