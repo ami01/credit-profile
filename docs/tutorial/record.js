@@ -1,17 +1,20 @@
 // Records the tutorial (run by make.py): virtual time at 25 fps, a frame is saved only when the screen changes.
 const { launch, sleep } = require("./cdp.js"); const fs = require("fs"), path = require("path");
-const [CHROME, ROOT, V] = process.argv.slice(2);
-const FPS = 25, DT = 1 / FPS, LEAD = 0.4, TAIL = 0.9;
-const narr = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(V, "narration.json"))).map((n) => [n.id, n]));
+// V: shared work files (run/, shots/, stage/); W: this voice's (narration.json with sentence timings, frames)
+const [CHROME, ROOT, V, W] = process.argv.slice(2), [LEAD, TAIL] = process.argv.slice(6).map(Number);
+const FPS = 25, DT = 1 / FPS;
+const narr = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(W, "narration.json"))).map((n) => [n.id, n]));
 const T = (f) => fs.readFileSync(path.join(V, "run", f), "utf8").replace(/\n+$/, "").split("\n");
 const frames = []; let fileNo = 0;
-fs.rmSync(path.join(V, "frames"), { recursive: true, force: true }); fs.mkdirSync(path.join(V, "frames"));
+fs.rmSync(path.join(W, "frames"), { recursive: true, force: true }); fs.mkdirSync(path.join(W, "frames"));
 
-function sentences(id) {
-  const n = narr[id], parts = n.text.match(/[^.!?]+[.!?]+/g).map((s) => s.trim()), total = parts.join(" ").length;
-  let acc = 0; return parts.map((s) => { const at = LEAD + n.dur * acc / total; acc += s.length + 1; return { at, s }; });
-}
-const at = (id, words) => { const n = narr[id], i = n.text.indexOf(words); if (i < 0) throw new Error(words); return LEAD + n.dur * i / n.text.length; };
+// captions change exactly when a sentence starts (make.py's voice step records each sentence's start)
+const sentences = (id) => narr[id].sentences.map((s) => ({ at: LEAD + s.at, s: s.text }));
+// a cue inside a sentence: its start, plus its share of the sentence's length
+const at = (id, words) => {
+  const s = narr[id].sentences.find((x) => x.text.includes(words)); if (!s) throw new Error(words);
+  return LEAD + s.at + s.dur * s.text.indexOf(words) / s.text.length;
+};
 
 async function record(tab, id, D, frameAt, setCap) {
   const caps = sentences(id); let lastKey = null;
@@ -21,7 +24,7 @@ async function record(tab, id, D, frameAt, setCap) {
     const key = (await frameAt(t)) + "|" + ci;
     if (key !== lastKey) {
       await setCap(cap);
-      const f = path.join(V, "frames", String(++fileNo).padStart(5, "0") + ".jpg");
+      const f = path.join(W, "frames", String(++fileNo).padStart(5, "0") + ".jpg");
       await tab.shot(f); frames.push({ f, d: DT }); lastKey = key;
     } else frames[frames.length - 1].d += DT;
   }
@@ -29,7 +32,7 @@ async function record(tab, id, D, frameAt, setCap) {
 }
 
 (async () => {
-  const b = await launch(CHROME, { profile: path.join(V, "prof-rec"), port: 9343 });
+  const b = await launch(CHROME, { profile: path.join(W, "prof-rec"), port: 9343 });
   const stage = await b.tab("file://" + path.join(V, "stage", "stage.html"));
   // caption bar drawn into whatever page is on screen
   const CAP_CSS = { position: "fixed", left: "0", right: "0", bottom: "0", minHeight: "76px", padding: "14px 120px", background: "rgba(12,14,18,.86)",
@@ -103,8 +106,8 @@ async function record(tab, id, D, frameAt, setCap) {
 
   // concat list for ffmpeg, scene durations for the audio
   const list = frames.map((x) => `file '${x.f}'\nduration ${x.d.toFixed(4)}`).join("\n") + `\nfile '${frames[frames.length - 1].f}'\n`;
-  fs.writeFileSync(path.join(V, "frames.txt"), list);
-  fs.writeFileSync(path.join(V, "timeline.json"), JSON.stringify(timeline));
+  fs.writeFileSync(path.join(W, "frames.txt"), list);
+  fs.writeFileSync(path.join(W, "timeline.json"), JSON.stringify(timeline));
   console.log(frames.length, "unique frames,", timeline.reduce((a, b) => a + b, 0).toFixed(1), "s");
   b.close(); process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

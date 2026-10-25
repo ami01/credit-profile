@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
 """Rebuild docs/credit-profile-tutorial.mp4. See README.md in this folder.
 
-    python3 docs/tutorial/make.py                  # all steps
-    python3 docs/tutorial/make.py record encode    # only these steps
+    python3 docs/tutorial/make.py                       # all steps, Samantha's voice
+    python3 docs/tutorial/make.py record encode         # only these steps
+    python3 docs/tutorial/make.py --voice daniel voice record music encode   # -> credit-profile-tutorial-daniel.mp4
 
 Steps: run (the real CLI commands, needs network), voice (macOS `say`), shots (headless Chrome,
-needs network), record (headless Chrome), music (music.py), encode (ffmpeg). Work files go to docs/tutorial/build/."""
-import glob, json, os, re, shutil, subprocess, sys
+needs network), record (headless Chrome), music (music.py), encode (ffmpeg). Work files go to docs/tutorial/build/,
+and those that depend on the voice's timing to build/<voice>/."""
+import glob, json, os, re, shutil, subprocess, sys, wave
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 V = os.path.join(HERE, "build")
-OUT = os.path.join(ROOT, "docs", "credit-profile-tutorial.mp4")
+# macOS voice and words per minute; the first is the main video, the others get their name in the file name
+VOICES = {"samantha": ("Samantha", 178), "daniel": ("Daniel", 172)}
+PAUSE = 0.3                 # between sentences
+LEAD, TAIL = 0.3, 0.6       # silence before and after each scene's narration
 STEPS = ["run", "voice", "shots", "record", "music", "encode"]
 MUSIC_LUFS = -24   # the voice is at -16; ducked a few dB more while it speaks
 # what the CLI scenes show; the narration and highlights in record.js refer to this author's output
@@ -42,20 +47,35 @@ def step_run():
     print(open(os.path.join(run, "t_profile.txt")).read().split("\n\n")[0])
 
 
+def sentences(text):
+    return [s.strip() for s in re.findall(r"[^.!?]+[.!?]+", text)]
+
+
 def step_voice():
-    """Speak each scene's narration and store its length: the scenes are timed to it."""
-    os.makedirs(os.path.join(V, "audio"), exist_ok=True)
+    """Speak each scene's narration one sentence at a time, trimmed and joined with a fixed pause, so that every
+    sentence's start is known exactly: captions and highlights are timed to it."""
+    voice, rate = VOICES[VOICE]
+    audio = os.path.join(W, "audio"); shutil.rmtree(audio, ignore_errors=True); os.makedirs(audio)
     items = json.load(open(os.path.join(HERE, "narration.json")))
     for it in items:
-        aiff = os.path.join(V, "audio", it["id"] + ".aiff")
-        spoken = it["text"].replace("CRediT", "Credit").replace("JSON Lines", "Jason Lines").replace("pipx", "pip x")
-        spoken = re.sub(r"\buv\b", "U V", spoken.replace("credit-profile", "credit profile"))
-        subprocess.run(["say", "-v", "Samantha", "-r", "178", "-o", aiff, spoken], check=True)
-        d = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", aiff],
-                           capture_output=True, text=True, check=True).stdout
-        it["dur"] = round(float(d), 2)
-        print(f"  {it['id']:10} {it['dur']:5.1f}s")
-    json.dump(items, open(os.path.join(V, "narration.json"), "w"), indent=1)
+        pcm, it["sentences"] = b"", []
+        for k, text in enumerate(sentences(it["text"])):
+            spoken = text.replace("CRediT", "Credit").replace("JSON Lines", "Jason Lines").replace("pipx", "pip x")
+            spoken = re.sub(r"\buv\b", "U V", spoken.replace("credit-profile", "credit profile"))
+            aiff = os.path.join(audio, f"{it['id']}-{k}.aiff")
+            subprocess.run(["say", "-v", voice, "-r", str(rate), "-o", aiff, spoken], check=True)
+            trim = "silenceremove=start_periods=1:start_threshold=-50dB"   # leading silence; reversed for trailing
+            raw = subprocess.run(["ffmpeg", "-v", "error", "-i", aiff, "-af", f"{trim},areverse,{trim},areverse",
+                                  "-ar", "22050", "-ac", "1", "-f", "s16le", "-"], capture_output=True, check=True).stdout
+            if pcm:
+                pcm += bytes(2 * int(PAUSE * 22050))
+            it["sentences"].append({"text": text, "at": round(len(pcm) / 2 / 22050, 3), "dur": round(len(raw) / 2 / 22050, 3)})
+            pcm += raw
+        with wave.open(os.path.join(audio, it["id"] + ".wav"), "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050); w.writeframes(pcm)
+        it["dur"] = round(len(pcm) / 2 / 22050, 3)
+        print(f"  {it['id']:10} {it['dur']:5.1f}s, {len(it['sentences'])} sentences")
+    json.dump(items, open(os.path.join(W, "narration.json"), "w"), indent=1)
 
 
 def step_shots():
@@ -75,14 +95,14 @@ def step_record():
     """Render every scene frame by frame (frames.txt, timeline.json)."""
     os.makedirs(os.path.join(V, "stage"), exist_ok=True)
     shutil.copy(os.path.join(HERE, "stage.html"), os.path.join(V, "stage", "stage.html"))   # it loads ../shots/
-    shutil.rmtree(os.path.join(V, "prof-rec"), ignore_errors=True)
-    subprocess.run(["node", os.path.join(HERE, "record.js"), chrome(), ROOT, V], check=True)
+    shutil.rmtree(os.path.join(W, "prof-rec"), ignore_errors=True)
+    subprocess.run(["node", os.path.join(HERE, "record.js"), chrome(), ROOT, V, W, str(LEAD), str(TAIL)], check=True)
 
 
 def step_music():
     """Background music the length of the video, its layers changing at the scene boundaries."""
-    tl = json.load(open(os.path.join(V, "timeline.json")))
-    subprocess.run([sys.executable, os.path.join(HERE, "music.py"), os.path.join(V, "music.wav")] + [str(d) for d in tl], check=True)
+    tl = json.load(open(os.path.join(W, "timeline.json")))
+    subprocess.run([sys.executable, os.path.join(HERE, "music.py"), os.path.join(W, "music.wav")] + [str(d) for d in tl], check=True)
 
 
 def loudness(path):
@@ -93,12 +113,12 @@ def loudness(path):
 
 def step_encode():
     """Narration padded to each scene's length, mixed with the music, then the frames at 25 fps with that audio."""
-    tl = json.load(open(os.path.join(V, "timeline.json"))); narr = json.load(open(os.path.join(V, "narration.json")))
-    ins, parts = [], []
+    tl = json.load(open(os.path.join(W, "timeline.json"))); narr = json.load(open(os.path.join(W, "narration.json")))
+    ins, parts, lead = [], [], round(LEAD * 1000)
     for i, (n, d) in enumerate(zip(narr, tl)):
-        ins += ["-i", os.path.join(V, "audio", n["id"] + ".aiff")]
-        parts.append(f"[{i}:a]aresample=48000,aformat=channel_layouts=stereo,adelay=400|400,apad=whole_dur={d:.3f},atrim=0:{d:.3f}[a{i}]")
-    music = os.path.join(V, "music.wav"); ins += ["-i", music]
+        ins += ["-i", os.path.join(W, "audio", n["id"] + ".wav")]
+        parts.append(f"[{i}:a]aresample=48000,aformat=channel_layouts=stereo,adelay={lead}|{lead},apad=whole_dur={d:.3f},atrim=0:{d:.3f}[a{i}]")
+    music = os.path.join(W, "music.wav"); ins += ["-i", music]
     m = len(narr)
     fc = (";".join(parts) + ";" + "".join(f"[a{i}]" for i in range(m)) + f"concat=n={m}:v=0:a=1,loudnorm=I=-16:TP=-1.5,asplit[voice][key];"
           # music: dotted-eighth echo, a few ms between the channels for width, level, ducked under the voice
@@ -106,20 +126,33 @@ def step_encode():
           "[mr]adelay=14[mr2];[ml][mr2]join=inputs=2:channel_layout=stereo[mus];"
           "[mus][key]sidechaincompress=threshold=0.03:ratio=3:attack=40:release=700[duck];"
           "[voice][duck]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.9[aout]")
-    audio = os.path.join(V, "narration.m4a")
+    audio, out = os.path.join(W, "narration.m4a"), output()
     subprocess.run(["ffmpeg", "-y", "-v", "error"] + ins + ["-filter_complex", fc, "-map", "[aout]", "-c:a", "aac", "-b:a", "160k", audio], check=True)
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", os.path.join(V, "frames.txt"), "-i", audio,
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", os.path.join(W, "frames.txt"), "-i", audio,
                     "-vf", "fps=25,format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-tune", "stillimage",
-                    "-c:a", "copy", "-shortest", "-movflags", "+faststart", OUT], check=True)
-    print("  wrote", os.path.relpath(OUT, ROOT))
+                    "-c:a", "copy", "-shortest", "-movflags", "+faststart", out], check=True)
+    print("  wrote", os.path.relpath(out, ROOT))
+
+
+def output():
+    suffix = "" if VOICE == next(iter(VOICES)) else "-" + VOICE
+    return os.path.join(ROOT, "docs", f"credit-profile-tutorial{suffix}.mp4")
 
 
 def main():
-    steps = sys.argv[1:] or STEPS
+    global VOICE, W
+    args = sys.argv[1:]
+    VOICE = next(iter(VOICES))
+    if args[:1] == ["--voice"]:
+        VOICE, args = args[1].lower(), args[2:]
+        if VOICE not in VOICES:
+            sys.exit(f"unknown voice {VOICE}; voices: {' '.join(VOICES)}")
+    steps = args or STEPS
     bad = [s for s in steps if s not in STEPS]
     if bad:
         sys.exit(f"unknown step {bad[0]}; steps: {' '.join(STEPS)}")
-    os.makedirs(V, exist_ok=True)
+    W = os.path.join(V, VOICE)
+    os.makedirs(W, exist_ok=True)
     for s in STEPS:
         if s in steps:
             print(s); globals()["step_" + s]()
