@@ -223,6 +223,33 @@ def roles_from_crossref(msg):
 def text(el):
     return " ".join("".join(el.itertext()).split()) if el is not None else ""
 
+def roles_from_elsevier(xml):
+    """Elsevier's full-text XML (its text-and-data-mining API): <ce:author> holds <ce:contributor-role
+    role="http://credit.niso.org/contributor-roles/...">. Port of CP.parseElsevierXML.
+    -> {doi, title, year, venue, contributors, statement, roles_from} or None"""
+    tx = lambda s: " ".join(html.unescape(re.sub(r"<[^>]+>", " ", s or "")).split())
+    tag = lambda t, s: (re.search(rf"<{t}\b[^>]*>(.*?)</{t}>", s, re.S) or [None, ""])[1]
+    cs = []
+    for group in re.findall(r"<ce:author-group\b.*?</ce:author-group>", xml, re.S):
+        for attrs, body in re.findall(r"<ce:author(?=[\s>])([^>]*)>(.*?)</ce:author>", group, re.S):   # not <ce:author-group>
+            giv, fam = tx(tag("ce:given-name", body)), tx(tag("ce:surname", body))
+            roles = []
+            for uri, label in re.findall(r'<ce:contributor-role\b[^>]*?role="([^"]*)"[^>]*>(.*?)</ce:contributor-role>', body, re.S):
+                r = role_slug(tx(label), uri)
+                if r and r not in roles: roles.append(r)
+            m = re.search(r'\borcid="([^"]+)"', attrs)
+            cs.append({"name": " ".join(x for x in (giv, fam) if x), "family": fam, "given": giv,
+                       "orcid": bare_orcid(m.group(1)) if m else None, "roles": roles, "degree": {}})
+    stmt = None                            # "CRediT authorship contribution statement", as text
+    for title, body in re.findall(r"<ce:section-title\b[^>]*>(.*?)</ce:section-title>(.*?)</ce:section>", xml, re.S):
+        if statement_head(tx(title)): stmt = tx(body)[:4000]; break
+    if not cs and not stmt: return None
+    roles_from = "structured" if any(c["roles"] for c in cs) else None
+    if not roles_from and stmt and cs and parse_statement(cs, stmt)[0]: roles_from = "statement"
+    y = re.search(r"\b(?:1[89]|20)\d\d\b", tag("prism:coverDate", xml))
+    return {"doi": norm_doi(tag("prism:doi", xml)), "title": tx(tag("dc:title", xml)) or None, "year": int(y.group(0)) if y else None,
+            "venue": tx(tag("prism:publicationName", xml)) or None, "contributors": cs, "statement": stmt, "roles_from": roles_from}
+
 def roles_from_jats(xml):
     """JATS full text (Europe PMC / PLOS). Reads <contrib><role> with CRediT
     vocab-term-identifier/content-type URIs or canonical labels; keeps the
@@ -438,7 +465,12 @@ def who_is(contribs, tok):
     bare = re.sub(r"\(.*\)", "", tok).strip()
     # initials ("R.C.", "QBP", "Ch.L."): need a dot, or no lower case -- "Bo Li" is a name
     if full or not re.fullmatch(r"(?:[A-Z][a-z]?\.?[\s-]*){1,5}", bare) or ("." not in bare and bare != bare.upper()):
-        return match_author({"names": [full.group(1) if full else bare]}, contribs)[0]
+        name = full.group(1) if full else bare
+        i = match_author({"names": [name]}, contribs)[0]
+        w = name.split()
+        if i is None and len(w) >= 2:     # family name first: "Wei Yuehan", "Lee Jeong-A"
+            i = match_author({"names": [" ".join(w[1:] + w[:1])]}, contribs)[0]
+        return i
     ini = re.sub(r"[^A-Za-z]", "", bare).lower()
     parts = [(_letters(g + " " + f), _letters(f)[:1]) for g, f in map(_name_parts, contribs)]
     # exact initials first ("Q.B.P." = Quoc Bao Pham); then first + family initial ("R.C." = Romulus Dumitru Costache)
@@ -468,17 +500,31 @@ def _names_at_end(contribs, seg):
     -> (start of the tail, [indices], [unresolved names]) or None"""
     cuts = sorted((m.end() for m in re.finditer(r"[.;]\s+", seg)), reverse=True) + [0]
     partial = None
-    for c in cuts:
+    def resolve(toks):                     # "All authors" is everyone
+        out = []
+        for t in toks:
+            out += list(range(len(contribs))) if ALL_AUTHORS.fullmatch(t.strip(" .")) else [who_is(contribs, t)]
+        return out
+    for k, c in enumerate(cuts):
         toks = _people(seg[c:])
-        ids = [who_is(contribs, t) for t in toks]
-        if toks and None not in ids: return c, ids, []
+        ids = resolve(toks)
+        if toks and None not in ids:
+            # grow while the longer tail names the same people: "MacVicar" -> "Bruce J. MacVicar"
+            for c2 in cuts[k + 1:]:
+                if resolve(_people(seg[c2:])) != ids: break
+                c = c2
+            return c, ids, []
         if partial is None and any(i is not None for i in ids) and not any(role_slug(re.sub(r"[—–-]", " ", t)) for t in toks):
-            partial = (c, [i for i in ids if i is not None], [t for t, i in zip(toks, ids) if i is None])
+            partial = (c, [i for i in ids if i is not None], [t for t in toks if None in resolve([t])])
     if partial: return partial
     words = [m for m in re.finditer(r"\S+", seg)]
     for n in range(1, min(4, len(words) - 1) + 1):
         tail = seg[words[-n].start():]
         if not role_slug(re.sub(r"[—–-]", " ", tail)) and (i := who_is(contribs, tail)) is not None:
+            # grow while the longer tail is the same person and no role ends in it: "Ngoc" -> "Thi Do Anh Ngoc"
+            while n + 1 < len(words) and not re.search(r"[.;,:]$", words[-n - 1].group()) \
+                    and who_is(contribs, seg[words[-n - 1].start():]) == i:
+                n += 1
             return words[-n].start(), [i], []
     return None
 
@@ -508,7 +554,7 @@ def _name_first(contribs, t, found, unresolved):
         last = k == len(parts) - 1
         nxt = None if last else _names_at_end(contribs, parts[k])
         if last: roles = parts[k]
-        elif nxt and nxt[0] > 0: roles = parts[k][:nxt[0]]
+        elif nxt: roles = parts[k][:nxt[0]]     # may be empty: "Wei Chen: . Jagabandhu Roy: …"
         else:                              # the next name is no author ("reza fahtiganji"): roles end at the last ". "
             cut = list(re.finditer(r"[.;]\s+", parts[k]))
             roles = parts[k][:cut[-1].start()] if cut else ""
@@ -516,12 +562,12 @@ def _name_first(contribs, t, found, unresolved):
         for i in ids:
             for slug in _role_list(roles):
                 if slug not in found[i]: found[i].append(slug)
-        ids = nxt[1] if nxt and nxt[0] > 0 else []
-        if nxt and nxt[0] > 0: unresolved += nxt[2]
+        ids = nxt[1] if nxt else []
+        if nxt: unresolved += nxt[2]
 
 def _names_then_roles(contribs, t, found, unresolved):
     """eLife: "Name, Name, Role, Role; Name, Role"; ACS: "Name role, role; Name role" (no comma after the name)"""
-    for clause in t.split(";"):
+    for clause in re.split(r";|\.\s+(?=[A-Z])", t):   # "H.G.A Data curation, Investigation. S.M.R. Data curation"
         items = [x.strip(" .") for x in clause.split(",") if x.strip(" .")]
         slugs = [role_slug(re.sub(r"[—–-]", " ", x)) for x in items]
         k = next((j for j in range(len(items)) if all(slugs[j:])), None)
@@ -535,7 +581,8 @@ def _names_then_roles(contribs, t, found, unresolved):
                     slug = role_slug(re.sub(r"[—–-]", " ", " ".join(w[j:])))
                     if slug and (i := who_is(contribs, " ".join(w[:j]))) is not None:
                         extra = [slug]; break
-            if i is None: unresolved.append(tok)
+            if i is None:
+                if slugs[k:]: unresolved.append(tok)   # a clause with no role names no one
             else: found[i] += [x for x in extra + slugs[k:] if x not in found[i]]
 
 def parse_statement(contribs, statement):
@@ -547,11 +594,15 @@ def parse_statement(contribs, statement):
     t = re.sub(r"All authors (?:have )?read[^.]*(?:\.|$)", " ", t, flags=re.I)  # only that sentence: roles may follow
     t = re.sub(r"\s*\((?:lead|equal|supporting)\)", "", t, flags=re.I)
     t = ROLE_COLON.sub("; ", " ".join(t.split()))
-    best = None                            # on a tie the earlier shape wins, with its unresolved names
-    for shape in (_role_first, _name_first, _names_then_roles):
-        found, unresolved = [[] for _ in contribs], []
-        shape(contribs, t, found, unresolved)
-        if best is None or sum(map(bool, found)) > sum(map(bool, best[0])): best = (found, unresolved)
+    # also as "X: conceptualization, methodology" for "X contributed toward conceptualization, methodology"
+    # (only CRediT role names count, so "contributed to the study design" still gives nothing)
+    verbs = re.sub(r"\s+(?:contributed (?:to(?:wards?)?|in)|(?:was|were) (?:involved in|responsible for))\s+", ": ", t, flags=re.I)
+    best = None                            # on a tie the earlier wins, with its unresolved names
+    for text_ in ([t, verbs] if verbs != t else [t]):
+        for shape in (_role_first, _name_first, _names_then_roles):
+            found, unresolved = [[] for _ in contribs], []
+            shape(contribs, text_, found, unresolved)
+            if best is None or sum(map(bool, found)) > sum(map(bool, best[0])): best = (found, unresolved)
     found, unresolved = best
     assigned = 0
     for c, f in zip(contribs, found):
@@ -805,9 +856,20 @@ def pdf_text(path):
 def read_fulltext(path):
     """-> {doi, text, contributors (with roles) or [], statement, roles_from}"""
     ext = os.path.splitext(path)[1].lower()
+    if ext == ".pdf":
+        with open(path, "rb") as f: magic = f.read(1024)
+        if b"%PDF" not in magic: ext = ".html"   # a web page (a publisher's bot check) saved as .pdf
     if ext == ".pdf": txt = pdf_text(path)
     else:
         with open(path, encoding="utf-8", errors="replace") as f: txt = f.read()
+    # by content, not only the extension: a saved web page may end in .xml
+    start = txt.lstrip()[:3000]
+    if "<full-text-retrieval-response" in start:
+        r = roles_from_elsevier(txt) or {"doi": None, "contributors": [], "statement": None, "roles_from": None}
+        has = any(c["roles"] for c in r["contributors"])
+        return {"doi": r["doi"], "text": txt, "contributors": r["contributors"] if has else [],
+                "statement": r["statement"], "roles_from": r["roles_from"]}
+    if ext in (".xml", ".nxml") and re.match(r"(?is)(?:<\?xml[^>]*>\s*)?(?:<!doctype html|<html)", start): ext = ".html"
     if ext in (".xml", ".nxml"):
         m = re.search(r'<article-id[^>]*pub-id-type="doi"[^>]*>([^<]+)<', txt)
         r = roles_from_jats(txt) or {"contributors": [], "statement": None}

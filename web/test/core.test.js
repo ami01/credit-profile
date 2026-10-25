@@ -287,6 +287,24 @@ test("article pages: shared fixture cases (tests/fixtures/article_html.json), sa
   }
 });
 
+test("BibTeX: an entry left open does not swallow the rest; escaped braces are not braces", () => {
+  // both seen in a real 34,000-entry Zotero export, where they hid 95% of the entries
+  const bib = String.raw`@article{broken, title = {The \{Radiological\} Accident in \{Lilo\}}, author = {Faulkner, K}, year = {2001
+@article{next, title = {Flood mapping}, author = {Doe, Jane}, year = {2020}, doi = {10.1000/next}}
+@article{last, title = {Things}, author = {Roe, R}, year = {2021}}`;
+  const w = CP.parseBibTeX(bib);
+  assert.deepEqual(w.map((x) => x.title), ["The Radiological Accident in Lilo", "Flood mapping", "Things"]);
+  assert.equal(w[1].doi, "10.1000/next");
+});
+
+test("Elsevier full-text XML: structured roles per author, routed by content", () => {
+  const [w] = CP.importText(fs.readFileSync(path.join(ROOT, "..", "tests", "fixtures", "elsevier_min.xml"), "utf8"), "x.xml");
+  assert.deepEqual([w.doi, w.year, w.venue, w.hasRoles], ["10.1016/j.example.2024.100183", 2024, "Example Journal", true]);
+  assert.deepEqual(w.authors.map((a) => [a.name, a.orcid, a.roles]),
+    [["Jane Doe", "0000-0002-1825-0097", ["conceptualization", "writing-review-editing"]], ["Bo Li", null, ["software"]]]);
+  assert.equal(w.statement, "Jane Doe: Conceptualization, Writing – review & editing. Bo Li: Software.");
+});
+
 test("JATS: a methods section about 'fractional contributions' is not the authors' statement", () => {
   const w = CP.parseJATS('<article><front><article-meta><title-group><article-title>T</article-title></title-group><contrib-group><contrib contrib-type="author"><name><surname>Doe</surname><given-names>Jane</given-names></name></contrib></contrib-group></article-meta></front><body>' +
     '<sec><title>Isotope fractional contributions</title><p>Total carbon atom fractional contributions were determined.</p></sec>' +

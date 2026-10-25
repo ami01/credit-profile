@@ -106,8 +106,11 @@
       if (units >= 2) strict.push([ti, s]);
       if (units >= 2 || named.has(ti)) loose.push([ti, s]);
     }
-    const by = (a, b2) => b2[1] - a[1];
-    return { strict: strict.sort(by).slice(0, 10), loose: loose.sort(by).slice(0, 30), ev };
+    const by = (a, b2) => b2[1] - a[1], top = strict.sort(by).slice(0, 10), cand = loose.sort(by).slice(0, 30);
+    // keep the evidence of these candidates only: a long abstract touches thousands of topics, and a
+    // 24,000-paper library holding all of them ran the page out of memory
+    const keep = new Map(top.concat(cand).map(([ti]) => [ti, ev.get(ti)]));
+    return { strict: top, loose: cand, ev: keep };
   }
 
   /** ranked topics -> subjects [{sub, score (share), how, topic, evidence}] and w.topics */

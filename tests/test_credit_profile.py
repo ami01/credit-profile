@@ -688,6 +688,19 @@ class Fulltext(unittest.TestCase):
         by["10.1000/none"]["title"] = "The Measurement of Things"
         self.assertEqual(cp.which_work("x.pdf", ft(notitle.lstrip("\f")), by), "10.1000/none")
 
+    def test_elsevier_xml_and_web_page_saved_as_xml(self):
+        r = cp.read_fulltext(os.path.join(HERE, "fixtures", "elsevier_min.xml"))
+        self.assertEqual((r["doi"], r["roles_from"]), ("10.1016/j.example.2024.100183", "structured"))
+        self.assertEqual([(c["name"], c["orcid"], c["roles"]) for c in r["contributors"]],
+                         [("Jane Doe", "0000-0002-1825-0097", ["conceptualization", "writing-review-editing"]), ("Bo Li", None, ["software"])])
+        self.assertEqual(r["statement"], "Jane Doe: Conceptualization, Writing – review & editing. Bo Li: Software.")
+        page = os.path.join(self.dir, "10_1088_x.xml")                       # a saved article page with an .xml name
+        self.put("10_1088_x.xml", self.cases["10.1088/1361-6501/aea4e3"])
+        self.assertEqual(cp.read_fulltext(page)["doi"], "10.1088/1361-6501/aea4e3")
+        self.put("10_1088_x.pdf", self.cases["10.1088/1361-6501/aea4e3"])   # a web page saved as .pdf: no pdftotext
+        with mock.patch.object(cp, "pdf_text", side_effect=AssertionError("not a PDF")):
+            self.assertEqual(cp.read_fulltext(os.path.join(self.dir, "10_1088_x.pdf"))["doi"], "10.1088/1361-6501/aea4e3")
+
     def test_lists_works_without_roles(self):
         out = self.run_cmd(None)
         self.assertIn("4 of 4 works have no CRediT roles", out)

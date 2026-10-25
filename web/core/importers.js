@@ -44,7 +44,9 @@
     const full = /\(([^)]+)\)/.exec(tok), bare = tok.replace(/\(.*\)/, "").trim();
     // initials ("R.C.", "QBP", "Ch.L."): need a dot, or no lower case -- "Bo Li" is a name
     if (full || !/^(?:[A-Z][a-z]?\.?[\s-]*){1,5}$/.test(bare) || (!bare.includes(".") && bare !== bare.toUpperCase())) {   // a written-out name
-      const [i] = CP.matchAuthor({ names: [full ? full[1] : bare] }, authors);
+      const name = full ? full[1] : bare, w = name.split(/\s+/);
+      let [i] = CP.matchAuthor({ names: [name] }, authors);
+      if (i == null && w.length >= 2) [i] = CP.matchAuthor({ names: [w.slice(1).concat(w[0]).join(" ")] }, authors);   // family name first: "Wei Yuehan"
       return i;
     }
     const ini = bare.replace(/[^A-Za-z]/g, "").toLowerCase();
@@ -74,17 +76,30 @@
   function namesAtEnd(authors, seg) {
     const cuts = [...seg.matchAll(/[.;]\s+/g)].map((m) => m.index + m[0].length).sort((a, b) => b - a).concat([0]);
     let partial = null;
-    for (const c of cuts) {
-      const toks = people(seg.slice(c)), ids = toks.map((t) => whoIs(authors, t));
-      if (toks.length && ids.every((i) => i != null)) return [c, ids, []];
+    // "All authors" is everyone
+    const resolve = (toks) => toks.flatMap((t) => (ALL_AUTHORS.test(t.replace(/^[\s.]+|[\s.]+$/g, "")) ? authors.map((_, i) => i) : [whoIs(authors, t)]));
+    for (let k = 0; k < cuts.length; k++) {
+      let c = cuts[k];
+      const toks = people(seg.slice(c)), ids = resolve(toks);
+      if (toks.length && ids.every((i) => i != null)) {
+        // grow while the longer tail names the same people: "MacVicar" -> "Bruce J. MacVicar"
+        for (const c2 of cuts.slice(k + 1)) {
+          if (resolve(people(seg.slice(c2))).join() !== ids.join()) break;
+          c = c2;
+        }
+        return [c, ids, []];
+      }
       if (!partial && ids.some((i) => i != null) && !toks.some((t) => slugOf(t)))
-        partial = [c, ids.filter((i) => i != null), toks.filter((_, j) => ids[j] == null)];
+        partial = [c, ids.filter((i) => i != null), toks.filter((t) => resolve([t]).includes(null))];
     }
     if (partial) return partial;
     const words = [...seg.matchAll(/\S+/g)];
     for (let n = 1; n <= Math.min(4, words.length - 1); n++) {
       const tail = seg.slice(words[words.length - n].index), i = slugOf(tail) ? null : whoIs(authors, tail);
-      if (i != null) return [words[words.length - n].index, [i], []];
+      if (i == null) continue;
+      // grow while the longer tail is the same person and no role ends in it: "Ngoc" -> "Thi Do Anh Ngoc"
+      while (n + 1 < words.length && !/[.;,:]$/.test(words[words.length - n - 1][0]) && whoIs(authors, seg.slice(words[words.length - n - 1].index)) === i) n++;
+      return [words[words.length - n].index, [i], []];
     }
     return null;
   }
@@ -112,20 +127,20 @@
       const last = k === parts.length - 1, nxt = last ? null : namesAtEnd(authors, parts[k]);
       let roles = "";
       if (last) roles = parts[k];
-      else if (nxt && nxt[0] > 0) roles = parts[k].slice(0, nxt[0]);
+      else if (nxt) roles = parts[k].slice(0, nxt[0]);   // may be empty: "Wei Chen: . Jagabandhu Roy: …"
       else {                               // the next name is no author ("reza fahtiganji"): roles end at the last ". "
         const cut = [...parts[k].matchAll(/[.;]\s+/g)].pop();
         if (cut) { roles = parts[k].slice(0, cut.index); unresolved.push(parts[k].slice(cut.index + cut[0].length).trim()); }
       }
       ids.forEach((i) => add(found[i], roleList(roles)));
-      ids = nxt && nxt[0] > 0 ? nxt[1] : [];
-      if (nxt && nxt[0] > 0) unresolved.push(...nxt[2]);
+      ids = nxt ? nxt[1] : [];
+      if (nxt) unresolved.push(...nxt[2]);
     }
   }
 
   /** eLife: "Name, Name, Role, Role; Name, Role"; ACS: "Name role, role; Name role" (no comma after the name) */
   function namesThenRoles(authors, t, found, unresolved) {
-    for (const clause of t.split(";")) {
+    for (const clause of t.split(/;|\.\s+(?=[A-Z])/)) {   // "H.G.A Data curation, Investigation. S.M.R. Data curation"
       const items = clause.split(",").map((x) => x.replace(/^[\s.]+|[\s.]+$/g, "")).filter(Boolean);
       const slugs = items.map(slugOf);
       let k = items.findIndex((_, j) => slugs.slice(j).every(Boolean));
@@ -140,7 +155,8 @@
             if (who != null) { i = who; extra = [slug]; break; }
           }
         }
-        i == null ? unresolved.push(tok) : add(found[i], extra.concat(slugs.slice(k)));
+        if (i == null) { if (slugs.slice(k).length) unresolved.push(tok); }   // a clause with no role names no one
+        else add(found[i], extra.concat(slugs.slice(k)));
       });
     }
   }
@@ -154,12 +170,16 @@
       .replace(/All authors (?:have )?read[^.]*(?:\.|$)/gi, " ")        // only that sentence: roles may follow
       .replace(/\s*\((?:lead|equal|supporting)\)/gi, "")
       .replace(/\s+/g, " ").trim().replace(ROLE_COLON, "; ");
-    let best = null;
-    for (const shape of [roleFirst, nameFirst, namesThenRoles]) {
-      const found = authors.map(() => []), unresolved = [];
-      shape(authors, text, found, unresolved);
-      if (!best || found.filter((f) => f.length).length > best.found.filter((f) => f.length).length) best = { found, unresolved };
-    }
+    // also as "X: conceptualization, methodology" for "X contributed toward conceptualization, methodology"
+    // (only CRediT role names count, so "contributed to the study design" still gives nothing)
+    const verbs = text.replace(/\s+(?:contributed (?:to(?:wards?)?|in)|(?:was|were) (?:involved in|responsible for))\s+/gi, ": ");
+    let best = null;                       // on a tie the earlier wins, with its unresolved names
+    for (const t of verbs !== text ? [text, verbs] : [text])
+      for (const shape of [roleFirst, nameFirst, namesThenRoles]) {
+        const found = authors.map(() => []), unresolved = [];
+        shape(authors, t, found, unresolved);
+        if (!best || found.filter((f) => f.length).length > best.found.filter((f) => f.length).length) best = { found, unresolved };
+      }
     let assigned = 0;
     authors.forEach((a, i) => { if (best.found[i].length && !a.roles.length) { a.roles = best.found[i]; assigned++; } });
     return { assigned, unresolved: best.unresolved };
@@ -202,7 +222,8 @@
     if (ext === "bib" || /^@\w+\s*[{(]/m.test(head)) return CP.parseBibTeX(text);
     if (ext === "ris" || /^TY  - /m.test(head)) return CP.parseRIS(text);
     if (ext === "jsonl" || head.startsWith('{"_author"')) return CP.parseJSONL(text);
-    if (ext === "html" || ext === "htm" || /^<!doctype html|^<html[\s>]/i.test(head)) { const w = CP.parseArticleHTML(text); return w ? [w] : []; }
+    if (/<full-text-retrieval-response[\s>]/.test(text.slice(0, 3000))) { const w = CP.parseElsevierXML(text); return w ? [w] : []; }
+    if (ext === "html" || ext === "htm" || /^(?:<\?xml[^>]*>\s*)?(?:<!doctype html|<html[\s>])/i.test(head)) { const w = CP.parseArticleHTML(text); return w ? [w] : []; }
     if (ext === "xml" || ext === "nxml" || /<article[\s>]/.test(head) || head.startsWith("<?xml")) {
       const w = CP.parseJATS(text); return w ? [w] : [];
     }
@@ -215,7 +236,7 @@
                 ".": "\u0307", u: "\u0306", v: "\u030c", H: "\u030b", c: "\u0327", k: "\u0328" };
   const TEXSYM = { ss: "ß", o: "ø", O: "Ø", ae: "æ", AE: "Æ", aa: "å", AA: "Å", l: "ł", L: "Ł", i: "ı" };
   function detex(s) {
-    return String(s || "")
+    return String(s || "").replace(/\\[{}]/g, "")   // escaped braces: "\{IAEA\}"
       .replace(/\\([a-zA-Z]+)\s*\{(\w)\}|\\([^a-zA-Z\s])\s*\{?(\w)\}?/g, (m, c1, l1, c2, l2) => {
         const c = c1 || c2, l = l1 || l2; return TEX[c] ? (l + TEX[c]).normalize("NFC") : l; })
       .replace(/\\([a-zA-Z]+)\b\s*/g, (m, c) => TEXSYM[c] ?? (/^(textendash|textemdash)$/.test(c) ? "–" : ""))
@@ -231,13 +252,18 @@
       const type = m[1].toLowerCase(), close = m[2] === "{" ? "}" : ")";
       let j = i + m[0].length, depth = 1;
       const start = j;
-      while (j < text.length && depth) {
+      // an entry also ends where a line starts the next one: a brace left open in one entry (seen in a real
+      // 34,000-entry export) must not swallow the rest of the file. Escaped braces ("\{IAEA\}") do not count.
+      const next = text.slice(start).search(/\n@\w+\s*[{(]/), end = next < 0 ? text.length : start + next;
+      while (j < end && depth) {
         const ch = text[j];
-        if (ch === "{" || (ch === "(" && close === ")")) depth++;
-        else if (ch === "}" || (ch === ")" && close === ")")) depth--;
+        if (text[j - 1] !== "\\") {
+          if (ch === "{" || (ch === "(" && close === ")")) depth++;
+          else if (ch === "}" || (ch === ")" && close === ")")) depth--;
+        }
         j++;
       }
-      const body = text.slice(start, j - 1);
+      const body = text.slice(start, depth ? j : j - 1);
       i = j;
       if (type === "comment" || type === "preamble") continue;
       const fields = bibFields(type === "string" ? "," + body : body.slice(body.indexOf(",") + 1), strings);
@@ -414,6 +440,33 @@
       abstract: txt(first(meta, "abstract")), keywords: all(meta, "kwd").map((k) => txt(k.body)),
       authors, statement: statement && statement.slice(0, 4000), type: "article", from: "jats",
     });
+  };
+
+  /* ------------------------------------------------------------------ Elsevier full-text XML */
+  /** Elsevier's full-text XML (its text-and-data-mining API): <ce:author> holds <ce:contributor-role
+      role="http://credit.niso.org/contributor-roles/...">. Port of credit_profile.roles_from_elsevier. -> Work */
+  CP.parseElsevierXML = function (xml) {
+    const tx = (x) => CP.decodeEntities(String(x || "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+    const tag = (t, x) => (new RegExp(`<${t}\\b[^>]*>([\\s\\S]*?)</${t}>`).exec(x) || [])[1] || "";
+    const authors = [];
+    for (const group of xml.match(/<ce:author-group\b[\s\S]*?<\/ce:author-group>/g) || []) {
+      for (const [, attrs, body] of group.matchAll(/<ce:author(?=[\s>])([^>]*)>([\s\S]*?)<\/ce:author>/g)) {   // not <ce:author-group>
+        const given = tx(tag("ce:given-name", body)), family = tx(tag("ce:surname", body)), roles = [];
+        for (const [, uri, label] of body.matchAll(/<ce:contributor-role\b[^>]*?role="([^"]*)"[^>]*>([\s\S]*?)<\/ce:contributor-role>/g)) {
+          const r = CP.roleSlug(tx(label), uri);
+          if (r && !roles.includes(r)) roles.push(r);
+        }
+        const orcid = (/\borcid="([^"]+)"/.exec(attrs) || [])[1];
+        authors.push({ name: [given, family].filter(Boolean).join(" "), family, given, orcid, roles });
+      }
+    }
+    let statement = null;                  // "CRediT authorship contribution statement", as text
+    for (const [, title, body] of xml.matchAll(/<ce:section-title\b[^>]*>([\s\S]*?)<\/ce:section-title>([\s\S]*?)<\/ce:section>/g))
+      if (statementHead(tx(title))) { statement = tx(body).slice(0, 4000); break; }
+    if (!authors.length && !statement) return null;
+    const year = (/\b(?:1[89]|20)\d\d\b/.exec(tag("prism:coverDate", xml)) || [])[0];
+    return CP.makeWork({ title: tx(tag("dc:title", xml)) || null, doi: tx(tag("prism:doi", xml)) || null, year, venue: tx(tag("prism:publicationName", xml)) || null,
+      abstract: tx(tag("dc:description", xml)) || null, authors, statement, type: "article", from: "elsevier" });
   };
 
   /* ------------------------------------------------------------------ Crossref REST /works message */

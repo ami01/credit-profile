@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<full-text-retrieval-response xmlns="http://www.elsevier.com/xml/svapi/article/dtd" xmlns:ce="http://www.elsevier.com/xml/common/dtd" xmlns:prism="http://prismstandard.org/namespaces/basic/2.0/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<!-- Made-up minimal example of Elsevier's full-text XML (TDM API), shaped like real files: structured roles per author. -->
+<coredata><prism:doi>10.1016/j.example.2024.100183</prism:doi><dc:title>Flood mapping with things</dc:title>
+<prism:publicationName>Example Journal</prism:publicationName><prism:coverDate>2024-09-30</prism:coverDate></coredata>
+<originalText><ce:author-group id="ag1">
+<ce:author id="au1" orcid="0000-0002-1825-0097"><ce:given-name>Jane</ce:given-name><ce:surname>Doe</ce:surname>
+<ce:contributor-role role="http://credit.niso.org/contributor-roles/conceptualization">Conceptualization</ce:contributor-role>
+<ce:contributor-role role="http://credit.niso.org/contributor-roles/writing-review-editing">Writing – review &amp; editing</ce:contributor-role></ce:author>
+<ce:author id="au2"><ce:given-name>Bo</ce:given-name><ce:surname>Li</ce:surname>
+<ce:contributor-role role="http://credit.niso.org/contributor-roles/software">Software</ce:contributor-role></ce:author>
+</ce:author-group>
+<ce:sections><ce:section><ce:section-title>Methods</ce:section-title><ce:para>Text.</ce:para></ce:section>
+<ce:section><ce:section-title>CRediT authorship contribution statement</ce:section-title><ce:para><ce:bold>Jane Doe:</ce:bold> Conceptualization, Writing – review &amp; editing. <ce:bold>Bo Li:</ce:bold> Software.</ce:para></ce:section></ce:sections>
+</originalText></full-text-retrieval-response>
