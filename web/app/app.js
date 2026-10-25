@@ -335,6 +335,13 @@
     const fi = R.field && R.field.indexed ? R.field : null;
     const idxOrder = CP.ROLE_KEYS.slice().sort((a, b) => (R.roles[b].index ?? -1) - (R.roles[a].index ?? -1));
     const idxSeries = [R.indexed && { k: "co", label: "vs. co-authors", color: "var(--s1)", src: R.roles }, fi && { k: "fi", label: "vs. field cohort", color: "var(--s2)", src: fi.roles }].filter(Boolean);
+    // what the field index rests on, as the CLI's profile prints it: cohort sizes, papers not compared
+    const fieldNote = R.field ? [
+      ...R.field.cohorts.map((c) => `Field cohort ${c.subfield.name}: ${c.with_roles} papers with roles, ${c.slots} slots (sample ${c.sampled} of ${c.population.toLocaleString()}${c.pmc_only ? ", PMC only" : ""}, built ${c.built}); ${c.compared} of this author's papers compared${c.ownDropped ? `, ${c.ownDropped} own papers excluded` : ""}.` +
+        (c.with_roles < 100 ? " Small cohort: the field index will be noisy." : "")),
+      ...Object.entries(R.field.missing).map(([sid, n]) => `Not compared: ${n} paper${n === 1 ? "" : "s"} in ${(sid !== "?" && CP.subfield(sid).name) || "subfield " + sid} (no cohort loaded).`),
+      fi ? `Against the field: leadership ${fmtIdx(fi.groups.leadership)}, hands-on ${fmtIdx(fi.groups["hands-on"])}.`
+        : `Field index not shown: needs at least ${CP.MIN_PAPERS} compared papers (have ${R.field.compared}).`] : [];
     cards.push(card("index", "Role index", "Observed ÷ expected for the same author position and team size. 1× = typical. Dot = index, line = 95% interval.",
       idxSeries.length ? (el) => {
         const lv = R.baseline.levels;
@@ -342,11 +349,12 @@
           h("div", { class: "small muted", style: { marginTop: "6px" } },
             `Baseline: ${R.baseline.slots} co-author slots from ${R.baseline.coauthors} co-authors; matched on position + team size for ${lv["position+band"]} papers, position only ${lv.position}, pooled ${lv.all}.`,
             lv.all * 2 > R.covered ? " Mostly pooled: the index partly reflects author position, not just behaviour." : "",
-            ` Leadership ${fmtIdx(R.groups.leadership)}, hands-on ${fmtIdx(R.groups["hands-on"])}.`));
+            ` Leadership ${fmtIdx(R.groups.leadership)}, hands-on ${fmtIdx(R.groups["hands-on"])}.`),
+          ...fieldNote.map((t) => h("div", { class: "small muted", style: { marginTop: "4px" } }, t)));
         UI.dotCI(el.children[1], { rows: idxOrder.map((s) => ({ label: CP.ROLES[s], pts: idxSeries.map((se) => {
           const v = se.src[s]; return { index: v.index, lo: v.lo, hi: v.hi, color: se.color,
             tip: `${se.label} · held ${v.observed}, expected ${v.expected.toFixed(1)} · 95% ${v.lo != null ? v.lo.toFixed(2) + "–" + v.hi.toFixed(2) : "–"}` }; }) })) });
-      } : empty(R.covered < CP.MIN_PAPERS ? `Needs at least ${CP.MIN_PAPERS} papers with role data (have ${R.covered}).` : "No co-authors with recorded roles to compare against."),
+      } : empty((R.covered < CP.MIN_PAPERS ? `Needs at least ${CP.MIN_PAPERS} papers with role data (have ${R.covered}).` : "No co-authors with recorded roles to compare against.") + (fieldNote.length ? " " + fieldNote.join(" ") : "")),
       idxSeries.length ? [["Role", ...idxSeries.flatMap((se) => [se.label + " index", "95% CI", "held", "expected"])],
         idxOrder.map((s) => [CP.ROLES[s], ...idxSeries.flatMap((se) => { const v = se.src[s];
           return [v.index == null ? "–" : v.index.toFixed(2), v.lo == null ? "" : v.lo.toFixed(2) + "–" + v.hi.toFixed(2), v.observed, v.expected.toFixed(1)]; })])] : null));
