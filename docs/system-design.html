@@ -303,12 +303,13 @@ ol.work b { font-weight: 600; }
       <p><b>Bugs fixed on the way:</b> statements in MDPI's <code>&lt;notes&gt;</code> were missed, papers in a series with different DOIs were merged into one, and online fetches dropped the author list.</p>
       <p><b>Both front ends now read free-text statements</b> and agree on every case in a shared fixture file.</p>
       <p><b>Both front ends now match authors the same way</b> (ORCID first, then a name that is unique on the paper), held to <code>tests/fixtures/matching.json</code>. Only the CLI keeps its author-position fallback, and only when no name fits.</p>
+      <p><b>Extension ready for the stores.</b> An icon (three authors, each with a role bar; the 16&nbsp;px version drawn on the pixel grid), rendered with headless Chrome by <code>extension/store/make_assets.py</code> with two 1280×800 screenshots from the real popup and the 440×280 promo tile. <code>extension/store/README.md</code> has the listing text, permission justifications and data disclosures; <code>PRIVACY.md</code> the policy. The Firefox build declares Firefox's built-in data consent (website content and browsing activity: the DOI is sent to the lookup services), so it needs Firefox 140. Chrome loads the build with its icons; <code>web-ext lint</code> gives 0 errors, 0 warnings.</p>
     </div>
   </div>
 
   <h2>Open work</h2>
   <ol class="work prose">
-    <li><span class="tag p0">first</span><b>Release:</b> icons and store listings for the extension. The license is MIT; the repository stays private for now (GitHub Pages and <code>pipx install</code> for others wait on that).</li>
+    <li><span class="tag p0">first</span><b>Publish the extension:</b> the listings are ready in <code>extension/store/</code>. Waiting on developer accounts (Chrome Web Store, Firefox Add-ons) and a public URL for the privacy policy, which a private repository cannot give. GitHub Pages and <code>pipx install</code> for others also wait on the repository going public.</li>
     <li><span class="tag p2">later</span><b>More publisher page layouts</b> as users meet them: each one is a new case in <code>tests/fixtures/article_html.json</code>.</li>
   </ol>
 

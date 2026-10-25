@@ -4,6 +4,7 @@ __pycache__/
 *.jsonl
 cohort-*.json
 *.svg
+!extension/icons/*.svg
 *.csv
 .DS_Store
 # run outputs: fetched data, downloaded full text, built reports

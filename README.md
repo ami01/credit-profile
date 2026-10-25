@@ -38,8 +38,9 @@ python3 extension/build.py     # -> extension/dist/chrome, extension/dist/firefo
 Chrome / Edge: `chrome://extensions` → Developer mode → Load unpacked → `extension/dist/chrome`.
 Firefox: `about:debugging` → This Firefox → Load Temporary Add-on → `extension/dist/firefox/manifest.json`.
 
-It reads a page only when you click the button (`activeTab`), contacts only Crossref and Europe
-PMC, and keeps collected papers in the browser's extension storage.
+It reads a page only when you click the button (`activeTab`), sends only the paper's DOI, and only to
+Crossref, Europe PMC and NCBI. It keeps collected papers in the browser's extension storage
+([privacy policy](extension/store/PRIVACY.md)). Store listing text and images: [`extension/store/`](extension/store/README.md).
 
 ## Report page (offline, no install)
 

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <!-- the 16 px icon on the pixel grid: same three dot-and-bar rows as icon.svg -->
+  <rect width="16" height="16" rx="3.5" fill="#2f5bd3" shape-rendering="geometricPrecision"/>
+  <g fill="#c9d7ff"><rect x="3" y="3" width="2" height="2"/><rect x="3" y="7" width="2" height="2"/><rect x="3" y="11" width="2" height="2"/></g>
+  <g fill="#fff"><rect x="6" y="3" width="7" height="2"/><rect x="6" y="7" width="4" height="2"/><rect x="6" y="11" width="6" height="2"/></g>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- credit-profile: three authors (dots), each with a role bar. 32, 48 and 128 px; icon-16.svg is drawn on the pixel grid. -->
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c6ae2"/><stop offset="1" stop-color="#2346b3"/></linearGradient></defs>
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#g)"/>
+  <g fill="#c9d7ff"><circle cx="34" cy="38" r="9"/><circle cx="34" cy="64" r="9"/><circle cx="34" cy="90" r="9"/></g>
+  <g fill="#fff"><rect x="52" y="30" width="52" height="16" rx="8"/><rect x="52" y="56" width="34" height="16" rx="8"/><rect x="52" y="82" width="44" height="16" rx="8"/></g>
+</svg>

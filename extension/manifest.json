@@ -3,7 +3,9 @@
   "name": "credit-profile: CRediT roles",
   "version": "0.1.0",
   "description": "Who did what on this paper: each author's CRediT roles, from the article page, Crossref or Europe PMC.",
-  "action": { "default_popup": "popup.html", "default_title": "CRediT roles of this article" },
+  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
+  "action": { "default_popup": "popup.html", "default_title": "CRediT roles of this article",
+              "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" } },
   "permissions": ["activeTab", "scripting", "storage"],
   "host_permissions": ["https://api.crossref.org/*", "https://www.ebi.ac.uk/*", "https://pmc.ncbi.nlm.nih.gov/*"]
 }
