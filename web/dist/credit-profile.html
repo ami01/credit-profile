@@ -2044,7 +2044,7 @@ var CP_LEXICON = {"built":"2026-10-21","source":"OpenAlex topics (CC0)","subfiel
   function renderNotices(R) {
     const n = [];
     const lost = S.works.length - mine().length, o = S.owner;
-    if (o && o.mixed) n.push(`This does not look like one person's publication list: ${S.target.name} is on ${o.on} of the ${o.of} papers that list authors. A lab's, a journal's or a search's export mixes many people's work. Only the ${o.on} paper${o.on === 1 ? "" : "s"} with ${S.target.name} on them are counted. If that is the wrong person, pick another above, or load a list exported from one person's profile (ORCID, Google Scholar, Scopus).`);
+    if (o && o.mixed) n.push(`This does not look like one person's publication list: ${S.target.name} is on ${o.on} of the ${o.of} papers that list authors. A lab's, a journal's or a search's export mixes many people's work. ${o.on === 1 ? `Only the paper with ${S.target.name} on it is counted.` : `Only the ${o.on} papers with ${S.target.name} on them are counted.`} If that is the wrong person, pick another above, or load a list exported from one person's profile (ORCID, Google Scholar, Scopus).`);
     else if (lost) n.push(`${lost} loaded paper${lost === 1 ? "" : "s"} could not be linked to ${S.target ? S.target.name : "the chosen person"} (name not found, or ambiguous). Add name variants or an ORCID above, or check them in the table ("show all").`);
     if (R.unmatched) n.push(`${R.unmatched} paper${R.unmatched === 1 ? " has" : "s have"} CRediT roles, but the author could not be matched among the contributors.`);
     const flagged = mine().filter((w) => w.flag && S.overrides.get(w.key) !== "in").length;
