@@ -456,6 +456,27 @@ class CohortCommand(unittest.TestCase):
         self.assertEqual(papers[0]["roles"][0], ["conceptualization", "writing-original-draft", "methodology"])
         self.assertIn("small cohort", err.getvalue())
 
+    def test_pmcid_filter_matching_nothing(self):
+        """OpenAlex in October 2026: has_pmcid:true accepted but matches nothing. PubMed-indexed works
+        are sampled instead, and their PMCIDs come from Europe PMC's search."""
+        fake = cp.get
+        def get(url, accept=None):
+            if "has_pmcid" in url: return json.dumps({"meta": {"count": 0}, "results": []})
+            if "europepmc/webservices/rest/search" in url:
+                self.calls.append(url)
+                ok = "10.7%2F3" in url or "10.7/3" in urllib.parse.unquote(url)
+                return json.dumps({"resultList": {"result": [{"pmcid": "PMC1", "isOpenAccess": "Y"}] if ok else []}})
+            return fake(url, accept)
+        cp.get = get
+        out = os.path.join(tempfile.mkdtemp(), "c.json")
+        with redirect_stderr(io.StringIO()):
+            cp.cmd_cohort(SimpleNamespace(subfield="2312", years=None, sample=3, seed=42, any_source=False, output=out))
+        meta, papers = cp.load_cohort(out)
+        self.assertTrue(meta["filter"].endswith(",indexed_in:pubmed"))
+        # W1 and W2 carry PMCIDs; W3 has none in OpenAlex but Europe PMC knows it
+        self.assertEqual((meta["sampled"], meta["scanned"]), (3, 3))
+        self.assertEqual(sum("europepmc/webservices/rest/search" in u for u in self.calls), 1)
+
     def test_sampling_stops_when_exhausted(self):
         ws = cp.sample_works("topics.subfield.id:2312", 50, 7)   # every batch returns W1, W2
         self.assertEqual(len(ws), 2)

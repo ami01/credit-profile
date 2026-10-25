@@ -6,8 +6,8 @@ curation, …), compared with their co-authors and with their field.
 
 One Python module, standard library only (Python 3.9+). No API key required.
 
-**Status: prototype.** Tested offline against fixtures; the first live runs may
-surface API-format surprises (see *Known unknowns*).
+**Status: early release (0.1.0).** Offline tests, plus checks against the live services
+(OpenAlex, Crossref, Europe PMC, NCBI, publisher pages) in October 2026; see *Checked live*.
 
 **[Tutorial video](https://github.com/ami01/credit-profile/releases/download/v0.1.0/credit-profile-tutorial.mp4)** (2.5 minutes, on the v0.1.0 release). It is built from real runs by [`docs/tutorial/`](docs/tutorial/README.md).
 
@@ -148,7 +148,7 @@ Every HTTP response is cached per URL, so re-running `fetch` or `cohort` is free
 ## Where the data comes from
 
 1. **OpenAlex** — author lookup (ORCID or id), their works, author position, corresponding author,
-   PMCID, and each paper's primary-topic subfield.
+   and each paper's primary-topic subfield. (Its PMCIDs were missing in October 2026; see below.)
 2. **Crossref** `/works/{doi}` — CRediT contributor roles, deposited under schema 5.5 and in the
    REST API since May 2026 as `author[].role = [{"vocabulary": "credit", "role": "data-curation"}, …]`
    (`vocabulary: "crossref"` entries such as `author` are not CRediT and are skipped). New but
@@ -156,7 +156,7 @@ Every HTTP response is cached per URL, so re-running `fetch` or `cohort` is free
    carried them, and eLife nearly all; older papers mostly have none.
 3. **Europe PMC** full-text JATS — `<role>` tags on open-access PMC papers, asked only when
    Crossref has no roles. Still the main source for papers before 2026. The PMCID comes from
-   OpenAlex or Europe PMC search, and from NCBI's ID converter when that search is down.
+   OpenAlex when it has one, else Europe PMC search, and NCBI's ID converter when that search is down.
 
 If a source is down, requests are retried, then the paper is kept without that source and marked
 (`"errors"` in the `.jsonl`, `!` in the output). Run the same `fetch` again later: answers already
@@ -229,8 +229,10 @@ subfield, same position and team-size band. Repeat `--cohort` for authors who
 publish across subfields. The author's own papers are excluded from the cohort;
 papers with no matching cohort are listed as not compared.
 
-By default the cohort samples only papers with a PMCID, which skews it toward
-biomedical and open-access venues. `--any-source` widens it (Crossref roles only
+By default the cohort samples only papers open access in PubMed Central, which skews it toward
+biomedical and open-access venues. Sampling uses OpenAlex's `has_pmcid` filter when it matches
+anything; otherwise it samples PubMed-indexed papers and looks up each one in Europe PMC (slower:
+about a third of them are open access in PMC). `--any-source` widens it (Crossref roles only
 for non-PMC papers: worthwhile for 2026 papers, rare before). Under ~100 papers with roles, the field index is
 noisy and `cohort` says so.
 
@@ -245,12 +247,15 @@ rarely contains enough papers per author to rank them.
 - Coverage bias: authors who publish in CRediT-tagging journals look more complete.
 - Use profiles for context, not for ranking people (see DORA / CoARA).
 
-## Known unknowns (check on first real run)
+## Checked live (25 October 2026)
 
-- **OpenAlex filters**: `primary_topic.subfield.id` and `has_pmcid` are tried first,
-  with fallback to `topics.subfield.id` and local PMCID filtering on HTTP 400.
-- **OpenAlex paging**: `per_page` is capped at 100 and `sample` uses separately
-  seeded batches rather than paging, to work under either documented behaviour.
+- **OpenAlex PMCIDs**: none recorded. `has_pmcid:true` is accepted but matches nothing (0 of
+  94,000 recent ecology papers, 18,000 of them in PubMed), so `cohort` would have sampled no papers.
+  It now falls back as above. `primary_topic.subfield.id` works; `topics.subfield.id` stays as the
+  fallback for an HTTP 400.
+- **OpenAlex sampling**: the same `seed` gives the same papers, other seeds give no overlap,
+  `per-page` up to 200 is accepted and a sample can be paged. `cohort` keeps its seeded batches of
+  ≤ 100, which work either way.
 
 ## Tests
 

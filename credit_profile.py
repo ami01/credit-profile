@@ -825,13 +825,17 @@ def cmd_cohort(args):
     filt, pmc_server, population = cohort_filter(sid, args.years, not args.any_source)
     print(f"subfield {sid} {name}: {population} works match {filt}", file=sys.stderr)
     if not args.any_source and not pmc_server:
-        print("  (has_pmcid filter not accepted; filtering on PMCID locally)", file=sys.stderr)
+        print("  (OpenAlex's PMCID filter matches nothing; looking up each paper's PMCID in Europe PMC)", file=sys.stderr)
     works = sample_works(filt, args.sample, args.seed)
     papers, scanned = [], 0
     for k, w in enumerate(works, 1):
-        pm = pmcid_of(w)
+        errors, pm = [], pmcid_of(w)
+        if not args.any_source and not pm and not pmc_server and doi_of(w):
+            try:
+                pm = epmc_pmcid(doi_of(w))
+            except (OSError, ValueError) as e:   # unknown, not "not in PMC": leave it out of the cohort
+                print(f"  ! {doi_of(w)}: PMCID lookup {_err(e)}; skipped", file=sys.stderr); continue
         if not args.any_source and not pm: continue
-        errors = []
         try:
             hit = next(((src, r) for src, r in role_sources(doi_of(w), pm, errors) if r["contributors"]), None)
         except Exception as e:
@@ -1019,17 +1023,25 @@ def field_index(cov, who, all_rows, cohorts):
             "missing": sorted(missing.items(), key=lambda kv: -kv[1]), "indexed": n >= MIN_PAPERS}
 
 def cohort_filter(sid, years, pmc):
-    """Pick filter names this OpenAlex accepts. -> (filter, pmc_done_server_side, population)"""
+    """Pick filter names this OpenAlex accepts. -> (filter, pmc_done_server_side, population)
+    PMC only: has_pmcid when it matches anything. In October 2026 OpenAlex recorded no PMCIDs, so
+    has_pmcid:true matched nothing (without an error); then PubMed-indexed works are sampled and
+    their PMCIDs looked up in Europe PMC."""
     tail = (f",publication_year:{years}" if years else "") + ",type:article"
+    def count(f):
+        try:
+            return (openalex("works", filter=f, select="id", **{"per-page": 1}) or {}).get("meta", {}).get("count", 0)
+        except urllib.error.HTTPError as e:
+            if e.code == 400: return None           # filter name not supported: try the next
+            raise
     for sub in (f"primary_topic.subfield.id:{sid}", f"topics.subfield.id:{sid}"):
-        for pm in ((",has_pmcid:true", "") if pmc else ("",)):
-            f = sub + tail + pm
-            try:
-                res = openalex("works", filter=f, select="id", **{"per-page": 1})
-            except urllib.error.HTTPError as e:
-                if e.code == 400: continue          # filter name not supported: try the next
-                raise
-            return f, bool(pm), (res or {}).get("meta", {}).get("count", 0)
+        base = sub + tail
+        n = count(base)
+        if n is None: continue
+        for pm in ((",has_pmcid:true", ",indexed_in:pubmed") if pmc and n else ()):
+            m = count(base + pm)
+            if m: return base + pm, pm == ",has_pmcid:true", m
+        return base, False, n
     sys.exit("OpenAlex rejected every subfield filter variant; check the subfield id.")
 
 def sample_works(filt, n, seed):
