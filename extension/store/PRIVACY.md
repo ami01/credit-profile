@@ -29,4 +29,5 @@ on your computer until you click **Clear** or remove the extension. They leave y
 
 ## Contact
 
-Questions: open an issue at https://github.com/ami01/credit-profile.
+Questions: use the support details on the extension's page in the Firefox Add-ons or Chrome Web Store
+listing.

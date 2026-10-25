@@ -4,8 +4,8 @@ Everything the Chrome Web Store (also used by Edge Add-ons) and Firefox Add-ons 
 
 1. `python3 extension/build.py` → upload `extension/dist/credit-profile-chrome.zip` or `credit-profile-firefox.zip`.
 2. Copy the fields below. Images are in `images/` (`python3 extension/store/make_assets.py` re-renders them and the icons).
-3. **Privacy policy URL:** both stores need a public URL for [`PRIVACY.md`](PRIVACY.md). While the repository is private,
-   it has to be hosted somewhere public (a gist, or the repo's GitHub Pages once public).
+3. **Privacy policy URL:** https://gist.github.com/ami01/68fb7cd06f88ff0181b17b577a8ef346 (public gist of
+   [`PRIVACY.md`](PRIVACY.md); update the gist when the file changes).
 
 Checked: Chrome loads the build with all icons; `npx web-ext lint` on the Firefox build gives 0 errors, 0 warnings;
 `node extension/test/firefox-e2e.js /path/to/firefox` passes in Firefox 158 (page, Crossref and Europe PMC, and Collect).
@@ -30,20 +30,18 @@ Who did what on this paper: each author's CRediT roles, from the article page, C
 >
 > "Where we looked" shows what each source said, and roles read from a free-text statement are marked as such.
 >
-> Collect papers as you read, then download them as a .jsonl file for the credit-profile report page, which charts a
-> researcher's roles across their papers.
+> Collect papers as you read, then download them as a .jsonl file (one line per paper, with each author's roles).
 >
 > Roles are self-reported by author teams, and many papers have none. Use them for context, not for ranking people.
 >
 > Privacy: the page is read only when you click the button. Only the paper's DOI is sent, and only to Crossref, Europe
 > PMC and NCBI. No account, no analytics. Collected papers stay in your browser until you download them.
->
-> Open source (MIT): https://github.com/ami01/credit-profile
 
 **Images:** `images/screenshot-1.png`, `images/screenshot-2.png` (1280×800); Chrome's small promo tile
 `images/promo-small.png` (440×280); store icon `../icons/icon-128.png`.
 
-**Language:** English. **Support / homepage:** https://github.com/ami01/credit-profile
+**Language:** English. **Support / homepage:** leave empty while the repository is private.
+**Developer / publisher name:** credit-profile.
 
 ## Chrome Web Store: privacy tab
 
