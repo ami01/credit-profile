@@ -486,6 +486,50 @@ class CohortCommand(unittest.TestCase):
         self.assertEqual(sum("sample=" in u for u in self.calls), 2)
         self.assertTrue(all("per-page=50" in u for u in self.calls if "sample=" in u))
 
+class Local(unittest.TestCase):
+    """credit-profile local: works from a reference-manager export, roles from local files, no network."""
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(); os.mkdir(os.path.join(self.tmp, "files")); os.mkdir(os.path.join(self.tmp, "more"))
+        stmt = "\n\nAuthor Contributions: Conceptualization, J.D.; software, B.L.; writing—review and editing, J.D. and B.L.\n\nFunding\nNone.\n"
+        with open(os.path.join(self.tmp, "files", "a.txt"), "w") as f: f.write("Journal  https://doi.org/10.1000/a" + stmt)
+        with open(os.path.join(self.tmp, "more", "whatever.txt"), "w") as f:       # no DOI: found by its title
+            f.write("Mapping floods with things\nJane Doe, Bo Li" + stmt)
+        self.patches = [mock.patch.object(cp, "get", side_effect=AssertionError("network")),
+                        mock.patch.object(cp, "openalex", side_effect=AssertionError("network"))]
+        for m in self.patches: m.start()
+    def tearDown(self):
+        for m in self.patches: m.stop()
+    def run_local(self, refs, **kw):
+        out = os.path.join(self.tmp, "out.jsonl"); err = io.StringIO()
+        with redirect_stderr(err):
+            cp.cmd_local(SimpleNamespace(refs=refs, author="Jane Doe", orcid=None, output=out, **dict(dict(folder=None), **kw)))
+        return cp.load(out), err.getvalue()
+
+    def test_ris_with_attachment_and_folder(self):
+        ris = os.path.join(self.tmp, "lib.ris")
+        with open(ris, "w") as f:
+            f.write("TY  - JOUR\nTI  - Paper A\nAU  - Doe, Jane\nAU  - Li, Bo\nPY  - 2024\nDO  - 10.1000/a\nL1  - files/a.txt\nER  - \n\n"
+                    "TY  - JOUR\nTI  - Paper A\nAU  - Doe, Jane\nAU  - Li, Bo\nPY  - 2024\nDO  - 10.1000/a\nER  - \n\n"   # duplicate
+                    "TY  - JOUR\nTI  - Mapping floods with things\nAU  - Li, Bo\nAU  - Doe, Jane\nPY  - 2025\nER  - \n\n"
+                    "TY  - JOUR\nTI  - Someone else\nAU  - Roe, Rita\nPY  - 2023\nER  - \n")
+        (who, rows), err = self.run_local(ris, folder=os.path.join(self.tmp, "more"))
+        self.assertEqual(who["source"], "local")
+        self.assertEqual(len(rows), 2)                                    # other person's and duplicate left out
+        a, b = rows
+        self.assertEqual((a["roles"], a["position"], a["roles_from"], a["file"]),
+                         (["conceptualization", "writing-review-editing"], "first", "statement", os.path.join("files", "a.txt")))
+        self.assertEqual((b["roles"], b["position"], b["file"]), (["conceptualization", "writing-review-editing"], "last", "whatever.txt"))
+        self.assertIn("1 without this author, 1 duplicates", err)
+
+    def test_bibtex_zotero_file_field(self):
+        bib = os.path.join(self.tmp, "lib.bib")
+        with open(bib, "w") as f:
+            f.write("@article{a, title = {Paper {A}}, author = {Doe, Jane and Li, Bo}, year = {2024}, doi = {10.1000/a},\n"
+                    "  file = {Full Text PDF:files/a.txt:text/plain}}\n@misc{x, title={X}, author={Roe, Rita}, year=2020}\n")
+        (who, rows), err = self.run_local(bib)
+        self.assertEqual([(r["title"], r["roles"]) for r in rows], [("Paper A", ["conceptualization", "writing-review-editing"])])
+        self.assertIn("Nothing was sent anywhere", err)
+
 class SplitAuthors(unittest.TestCase):
     """OpenAlex sometimes splits one person into several records with the same ORCID (seen: 258 and
     12 works, the second holding the newest papers). --orcid takes them all."""
@@ -742,7 +786,7 @@ class Fulltext(unittest.TestCase):
         self.assertEqual((by["10.1016/j.x.2025.1"]["roles"], by["10.1016/j.x.2025.1"]["roles_from"]), (["conceptualization", "methodology"], "statement"))
         self.assertEqual((by["10.1000/pdf"]["roles"], by["10.1000/pdf"]["file"]), (["methodology"], "paper.pdf"))   # first DOI in the text, not the reference
         self.assertEqual(by["10.1000/none"]["roles"], [])
-        self.assertIn("unrelated.html: not one of the works", out)
+        self.assertIn("1 files are not among the works without roles", out)   # counted, not listed
         self.assertIn("roles added for 3 works", out)
         with open(self.jsonl, encoding="utf-8") as f: self.assertEqual(json.loads(f.readline())["format"], cp.FORMATS["jsonl"])
 
@@ -766,7 +810,7 @@ class Fulltext(unittest.TestCase):
         with open(self.jsonl, "w", encoding="utf-8") as f:
             f.write(json.dumps({"_author": {"name": "Tianzhao Ma"}}) + "\n"); f.writelines(json.dumps(r) + "\n" for r in rows)
         self.put("iop.html", self.cases["10.1088/1361-6501/aea4e3"])
-        self.assertIn("not one of the works without roles", self.run_cmd(self.dir))
+        self.assertIn("are not among the works without roles", self.run_cmd(self.dir))
         self.assertEqual(cp.load(self.jsonl)[1][0]["roles"], ["software"])
 
 class Statements(unittest.TestCase):

@@ -916,6 +916,45 @@ def which_work(path, ft, by_doi):
             and " ".join(fold(r["title"]).split())[:90] in head]
     return hits[0] if len(hits) == 1 else None
 
+def apply_file(r, ft, name, tgt):
+    """Roles from one read file (read_fulltext) onto its work's row. -> a short report"""
+    if ft["contributors"]:
+        i, how = match(tgt, ft["contributors"], r.get("target_index"), r.get("n_authors") or 0)
+        cs = ft["contributors"]
+        r.update(source="file", match=how, contributors=cs, target_index=i, file=name,
+                 roles_from=ft["roles_from"] or "structured", statement=r.get("statement") or ft["statement"],
+                 role_counts={s: sum(s in c["roles"] for c in cs) for s in ROLES})
+        if i is not None: r["roles"], r["degree"] = cs[i]["roles"], cs[i]["degree"]
+    elif ft["statement"]:
+        r["statement"], r["file"] = ft["statement"], name
+        apply_statement(r)
+    return (f"roles ({r['roles_from']})" if r.get("roles") else
+            "roles for co-authors only (none for this author in CRediT terms)" if r.get("source") and r.get("target_index") is not None else
+            "roles, author not matched" if r.get("source") else
+            "statement found, not readable as CRediT roles" if ft["statement"] else "no roles or statement found")
+
+def fill_from_folder(missing, folder, tgt):
+    """Each file in folder (and below) onto the work it is, among the rows without roles: by its own DOI,
+    a DOI in its file name or its title on the first page (which_work). -> (files read, works given roles)"""
+    by_key = {(r["doi"].lower() if r.get("doi") else "title:" + fold(r.get("title") or "")): r for r in missing}
+    files = sorted(os.path.join(dp, f) for dp, _, fs in os.walk(folder) for f in fs if f.lower().endswith(FULLTEXT_EXT))
+    added = other = 0
+    for path in files:
+        name = os.path.relpath(path, folder)
+        try:
+            ft = read_fulltext(path)
+        except Exception as e:
+            print(f"  ! {name}: {e}", file=sys.stderr); continue
+        key = which_work(path, ft, by_key)
+        if not key: other += 1; continue  # another paper, or one that already has roles: counted, not listed
+        r = by_key[key]
+        tag = apply_file(r, ft, name, tgt)
+        print(f"  {(r.get('doi') or (r.get('title') or '')[:38]):<40} <- {name}: {tag}", file=sys.stderr)
+        added += bool(r.get("roles"))
+        if r.get("roles"): del by_key[key]
+    if other: print(f"  ({other} files are not among the works without roles: other papers, or ones already done)", file=sys.stderr)
+    return files, added
+
 def cmd_fulltext(args):
     who, rows = load(args.jsonl)
     missing = [r for r in rows if not r.get("roles")]
@@ -928,36 +967,8 @@ def cmd_fulltext(args):
         print(f"\nSave the article page (.html), JATS (.xml), text or PDF of any of these into a folder, then:\n"
               f"  credit-profile fulltext {args.jsonl} FOLDER")
         return
-    by_doi = {r["doi"].lower(): r for r in missing if r.get("doi")}
     tgt = {"orcid": who.get("orcid"), "names": who.get("names") or [who.get("name")]}
-    files = sorted(os.path.join(dp, f) for dp, _, fs in os.walk(args.folder) for f in fs if f.lower().endswith(FULLTEXT_EXT))
-    added = 0
-    for path in files:
-        name = os.path.relpath(path, args.folder)
-        try:
-            ft = read_fulltext(path)
-        except Exception as e:
-            print(f"  ! {name}: {e}", file=sys.stderr); continue
-        doi = which_work(path, ft, by_doi)
-        if not doi:
-            print(f"  - {name}: not one of the works without roles (no matching DOI)", file=sys.stderr); continue
-        r = by_doi[doi]
-        if ft["contributors"]:
-            i, how = match(tgt, ft["contributors"], r.get("target_index"), r.get("n_authors") or 0)
-            cs = ft["contributors"]
-            r.update(source="file", match=how, contributors=cs, target_index=i, file=name,
-                     roles_from=ft["roles_from"] or "structured", statement=r.get("statement") or ft["statement"],
-                     role_counts={s: sum(s in c["roles"] for c in cs) for s in ROLES})
-            if i is not None: r["roles"], r["degree"] = cs[i]["roles"], cs[i]["degree"]
-        elif ft["statement"]:
-            r["statement"], r["file"] = ft["statement"], name
-            apply_statement(r)
-        tag = (f"roles ({r['roles_from']})" if r.get("roles") else
-               "roles, author not matched" if r.get("source") else
-               "statement found, not readable as CRediT roles" if ft["statement"] else "no roles or statement found")
-        print(f"  {doi:<40} <- {name}: {tag}", file=sys.stderr)
-        added += bool(r.get("roles"))
-        if r.get("roles"): del by_doi[doi]
+    files, added = fill_from_folder(missing, args.folder, tgt)
     out = args.output or args.jsonl
     tmp = out + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -1026,6 +1037,138 @@ def load(path):
             else: rows.append(r)
     for r in rows: apply_statement(r)    # files fetched before statement parsing, or statement-only rows
     return head or {}, rows
+
+# ---------------------------------------------------------------- local: a reference-manager export, no OpenAlex
+# Works and author lists come from your export (RIS or BibTeX from Zotero, EndNote, Mendeley ...), roles from
+# the full texts it links to or that sit in a folder. Nothing is sent anywhere. Port of the report page's
+# readers (CP.parseRIS, CP.parseBibTeX), reduced to what a profile needs.
+
+ACCENT = {"`": "\u0300", "'": "\u0301", "^": "\u0302", '"': "\u0308", "~": "\u0303", "=": "\u0304", ".": "\u0307", "c": "\u0327"}
+
+def detex(s):
+    s = re.sub(r"\\[{}]", "", s or "")                                       # escaped braces: "\{IAEA\}"
+    s = re.sub(r"\\([`'^\"~=.c])\s*\{?([A-Za-z])\}?", lambda m: m.group(2) + ACCENT[m.group(1)], s)
+    s = re.sub(r"\\(?:textendash|textemdash)\b", "–", s)
+    s = re.sub(r"\\&", "&", s).replace("--", "–").replace("~", " ")
+    s = re.sub(r"\\[a-zA-Z]+\s*", "", s)
+    return unicodedata.normalize("NFC", " ".join(re.sub(r"[{}]", "", s).split()))
+
+def _bib_value(s, k):
+    """value starting at s[k]: {braced}, "quoted" or bare -> (text, index after it). Escaped braces do not count."""
+    if s[k] == "{":
+        depth, j = 1, k + 1
+        while j < len(s) and depth:
+            if s[j - 1] != "\\": depth += {"{": 1, "}": -1}.get(s[j], 0)
+            j += 1
+        return s[k + 1:j - 1], j
+    if s[k] == '"':
+        depth, j = 0, k + 1
+        while j < len(s) and not (s[j] == '"' and depth == 0 and s[j - 1] != "\\"):
+            if s[j - 1] != "\\": depth += {"{": 1, "}": -1}.get(s[j], 0)
+            j += 1
+        return s[k + 1:j], j + 1
+    m = re.match(r"[^,}\s]*", s[k:])
+    return m.group(0), k + m.end()
+
+def parse_bibtex(text):
+    """BibTeX -> [{type, fields}]. An entry also ends where a line starts the next one, and escaped braces do
+    not count: one malformed entry must not swallow the rest of a long export."""
+    out, i = [], 0
+    while (i := text.find("@", i)) != -1:
+        m = re.match(r"@(\w+)\s*([{(])", text[i:i + 80])
+        if not m: i += 1; continue
+        close, start = ("}" if m.group(2) == "{" else ")"), i + m.end()
+        nxt = re.search(r"\n@\w+\s*[{(]", text[start:]); end = start + nxt.start() if nxt else len(text)
+        j, depth = start, 1
+        while j < end and depth:
+            if text[j - 1] != "\\":
+                if text[j] == "{" or (text[j] == "(" and close == ")"): depth += 1
+                elif text[j] == "}" or (text[j] == ")" and close == ")"): depth -= 1
+            j += 1
+        body, i = text[start:j if depth else j - 1], j
+        typ = m.group(1).lower()
+        if typ in ("comment", "preamble", "string"): continue
+        fields, k = {}, body.find(",") + 1
+        while k > 0:
+            fm = re.compile(r"\s*([\w:+.-]+)\s*=\s*").match(body, k)
+            if not fm or fm.end() >= len(body): break
+            val, k = _bib_value(body, fm.end())
+            fields[fm.group(1).lower()] = val
+            k = body.find(",", k) + 1
+        out.append({"type": typ, "fields": fields})
+    return out
+
+def _file_paths(s):
+    """attachment paths in a Zotero "file" field ("Full Text PDF:files/12/x.pdf:application/pdf;...") or RIS L1"""
+    return [m.group(0) for m in re.finditer(r"(?:[A-Za-z]:\\)?[^:;]+?\.(?:pdf|html?|xml|nxml|txt)\b", s or "", re.I)]
+
+def read_refs(path):
+    """A RIS or BibTeX export -> [{title, year, doi, venue, type, authors: [names], files: [paths]}]"""
+    text = open(path, encoding="utf-8", errors="replace").read()
+    recs = []
+    if re.search(r"^TY  - ", text, re.M):
+        for block in re.split(r"^ER  -.*$", text, flags=re.M):
+            f = {}
+            for k, v in re.findall(r"^([A-Z][A-Z0-9])  - ?(.*)$", block, re.M):
+                f.setdefault(k, []).append(v.strip())
+            if "TY" not in f: continue
+            one = lambda *ks: next((f[k][0] for k in ks if f.get(k)), None)
+            y = re.search(r"\d{4}", one("PY", "Y1", "DA") or "")
+            recs.append({"title": one("TI", "T1"), "year": int(y.group(0)) if y else None, "doi": norm_doi(one("DO") or ""),
+                         "venue": one("T2", "JO", "JF", "JA"), "type": (one("TY") or "").lower(),
+                         "authors": f.get("AU", []) + f.get("A1", []),
+                         "files": [p for v in f.get("L1", []) for p in _file_paths(re.sub(r"^file://", "", v))]})
+    else:
+        for e in parse_bibtex(text):
+            f = e["fields"]
+            y = re.search(r"\d{4}", f.get("year") or f.get("date") or "")
+            recs.append({"title": detex(f.get("title")), "year": int(y.group(0)) if y else None,
+                         "doi": norm_doi(f.get("doi") or f.get("url") or ""), "venue": detex(f.get("journal") or f.get("journaltitle") or f.get("booktitle")),
+                         "type": e["type"], "authors": [detex(a) for a in re.split(r"\s+and\s+", f.get("author") or "") if a.strip()],
+                         "files": _file_paths(f.get("file"))})
+    return recs
+
+def cmd_local(args):
+    recs = read_refs(args.refs)
+    names = [n.strip() for n in args.author.split(";") if n.strip()]
+    tgt = {"orcid": bare_orcid(args.orcid) if args.orcid else None, "names": names}
+    base, rows, seen, other = os.path.dirname(os.path.abspath(args.refs)), [], set(), 0
+    for rec in recs:
+        key = rec["doi"] or (fold(rec["title"] or ""), rec["year"])
+        if key in seen: continue          # reference managers keep duplicates
+        seen.add(key)
+        cs = [dict(split_name(a), orcid=None, roles=[], degree={}, corresponding=None) for a in rec["authors"]]
+        i, how = match(tgt, cs, None, len(cs))
+        if i is None: other += 1; continue
+        n = len(cs)
+        r = {"openalex": None, "doi": rec["doi"], "subfield": None, "title": rec["title"], "year": rec["year"],
+             "type": "article" if rec["type"] in ("jour", "article", "ejour") else rec["type"], "venue": rec["venue"],
+             "cited": None, "oa": None, "n_authors": n,
+             "position": "first" if i == 0 else "last" if i == n - 1 else "middle", "corresponding": None,
+             "source": None, "match": how, "roles_from": None, "errors": [], "roles": [], "degree": {},
+             "role_counts": {}, "statement": None, "contributors": cs, "target_index": i}
+        # files the export links to are this record's own: read them first
+        for p in rec["files"]:
+            full = p if os.path.isabs(p) else os.path.join(base, p)
+            if not os.path.exists(full): continue
+            try: tag = apply_file(r, read_fulltext(full), os.path.relpath(full, base), tgt)
+            except Exception as e: print(f"  ! {p}: {e}", file=sys.stderr); continue
+            print(f"  {(r['doi'] or (r['title'] or '')[:38]):<40} <- {os.path.basename(full)} (attached): {tag}", file=sys.stderr)
+            if r["roles"]: break
+        rows.append(r)
+    print(f"{len(rows)} works by {names[0]} in {os.path.basename(args.refs)} ({len(recs)} records, "
+          f"{other} without this author, {len(recs) - len(rows) - other} duplicates)", file=sys.stderr)
+    if other > len(rows):
+        print("  ! most records are other people's: is this one person's list? Only theirs are kept.", file=sys.stderr)
+    if args.folder:
+        files, _ = fill_from_folder([r for r in rows if not r["roles"]], args.folder, tgt)
+        print(f"{len(files)} files read from {args.folder}", file=sys.stderr)
+    out = args.output or re.sub(r"[^a-z0-9]+", "-", fold(names[0])).strip("-") + ".jsonl"
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(json.dumps({"_author": {"name": names[0], "names": names, "orcid": tgt["orcid"], "source": "local"},
+                            "format": FORMATS["jsonl"]}, ensure_ascii=False) + "\n")
+        for r in rows: f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    print(f"\n{len(rows)} works -> {out}; roles for {sum(1 for r in rows if r['roles'])}. Nothing was sent anywhere.", file=sys.stderr)
 
 # ---------------------------------------------------------------- co-author baseline
 # Expected role rate = how often the author's own co-authors, in the same author
@@ -1253,7 +1396,7 @@ def cmd_profile(args):
     print(f"{who.get('name', '?')}  orcid={who.get('orcid') or '-'}  {who.get('id', '')}")
     print(f"works: {ag['works']}   with CRediT roles for this author: {ag['covered']} ({pct:.0f}%)  "
           + " ".join(f"[{k} {v}]" for k, v in ag["sources"].items()))
-    print(f"roles present but author not matched: {ag['unmatched']}   "
+    print(f"roles present, none for this author (not matched, or no CRediT role named): {ag['unmatched']}   "
           f"free-text statement not readable as roles: {ag['statement_only']}")
     gaps = sum(1 for r in rows if r.get("errors") and not r.get("roles"))
     if gaps:
@@ -1509,6 +1652,12 @@ def main():
     p = sp.add_parser("fulltext", help="add roles from full text you downloaded (.html, .xml, .txt, .pdf)")
     p.add_argument("jsonl"); p.add_argument("folder", nargs="?", help="folder of files; without it, list the works that need one")
     p.add_argument("-o", "--output", help="default: update the .jsonl in place")
+    p = sp.add_parser("local", help="offline: works from a reference-manager export (RIS/BibTeX), roles from your full texts")
+    p.add_argument("--refs", required=True, help="RIS or BibTeX export (Zotero, EndNote, Mendeley ...); attached files are read")
+    p.add_argument("--author", required=True, help='the person, e.g. "Jane Doe"; name variants separated by ";"')
+    p.add_argument("--orcid", help="their ORCID iD, when the export or the full texts carry it")
+    p.add_argument("--folder", help="more full texts (.pdf, .html, .xml, .txt), matched by DOI or title")
+    p.add_argument("-o", "--output")
     p = sp.add_parser("subfields"); p.add_argument("query", nargs="+")
     p = sp.add_parser("cohort")
     p.add_argument("--subfield", required=True, help="OpenAlex subfield id, e.g. 2312 (see `subfields`)")
@@ -1528,6 +1677,7 @@ def main():
     elif args.cmd == "profile": cmd_profile(args)
     elif args.cmd == "subfields": cmd_subfields(args)
     elif args.cmd == "fulltext": cmd_fulltext(args)
+    elif args.cmd == "local": cmd_local(args)
     elif args.cmd == "cohort":  cmd_cohort(args)
     else: ap.print_help(); sys.exit(2)
 

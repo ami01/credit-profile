@@ -115,6 +115,7 @@ Files that belong to none of this author's works are skipped. Each matched file 
 |---|---|
 | `roles (statement)` | the statement was read and roles assigned |
 | `roles, author not matched` | roles found, but this author's name was not found among them |
+| `roles for co-authors only (...)` | the author is named, but with no CRediT role ("RC: modelling and analysis") |
 | `statement found, not readable as CRediT roles` | prose such as "A.B. designed the study"; nothing is guessed |
 | `no roles or statement found` | the text has no contributions section |
 
@@ -162,7 +163,27 @@ The results (run on 25 October 2026):
 Even with full texts, these profiles cover about 5% of each author's work. The index needs at least
 5 papers with roles. Read it with its confidence interval, and never as a ranking of people.
 
-## 8. How profiles are saved
+## 8. Offline: from your reference manager
+
+Without OpenAlex, start from a reference-manager export. Zotero: select the author's papers → right-click →
+**Export Items** → RIS or BibTeX (tick "Export Files" to include the attached PDFs).
+
+```bash
+credit-profile local --refs my-library.ris --author "Quoc Bao Pham" --folder examples/fulltext/text \
+                     -o profiles/quoc-bao-pham-offline.jsonl
+credit-profile profile profiles/quoc-bao-pham-offline.jsonl
+```
+
+- `--author`: the person, with name variants separated by `;` ("Quoc Bao Pham; Q. B. Pham"). Only their papers are
+  kept, so a whole library or a search export works.
+- Files the export links to are read first: they are that record's own. Then `--folder`, matched by DOI or title.
+- Nothing is sent anywhere. OpenAlex fields such as subfield, open access and citations stay empty, so a field
+  index is not possible offline.
+
+`examples/images/` shows a profile built this way from a review project's library and its full texts,
+with the names blurred (`docs/tutorial/offline_images.js` makes these images).
+
+## 9. How profiles are saved
 
 Everything lives in `profiles/` (or wherever `-o` points). These files are outputs and are not committed.
 

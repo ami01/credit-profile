@@ -102,6 +102,38 @@ with `python3 web/tools/build.py`; refresh the topic lexicon with `python3 web/t
 Tests: `node --test web/test/*.test.js extension/test/*.test.js`. In a real Firefox (online):
 `node extension/test/firefox-e2e.js /path/to/firefox`.
 
+## Two ways to build a profile: online and offline
+
+Both end in the same `.jsonl` file, so `profile`, its charts and the report page look the same either way.
+
+```
+online   credit-profile fetch --orcid ID -o NAME.jsonl                  open sources: OpenAlex, Crossref, Europe PMC
+           + credit-profile fulltext NAME.jsonl FOLDER                    any full texts you have, to fill the gaps
+offline  credit-profile local --refs library.ris --author "Name" --folder FOLDER -o NAME.jsonl
+                                                                          your reference-manager export + your full texts,
+                                                                          nothing sent anywhere
+then     credit-profile profile NAME.jsonl --csv NAME.csv --svg NAME-roles.svg --index-svg NAME-index.svg
+```
+
+**Offline** reads the works and their author lists from a RIS or BibTeX export (Zotero, EndNote, Mendeley),
+keeps the given person's papers, and takes roles from the files the export links to (Zotero's attached PDFs)
+or from a folder: PDF, saved article pages, JATS or Elsevier XML, or text. Use the full texts you have
+access to: open-access copies, your institution's subscriptions, or a publisher's text-and-data-mining
+service. `credit-profile` downloads nothing itself and reads only the files you give it.
+
+Open sources cover few papers: for most authors a few percent carry machine-readable roles. Full texts close
+much of the gap. One researcher's 68 papers in a review library: 22 with roles from the library's PDFs and
+XML (32%), against 1 from open sources.
+
+A profile built offline, names blurred:
+
+| | |
+|---|---|
+| ![Overview: papers, years, authorship, co-authors, share with role data](examples/images/offline-overview.png) | ![CRediT roles by authorship position](examples/images/offline-roles.png) |
+| ![Role index against the author's co-authors](examples/images/offline-index.png) | ![Frequent co-authors](examples/images/offline-coauthors.png) |
+
+The tutorial [`examples/README.md`](examples/README.md) walks through both, with 35 open-access articles.
+
 ## Command line (online fetch)
 
 ```bash
