@@ -21,6 +21,8 @@ STEPS = ["run", "voice", "shots", "record", "music", "encode"]
 MUSIC_LUFS = -24   # the voice is at -16; ducked a few dB more while it speaks
 # what the CLI scenes show; the narration and highlights in record.js refer to this author's output
 AUTHOR, OPENALEX_ID, LIMIT = "Jonathan A Eisen", "A5059066311", 80
+# the full-text scene: an author with papers among the example texts (examples/fulltext/)
+FT_ORCID, FT_FILE = "0000-0002-0468-5962", "quoc-bao-pham.jsonl"
 
 
 def chrome():
@@ -40,9 +42,12 @@ def step_run():
     cli = [sys.executable, os.path.join(ROOT, "credit-profile")]
     for out, args in [("t_version.txt", ["--version"]), ("t_search.txt", ["search", AUTHOR]),
                       ("t_fetch.txt", ["fetch", "--openalex", OPENALEX_ID, "--limit", str(LIMIT), "-o", "eisen.jsonl"]),
-                      ("t_profile.txt", ["profile", "eisen.jsonl"]), ("t_fulltext.txt", ["fulltext", "eisen.jsonl"])]:
+                      ("t_profile.txt", ["profile", "eisen.jsonl"]),
+                      (None, ["fetch", "--orcid", FT_ORCID, "--limit", "400", "-o", FT_FILE]),
+                      ("t_ft_list.txt", ["fulltext", FT_FILE]),     # before: the works without roles
+                      ("t_ft_fill.txt", ["fulltext", FT_FILE, os.path.join(ROOT, "examples", "fulltext", "text")])]:
         print("  credit-profile", " ".join(args))
-        with open(os.path.join(run, out), "w") as f:
+        with open(os.path.join(run, out) if out else os.devnull, "w") as f:
             subprocess.run(cli + args, cwd=run, env=env, stdout=f, stderr=subprocess.STDOUT, check=True)
     print(open(os.path.join(run, "t_profile.txt")).read().split("\n\n")[0])
 
@@ -89,6 +94,10 @@ def step_shots():
     os.makedirs(os.path.join(V, "shots"), exist_ok=True)
     shutil.rmtree(os.path.join(V, "prof-shots"), ignore_errors=True)
     subprocess.run(["node", os.path.join(HERE, "shots.js"), chrome(), ROOT, V], check=True)
+    # the extension's icon for the toolbar, and the offline-mode images (names blurred) for the offline scene
+    shutil.copy(os.path.join(ROOT, "extension", "icons", "icon.svg"), os.path.join(V, "shots", "icon.svg"))
+    for f in ("offline-overview.png", "offline-index.png"):
+        shutil.copy(os.path.join(ROOT, "examples", "images", f), os.path.join(V, "shots", f))
 
 
 def step_record():

@@ -37,6 +37,10 @@ pre.code .c { color: #8b93a1; }
 .browser .bar { height: 40px; background: #eef0f3; display: flex; align-items: center; padding: 0 12px; gap: 10px; border-bottom: 1px solid #dde0e4; }
 .browser .url { flex: 1; background: #fff; border-radius: 16px; padding: 4px 14px; font-size: 14px; color: #3b4048; }
 .browser .ext { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; font: 700 11px system-ui; color: #fff; background: var(--accent); }
+.browser img.ext { background: none; }
+#offline .shots { position: relative; height: 380px; margin-top: 4px; }
+#offline .shots img { position: absolute; left: 0; top: 0; max-width: 100%; max-height: 380px; border: 1px solid #d0d4da; border-radius: 10px; box-shadow: 0 8px 30px rgba(0,0,0,.15); }
+#offline.card { padding-top: 40px; }
 .browser .ext.pressed { outline: 3px solid #ffd666; outline-offset: 2px; }
 .browser .page { position: absolute; top: 40px; left: 0; right: 0; bottom: 0; background: #fff url(../shots/elife-article.png) top left / 100% auto no-repeat; }
 .popup { position: absolute; top: 58px; right: 52px; width: 420px; height: 580px; border-radius: 10px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.28); border: 1px solid #d0d4da; background: #fff center / 100% 100% no-repeat; display: none; }
@@ -50,38 +54,47 @@ pre.code .c { color: #8b93a1; }
 <section class="scene card" id="title">
   <div class="kicker">Tutorial</div>
   <h1>credit-profile</h1>
-  <p class="sub">Who did what across a researcher's papers: CRediT contributor roles from open sources.</p>
+  <p class="sub">Who did what across a researcher's papers: CRediT contributor roles, online from open sources or offline from your own full texts.</p>
   <ol class="chapters">
     <li><b>1</b>The command line</li>
     <li><b>2</b>The report page</li>
-    <li><b>3</b>Papers open sources don't cover</li>
+    <li><b>3</b>Full texts and offline use</li>
     <li><b>4</b>The browser extension</li>
   </ol>
 </section>
 <section class="scene card" id="install">
   <div class="kicker">1 · The command line</div>
   <h2>Install</h2>
-  <pre class="code"><span class="p">$</span> pipx install git+https://github.com/ami01/credit-profile
+  <pre class="code"><span class="c"># the browser extension: Firefox Add-ons, "credit-profile: CRediT roles"</span>
+<span class="c"># the command line:</span>
+<span class="p">$</span> pipx install git+https://github.com/ami01/credit-profile
 <span class="c"># or</span>
 <span class="p">$</span> uv tool install git+https://github.com/ami01/credit-profile</pre>
   <pre class="code fade" id="ver"><span class="p">$</span> credit-profile --version
 VERSION_LINE</pre>
-  <p class="note fade" id="noinstall">One Python module, no dependencies, no API key. <b>Report page:</b> open <code>web/dist/credit-profile.html</code>. <b>Extension:</b> <code>python3 extension/build.py</code>, then load it in the browser.</p>
+  <p class="note fade" id="noinstall">One Python module, no dependencies, no API key. <b>Report page:</b> one HTML file, <code>web/dist/credit-profile.html</code>, that works offline.</p>
 </section>
 <section class="scene" id="terminal">
   <div class="term"><div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span id="ttitle">credit-profile</span></div><div class="screen" id="screen"></div></div>
 </section>
 <section class="scene" id="extension">
-  <div class="browser"><div class="bar"><div class="url">elifesciences.org/articles/106976</div><div class="ext" id="extbtn">CR</div></div><div class="page"></div></div>
+  <div class="browser"><div class="bar"><div class="url">elifesciences.org/articles/106976</div><img class="ext" id="extbtn" src="../shots/icon.svg" alt=""></div><div class="page"></div></div>
   <div class="popup" id="popup"></div>
   <div class="ring" id="ring"></div>
+</section>
+<section class="scene card" id="offline">
+  <div class="kicker">3 · Full texts and offline use</div>
+  <h2>Offline: from your reference manager</h2>
+  <pre class="code"><span class="p">$</span> credit-profile local --refs my-library.ris --author "Name" --folder full-texts/
+<span class="p">$</span> credit-profile profile name.jsonl</pre>
+  <div class="shots"><img class="fade" id="off1" src="../shots/offline-overview.png" alt=""><img class="fade" id="off2" src="../shots/offline-index.png" alt=""></div>
 </section>
 <section class="scene card" id="outro">
   <div class="kicker">Summary</div>
   <h2>credit-profile</h2>
-  <pre class="code">credit-profile search · fetch · profile · fulltext · cohort
+  <pre class="code">credit-profile search · fetch · fulltext · local · profile · cohort
 web/dist/credit-profile.html       <span class="c"># report page, offline</span>
-extension/                         <span class="c"># Chrome, Edge, Firefox</span></pre>
+Firefox Add-ons                    <span class="c"># the browser extension</span></pre>
   <p class="note">MIT licensed. Data: OpenAlex, Crossref, Europe PMC.</p>
   <p class="note"><b>Roles are self-reported, and many papers have none.</b> Read the coverage line. Profiles are for context, not for ranking people (DORA, CoARA).</p>
 </section>
@@ -115,6 +128,8 @@ window.stage = {
     if (idle) { const d = document.createElement("div"); d.className = "cmd"; const c = document.createElement("span"); c.className = "cursor"; d.append(c); $("screen").append(d); }
     return lines.length + ":" + (last ? last.text.length : 0) + ":" + hls.join(",");
   },
+  // offline: the command, then the overview, then the role index (images: names blurred)
+  offline(t, p) { $("off1").classList.toggle("on", t >= p.over && t < p.index); $("off2").classList.toggle("on", t >= p.index); return [t >= p.over, t >= p.index].join(); },
   // extension: phases by time
   ext(t, p) {
     $("extbtn").classList.toggle("pressed", t >= p.click && t < p.click + 1.2);

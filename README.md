@@ -10,7 +10,7 @@ One Python module, standard library only (Python 3.9+). No API key required.
 (OpenAlex, Crossref, Europe PMC, NCBI, publisher pages) in October 2026; see *Checked live*.
 
 **[Tutorial: profiles from full texts](examples/README.md)** with 35 open-access example articles.
-**[Tutorial video](https://github.com/ami01/credit-profile/releases/download/v0.1.0/credit-profile-tutorial.mp4)** (2.5 minutes, on the v0.1.0 release). It is built from real runs by [`docs/tutorial/`](docs/tutorial/README.md).
+**[Tutorial video](https://github.com/ami01/credit-profile/releases/download/v0.1.0/credit-profile-tutorial.mp4)** (3 minutes, on the v0.1.0 release). It is built from real runs by [`docs/tutorial/`](docs/tutorial/README.md).
 
 ## Install
 

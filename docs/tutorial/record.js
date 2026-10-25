@@ -46,7 +46,7 @@ async function record(tab, id, D, frameAt, setCap) {
 
   // 1 title
   await stage.eval(`stage.show("title")`);
-  const ch = ["the command line", "the report page", "papers that open", "the browser extension"].map((w) => at("title", w));
+  const ch = ["the command line", "the report page", "full texts and offline", "the browser extension"].map((w) => at("title", w));
   timeline.push(await record(stage, "title", dur("title"), (t) => stage.eval(`stage.title(${t}, ${JSON.stringify(ch)})`), cap(stage)));
 
   // 2 install
@@ -88,12 +88,20 @@ async function record(tab, id, D, frameAt, setCap) {
   }, cap(rep)));
   await rep.s("Page.close").catch(() => {});
 
-  // 6 fulltext
-  const cFull = "credit-profile fulltext eisen.jsonl", full = T("t_fulltext.txt");
-  const s6 = [{ cmd: cFull, at: 0.5 }, { out: full, at: 0.5 + cFull.length / 28 + 0.5, rate: 25 },
-              { hl: "https://doi.org/", from: at("fulltext", "with links"), to: at("fulltext", "Save the article") },
-              { hl: "credit-profile fulltext eisen.jsonl FOLDER", from: at("fulltext", "Save the article"), to: 99 }];
+  // 6 full texts: a real run on the example data (examples/fulltext/text)
+  const cList = "credit-profile fulltext quoc-bao-pham.jsonl", cFill = "credit-profile fulltext quoc-bao-pham.jsonl examples/fulltext/text";
+  const ftList = T("t_ft_list.txt").slice(0, 7), ftFill = T("t_ft_fill.txt");
+  const tFill = at("fulltext", "Run fulltext with that folder");
+  const s6 = [{ cmd: cList, at: 0.5 }, { out: ftList, at: 0.5 + cList.length / 28 + 0.4, rate: 25 },
+              { hl: "have no CRediT roles", from: at("fulltext", "lists the works"), to: tFill },
+              { cmd: cFill, at: tFill }, { out: ftFill, at: tFill + cFill.length / 28 + 0.5, rate: 12 },
+              { hl: "roles (statement)", from: at("fulltext", "Here, four"), to: 99 }];
   timeline.push(await record(stage, "fulltext", dur("fulltext"), (t) => stage.eval(`stage.term(${t}, ${JSON.stringify(s6)}, "credit-profile: fulltext")`), cap(stage)));
+
+  // 6b offline: the local command, then a profile built offline (report page images, names blurred)
+  await stage.eval(`stage.show("offline")`);
+  const pOff = { over: at("offline", "It keeps one person"), index: at("offline", "This profile was built") };
+  timeline.push(await record(stage, "offline", dur("offline"), (t) => stage.eval(`stage.offline(${t}, ${JSON.stringify(pOff)})`), cap(stage)));
 
   // 7 extension (real screenshots: the live eLife page and the extension's popup on it)
   await stage.eval(`stage.show("extension")`);

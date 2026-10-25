@@ -1,6 +1,6 @@
 # Tutorial video
 
-[The video](https://github.com/ami01/credit-profile/releases/download/v0.1.0/credit-profile-tutorial.mp4) (about 2.5 minutes, 1080p, narrated and captioned, with background music) is attached to the
+[The video](https://github.com/ami01/credit-profile/releases/download/v0.1.0/credit-profile-tutorial.mp4) (about 3 minutes, 1080p, narrated and captioned, with background music) is attached to the
 v0.1.0 release, not committed, with a second voiceover,
 [`credit-profile-tutorial-daniel.mp4`](https://github.com/ami01/credit-profile/releases/download/v0.1.0/credit-profile-tutorial-daniel.mp4)
 (British English, male). The scripts in this folder build them in `docs/`.
@@ -23,9 +23,9 @@ run for each one, and their files go to `build/<voice>/`.
 
 | Step | What it does | Files in `build/` |
 |---|---|---|
-| `run` | runs `search`, `fetch`, `profile` and `fulltext` for the demo author (network) | `run/t_*.txt`, `run/eisen.jsonl` |
+| `run` | runs `search`, `fetch` and `profile` for the demo author, and `fetch` + `fulltext` on `examples/fulltext/text` for the full-text scene (network) | `run/t_*.txt`, `run/*.jsonl` |
 | `voice` | speaks `narration.json` one sentence at a time, trims each and joins them with a 0.3 s pause, so every sentence's start is exact | `<voice>/audio/`, `<voice>/narration.json` |
-| `shots` | screenshots the live eLife article and the extension popup on it (network) | `ext/`, `shots/` |
+| `shots` | screenshots the live eLife article and the extension popup on it (network); copies the icon and `examples/images/offline-*.png` | `ext/`, `shots/` |
 | `record` | renders each scene in headless Chrome, one frame per change; captions change at sentence starts | `<voice>/frames/`, `frames.txt`, `timeline.json` |
 | `music` | composes the background music to the scenes' lengths (`music.py`) | `<voice>/music.wav` |
 | `encode` | mixes the narration with the music (ducked under the voice) and joins it to the frames | `<voice>/narration.m4a`, then the video in `docs/` |
@@ -34,12 +34,13 @@ run for each one, and their files go to `build/<voice>/`.
 
 ## Files
 
-- `narration.json`: what is said in each of the 8 scenes. Captions are its sentences.
+- `narration.json`: what is said in each of the 9 scenes. Captions are its sentences.
 - `stage.html`: the title, install, terminal, extension and outro scenes (1280×720, captured at 1.5×).
 - `record.js`: the director. Ties highlights and page changes to words in the narration (`at("profile", "Supervision stands")`):
   the start of that sentence, plus the words' share of it.
 - `music.py`: the background music, written for this video (no licence needed): 84 bpm ambient in A minor; pad, bass,
   arpeggio and ticks enter and leave at scene changes. Its level is `MUSIC_LUFS` in `make.py`.
+- `offline_images.js`: the blurred report-page images of an offline profile (`examples/images/`), shown in the offline scene.
 - `shots.js`, `cdp.js`: screenshots and a small Chrome DevTools Protocol driver.
 
 ## When things change

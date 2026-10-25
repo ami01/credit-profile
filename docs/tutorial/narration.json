@@ -1,11 +1,11 @@
 [
  {
   "id": "title",
-  "text": "This is credit-profile. It shows which CRediT contributor roles a researcher has declared across their papers: conceptualization, methodology, supervision, and the rest. In the next few minutes: the command line, the report page, papers that open sources don't cover, and the browser extension."
+  "text": "This is credit-profile. It shows which CRediT contributor roles a researcher has declared across their papers: conceptualization, methodology, supervision, and the rest. In the next few minutes: the command line, the report page, full texts and offline use, and the browser extension."
  },
  {
   "id": "install",
-  "text": "Install the command-line tool from GitHub with pipx, or with uv. It is one Python module with no dependencies, and it needs no API key. The report page and the extension need no install at all."
+  "text": "Install the browser extension from Firefox Add-ons. The command-line tool installs with pipx, or with uv. It is one Python module with no dependencies, and it needs no API key. The report page needs no install at all."
  },
  {
   "id": "fetch",
@@ -21,7 +21,11 @@
  },
  {
   "id": "fulltext",
-  "text": "Most papers still have no machine-readable roles, and many publishers block automated downloads. The fulltext command lists the papers that are missing roles, with links. Save the article page or the PDF from your browser into a folder, run fulltext again with that folder, and it reads the roles from those files."
+  "text": "Most papers have no machine-readable roles, but many print an author contributions statement. The fulltext command lists the works that are missing roles. Put the full texts you can access in a folder: open-access copies, or articles from your institution's subscriptions. Run fulltext with that folder, and it reads the statements. Here, four more papers gained roles."
+ },
+ {
+  "id": "offline",
+  "text": "You can also work fully offline. The local command starts from your reference manager: a Zotero, EndNote or Mendeley export, and the PDFs you have. It keeps one person's papers and builds the same profile, with nothing sent anywhere. This profile was built offline from a review library, with the names blurred."
  },
  {
   "id": "extension",
