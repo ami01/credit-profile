@@ -59,50 +59,110 @@
     return null;
   }
   const roleList = (s) => s.split(/[,;]|\band\b|&(?!\s*editing)/i).map((p) => CP.roleSlug(p.replace(/[—–-]/g, " "))).filter(Boolean);
-  const people = (s) => s.replace(/\.\s*$/, ".").split(/,\s*|\s+and\s+|\s*&\s*/).map((x) => x.trim()).filter(Boolean);
+  const people = (s) => s.replace(/\.\s*$/, ".").split(/,\s*(?:and\s+)?|\s+and\s+|\s*&\s*/).map((x) => x.trim()).filter(Boolean);   // "S., and V.L."
+  const slugOf = (x) => CP.roleSlug(x.replace(/[—–-]/g, " "));
+  // a role label followed by ":" starts a clause even without ";" or ". " before it, as when a PDF's line
+  // breaks become spaces (AGU: "Conceptualization: Zahra Kalantari Formal analysis: Mahdi Panahi")
+  const ROLE_COLON = /(?<=\S)\s+(?=(?:conceptuali[sz]ation|data curation|formal analysis|funding acquisition|investigation|methodology|project administration|resources|software|supervision|validation|visuali[sz]ation|writing\s*[–—-]\s*(?:original draft(?: preparation)?|review (?:&|and) editing))\s*:)/gi;
+  const ALL_AUTHORS = /^all(?: the)?(?: co-?)?(?: authors)?$/i;
+  const add = (f, slugs) => slugs.forEach((x) => f.includes(x) || f.push(x));
 
-  /** Assign roles from a statement onto authors (in place). -> {assigned, unresolved:[tokens]} */
-  CP.parseStatement = function (authors, statement) {
-    const text = CP.decodeEntities(String(statement || "")).replace(/^\s*author(?:s'?|'s)? contributions?:?\s*/i, "")
-      .replace(/\s*All authors (?:have )?read[\s\S]*$/i, "").replace(/\s+/g, " ").trim();
-    const found = authors.map(() => new Set()), unresolved = [];
-    const give = (i, slugs) => slugs.forEach((s) => found[i].add(s));
-    // role first: the role label ends at the first ", " ": " or ". " before the names. Clauses end at ";",
-    // or at ". " before "Label:" (PLOS: "Conceptualization: A, B. Data curation: C.")
-    for (const clause of text.split(/;|\.\s+(?=[A-Z][A-Za-z –—&-]{2,45}:)/)) {
-      const m = /^\s*([A-Za-z][^,:.]*?)\s*[,:.]\s+(.+)$/.exec(clause);
-      const slug = m && CP.roleSlug(m[1].replace(/[—–-]/g, " "));
+  /** The names that end seg: the shortest tail after ". " or "; " whose names are all authors ("…draft.
+      B.S.N.R.", "PGN, RSM"); else the shortest such tail where some are ("S.S., S., and V.L.": "S." is not
+      unique); else up to four words with no punctuation before them ("…Visualization Leila Ghasemi").
+      -> [start of the tail, [indices], [unresolved names]] or null */
+  function namesAtEnd(authors, seg) {
+    const cuts = [...seg.matchAll(/[.;]\s+/g)].map((m) => m.index + m[0].length).sort((a, b) => b - a).concat([0]);
+    let partial = null;
+    for (const c of cuts) {
+      const toks = people(seg.slice(c)), ids = toks.map((t) => whoIs(authors, t));
+      if (toks.length && ids.every((i) => i != null)) return [c, ids, []];
+      if (!partial && ids.some((i) => i != null) && !toks.some((t) => slugOf(t)))
+        partial = [c, ids.filter((i) => i != null), toks.filter((_, j) => ids[j] == null)];
+    }
+    if (partial) return partial;
+    const words = [...seg.matchAll(/\S+/g)];
+    for (let n = 1; n <= Math.min(4, words.length - 1); n++) {
+      const tail = seg.slice(words[words.length - n].index), i = slugOf(tail) ? null : whoIs(authors, tail);
+      if (i != null) return [words[words.length - n].index, [i], []];
+    }
+    return null;
+  }
+
+  /** "Conceptualization, R.C., A.A. and Q.B.P.; data curation, R.C." -- the label ends at the first ", " ": "
+      or ". "; clauses end at ";", or at ". " before "Label:" (PLOS). */
+  function roleFirst(authors, t, found, unresolved) {
+    for (const clause of t.split(/;|\.\s+(?=[A-Z][A-Za-z –—&-]{2,45}:)/)) {
+      const m = /^\s*([A-Za-z][^,:.]*?)\s*[,:.]\s+([\s\S]+)$/.exec(clause), slug = m && slugOf(m[1]);
       if (!slug) continue;
       for (const tok of people(m[2])) {
+        if (ALL_AUTHORS.test(tok.replace(/^[\s.]+|[\s.]+$/g, ""))) { found.forEach((f) => add(f, [slug])); continue; }
         const i = whoIs(authors, tok);
-        i == null ? unresolved.push(tok) : give(i, [slug]);
+        i == null ? unresolved.push(tok) : add(found[i], [slug]);
       }
     }
-    // name first: "Name: role, role. Name2: role."
-    if (!found.some((s) => s.size)) {
-      const parts = text.split(/:\s*/);
-      let name = parts[0];
-      for (let k = 1; k < parts.length; k++) {
-        const last = k === parts.length - 1, cut = last ? -1 : parts[k].search(/[.;]\s+(?=[^.;]*$)/);
-        const roles = last ? parts[k] : cut >= 0 ? parts[k].slice(0, cut) : "", next = last ? "" : parts[k].slice(cut + 1).replace(/^[.;\s]+/, "");
-        const slugs = roleList(roles), i = slugs.length ? whoIs(authors, name.trim()) : null;
-        if (slugs.length) i == null ? unresolved.push(name.trim()) : give(i, slugs);
-        name = next;
+  }
+
+  /** "Name: role, role. Name2, Name3: role." -- the roles after each colon end where the next names begin. */
+  function nameFirst(authors, t, found, unresolved) {
+    const parts = t.split(/:\s*/), hit = namesAtEnd(authors, parts[0]);   // skips a preamble: "All authors contributed … Ying Nie: …"
+    let ids = hit ? hit[1] : [];
+    if (hit) unresolved.push(...hit[2]); else if (parts.length > 1 && parts[0].trim()) unresolved.push(parts[0].trim());
+    for (let k = 1; k < parts.length; k++) {
+      const last = k === parts.length - 1, nxt = last ? null : namesAtEnd(authors, parts[k]);
+      let roles = "";
+      if (last) roles = parts[k];
+      else if (nxt && nxt[0] > 0) roles = parts[k].slice(0, nxt[0]);
+      else {                               // the next name is no author ("reza fahtiganji"): roles end at the last ". "
+        const cut = [...parts[k].matchAll(/[.;]\s+/g)].pop();
+        if (cut) { roles = parts[k].slice(0, cut.index); unresolved.push(parts[k].slice(cut.index + cut[0].length).trim()); }
       }
+      ids.forEach((i) => add(found[i], roleList(roles)));
+      ids = nxt && nxt[0] > 0 ? nxt[1] : [];
+      if (nxt && nxt[0] > 0) unresolved.push(...nxt[2]);
     }
-    // names, then roles (eLife): "Name, Name, Role, Role; Name, Role"
-    if (!found.some((s) => s.size)) {
-      for (const clause of text.split(";")) {
-        const items = clause.split(",").map((x) => x.replace(/^[\s.]+|[\s.]+$/g, "")).filter(Boolean);
-        const slugs = items.map((x) => CP.roleSlug(x.replace(/[—–-]/g, " ")));
-        const k = items.findIndex((_, j) => slugs.slice(j).every(Boolean));
-        if (k < 1) continue;   // needs a name before the roles
-        for (const tok of items.slice(0, k)) { const i = whoIs(authors, tok); i == null ? unresolved.push(tok) : give(i, slugs.slice(k)); }
-      }
+  }
+
+  /** eLife: "Name, Name, Role, Role; Name, Role"; ACS: "Name role, role; Name role" (no comma after the name) */
+  function namesThenRoles(authors, t, found, unresolved) {
+    for (const clause of t.split(";")) {
+      const items = clause.split(",").map((x) => x.replace(/^[\s.]+|[\s.]+$/g, "")).filter(Boolean);
+      const slugs = items.map(slugOf);
+      let k = items.findIndex((_, j) => slugs.slice(j).every(Boolean));
+      if (k === -1 && items.length === 1 && !slugs[0]) k = 1;   // "Jay Falletta formal analysis": one role
+      if (k < 1) continue;                 // needs a name before the roles
+      items.slice(0, k).forEach((tok, n) => {
+        let i = whoIs(authors, tok), extra = [];
+        if (i == null && n === k - 1) {    // "Jeremy Kohlitz conceptualization": the first role follows the name
+          const w = tok.split(/\s+/);
+          for (let j = 1; j < w.length; j++) {
+            const slug = slugOf(w.slice(j).join(" ")), who = slug ? whoIs(authors, w.slice(0, j).join(" ")) : null;
+            if (who != null) { i = who; extra = [slug]; break; }
+          }
+        }
+        i == null ? unresolved.push(tok) : add(found[i], extra.concat(slugs.slice(k)));
+      });
+    }
+  }
+
+  /** Assign roles from a statement onto authors (in place). Each shape is tried; the one that gives roles to the
+      most authors is kept (on a tie the earlier, with its unresolved names). -> {assigned, unresolved:[tokens]} */
+  CP.parseStatement = function (authors, statement) {
+    const text = CP.decodeEntities(String(statement || ""))
+      .replace(/^\s*(?:credit(?: authorship contribution statement)?|author(?:s'?|'s)? contributions?(?: statement)?)\s*:?\s*/i, "")
+      .replace(/©[\s\S]*$/, "")                                         // a page's footer run into the text
+      .replace(/All authors (?:have )?read[^.]*(?:\.|$)/gi, " ")        // only that sentence: roles may follow
+      .replace(/\s*\((?:lead|equal|supporting)\)/gi, "")
+      .replace(/\s+/g, " ").trim().replace(ROLE_COLON, "; ");
+    let best = null;
+    for (const shape of [roleFirst, nameFirst, namesThenRoles]) {
+      const found = authors.map(() => []), unresolved = [];
+      shape(authors, text, found, unresolved);
+      if (!best || found.filter((f) => f.length).length > best.found.filter((f) => f.length).length) best = { found, unresolved };
     }
     let assigned = 0;
-    authors.forEach((a, i) => { if (found[i].size && !a.roles.length) { a.roles = [...found[i]]; assigned++; } });
-    return { assigned, unresolved };
+    authors.forEach((a, i) => { if (best.found[i].length && !a.roles.length) { a.roles = best.found[i]; assigned++; } });
+    return { assigned, unresolved: best.unresolved };
   };
 
   function clean(s) { return s ? CP.decodeEntities(String(s)).replace(/\s+/g, " ").trim() : null; }
@@ -342,7 +402,7 @@
     for (const fn of all(xml, "fn")) if (attr(fn.attrs, "fn-type") === "con") { statement = body(fn.body); break; }
     // <sec>, or <notes> as MDPI uses in PMC: <notes><title>Author Contributions</title>
     if (!statement) for (const s of all(xml, "sec").concat(all(xml, "notes"))) {
-      if (/contribution/i.test(attr(s.attrs, "sec-type") || attr(s.attrs, "notes-type") || "") || STATEMENT_HEAD.test(txt(first(s.body, "title"))))   // not "... fractional contributions"
+      if (/contribution/i.test(attr(s.attrs, "sec-type") || attr(s.attrs, "notes-type") || "") || statementHead(txt(first(s.body, "title")).trim()))   // not "... fractional contributions"
         { statement = body(s.body); break; }
     }
     const ids = all(meta, "article-id"), id = (t) => (ids.find((x) => attr(x.attrs, "pub-id-type") === t) || {}).body;
@@ -383,7 +443,17 @@
   //     (MDPI, Elsevier, Springer), read by CP.parseStatement.
   // Metadata from <meta name="citation_*">, else Dublin Core and JSON-LD. Port: credit_profile.parse_article_html;
   // both are held to tests/fixtures/article_html.json.
-  const STATEMENT_HEAD = /^(?:authors?['’]?s?['’]? contributions?|contributions|credit authorship contribution statement|author contribution statement)\s*(?::\s*(.*)|\.?\s*$)/i;   // a colon, or alone on its line
+  // the heading, then a colon or period, its own line, or the statement run on after it ("Author contributions
+  // Conceptualization: MS, ..."; the next word is capitalised, unlike "author contributions to ...")
+  const STATEMENT_HEAD = /^(?:(?:authors?['’]?s?['’]? contributions?(?:\s+statement)?|credit authorship contribution statement)(?:\s*[:.]\s*|\s+|\s*$)|contributions(?:\s*:\s*|\.?\s*$))(.*)$/i;
+  /** A statement heading at the start of line -> its match ([1]: the text after it), else null. Run on without
+      a colon or period, the text must start with a capital: "author contributions are listed below" is body text. */
+  const statementHead = (line) => {
+    const m = STATEMENT_HEAD.exec(line);
+    if (!m || !/^[A-Z]/.test(line)) return null;
+    const sep = line.slice(0, line.length - m[1].length).trimEnd();
+    return m[1] && !/[:.]$/.test(sep) && !/^[A-Z]/.test(m[1]) ? null : m;
+  };
   const ROLE_LABEL = /^(?:roles?|contributions?)\s*:?\s*(.*)$/i;
 
   /** HTML -> visible text, one line per block element */
@@ -426,7 +496,7 @@
   /** Statement text after an "Author contributions" heading (same line or the next block). */
   CP.statementFromLines = function (lines) {
     for (let k = 0; k < lines.length; k++) {
-      const m = STATEMENT_HEAD.exec(lines[k]);
+      const m = statementHead(lines[k].trim());   // a heading, not "contributions" wrapped in body text
       if (m) return (m[1] || lines[k + 1] || "").slice(0, 4000) || null;
     }
     return null;

@@ -321,6 +321,9 @@ test("article pages: an 'Author contributions' heading needs a colon or its own 
   assert.equal(CP.statementFromLines(["Author contributions are listed in the table below.", "Conceptualization, A.B."]), null);
   assert.equal(CP.statementFromLines(["Author contributions", "Methodology, A.B."]), "Methodology, A.B.");
   assert.equal(CP.statementFromLines(["Author Contributions: Software, A.B."]), "Software, A.B.");
+  assert.equal(CP.statementFromLines(["Author contributions Conceptualization: MS, WFMT."]), "Conceptualization: MS, WFMT.");   // run on
+  assert.equal(CP.statementFromLines(["AUTHOR CONTRIBUTIONS STATEMENT", "Software, A.B."]), "Software, A.B.");
+  assert.equal(CP.statementFromLines(["citizen", "contributions", "into", "stakeholders"]), null);   // body text, not a heading
 });
 
 test("article pages: picked by importText and merged into the reference-manager record by DOI", () => {

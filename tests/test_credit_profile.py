@@ -641,6 +641,14 @@ class PdfStatements(unittest.TestCase):
         self.assertIsNone(cp.statement_from_lines(["Author contributions are listed in the table below.", "Conceptualization, A.B."]))
         self.assertEqual(cp.statement_from_lines(["Author contributions", "Methodology, A.B."]), "Methodology, A.B.")
         self.assertEqual(cp.statement_from_lines(["Funding acquisition: A.B.", "Author Contributions: Software, A.B."], paragraph=True), "Software, A.B.")
+        # Springer PDFs run the heading into the text; IWA adds "STATEMENT"; a period after it (Copernicus)
+        self.assertEqual(cp.statement_from_lines(["Author contributions Conceptualization: MS, WFMT; supervision, funding",
+                                                  "acquisition: HT, CG.", "Funding Open Access funding enabled"], paragraph=True),
+                         "Conceptualization: MS, WFMT; supervision, funding acquisition: HT, CG.")
+        self.assertEqual(cp.statement_from_lines(["AUTHOR CONTRIBUTIONS STATEMENT", "Software, A.B."], paragraph=True), "Software, A.B.")
+        self.assertEqual(cp.statement_from_lines(["Author contributions. All authors wrote it."], paragraph=True), "All authors wrote it.")
+        # a two-column PDF's body wrapped one word per line: "contributions" alone is not a heading
+        self.assertIsNone(cp.statement_from_lines(["citizen", "contributions", "into", "stakeholders"], paragraph=True))
 
 class Fulltext(unittest.TestCase):
     """credit-profile fulltext: files the user downloaded fill works no open source covered."""
@@ -665,6 +673,20 @@ class Fulltext(unittest.TestCase):
         err, out = io.StringIO(), io.StringIO()
         with redirect_stderr(err), redirect_stdout(out): cp.cmd_fulltext(SimpleNamespace(jsonl=self.jsonl, folder=folder, output=None))
         return out.getvalue() + err.getvalue()
+
+    def test_a_paper_citing_the_work_is_not_that_work(self):
+        """Another paper's PDF lists the author's work in its references: its statement must not credit
+        the author's paper (seen in a Zotero library: a 2023 statement applied to a 2020 paper)."""
+        other = ("Journal Y  https://doi.org/10.5555/other.1\n\nAuthor Contributions: Methodology, T.M.; software, B.L.\n\n"
+                 "References\nMa T, Li B. 2025. doi:10.1016/j.x.2025.1\n")
+        notitle = "\fThe Measurement of Things\nTianzhao Ma\n\nAuthor Contributions: Software, T.M.\n"   # no DOI: title on page 1
+        ft = lambda txt: {"doi": None, "text": txt, "head": cp.first_page(txt)}
+        by = {"10.1016/j.x.2025.1": {"title": "10.1016/j.x.2025.1"}, "10.1000/none": {"title": "The measurement of things in general"}}
+        self.assertIsNone(cp.which_work("a.pdf", dict(ft(other), doi="10.5555/other.1"), by))
+        self.assertIsNone(cp.which_work("a.pdf", ft(other), by))            # no own DOI found: still not from the references
+        self.assertEqual(cp.first_page("Title page\n10.1/a\fpage two 10.1/b"), "Title page\n10.1/a")
+        by["10.1000/none"]["title"] = "The Measurement of Things"
+        self.assertEqual(cp.which_work("x.pdf", ft(notitle.lstrip("\f")), by), "10.1000/none")
 
     def test_lists_works_without_roles(self):
         out = self.run_cmd(None)

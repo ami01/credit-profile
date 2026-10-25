@@ -265,7 +265,7 @@ def roles_from_jats(xml):
     for el in root.iter():   # MDPI in PMC uses <notes><title>Author Contributions</title>
         if (el.tag == "fn" and el.get("fn-type") == "con") or \
            (el.tag in ("sec", "notes") and ("contribution" in (el.get("sec-type") or el.get("notes-type") or "") or
-                                            STATEMENT_HEAD.match(text(el.find("title"))))):   # not "... fractional contributions"
+                                            statement_head(text(el.find("title")).strip()))):   # not "... fractional contributions"
             # body only, not its heading (a bare <fn>text</fn> has no child elements)
             stmt = (" ".join(text(c) for c in el if c.tag != "title") or text(el))[:4000]; break
     if not any_roles and stmt and parse_statement(out, stmt)[0]:   # no <role> tags: read the statement
@@ -278,9 +278,21 @@ def roles_from_jats(xml):
 # cases both must agree on. Roles listed per author (eLife "Contribution", PLOS "Roles", IOP "ROLES"),
 # else an "Author contributions" statement (MDPI, Elsevier, Springer).
 
-STATEMENT_HEAD = re.compile(r"^(?:authors?['’]?s?['’]? contributions?|contributions|credit authorship contribution statement"
-                            r"|author contribution statement)\s*(?::\s*(.*)|\.?\s*$)", re.I)   # a colon, or alone on its line
-SECTION_END = re.compile(r"^(?:funding(?!\s+acquisition)|conflicts? of interest|competing interests?|declarations? of|acknowledge?ments?|data (?:and code )?"
+# the heading, then a colon or period, its own line, or the statement run on after it ("Author contributions
+# Conceptualization: MS, ..." in Springer PDFs; the next word is capitalised, unlike "author contributions to ...")
+STATEMENT_HEAD = re.compile(r"^(?:(?:authors?['’]?s?['’]? contributions?(?:\s+statement)?|credit authorship contribution statement)"
+                            r"(?:\s*[:.]\s*|\s+|\s*$)|contributions(?:\s*:\s*|\.?\s*$))(.*)$", re.I)
+
+def statement_head(line):
+    """A statement heading at the start of line -> its match (group 1: the text after it), else None.
+    Run on without a colon or period, the text must start with a capital: "author contributions are
+    listed below" is body text."""
+    m = STATEMENT_HEAD.match(line)
+    if not m or not line[:1].isupper(): return None
+    sep = line[:m.start(1)].rstrip()
+    if m.group(1) and not sep.endswith((":", ".")) and not m.group(1)[:1].isupper(): return None
+    return m
+SECTION_END = re.compile(r"^(?:funding(?!\s+acquisition)|conflicts? of interest|competing interests?|declarations?\b|orcid\b|related research data\b|acknowledge?ments?|data (?:and code )?"
                          r"availability|institutional review board|informed consent|ethics|author orcids|additional information"
                          r"|supporting information|supplementary (?:material|information)|abbreviations|references|(?:financial )?disclosure)\b", re.I)
 PAGE_NO = re.compile(r"^(?:page\s*)?\d+(?:\s*(?:/|of)\s*\d+)?$", re.I)
@@ -338,7 +350,7 @@ def statement_from_lines(lines, paragraph=False):
         for l in lines: seen[l] = seen.get(l, 0) + 1
         lines = ["" if seen[l] >= 3 or PAGE_NO.match(l) else l for l in lines]
     for k, line in enumerate(lines):
-        m = STATEMENT_HEAD.match(line.strip())
+        m = statement_head(line.strip())     # a heading; not "contributions" wrapped in body text
         if not m: continue
         if m.group(1) and not paragraph: return m.group(1)[:4000]
         out = [m.group(1)] if m.group(1) else []
@@ -440,51 +452,107 @@ def _role_list(s):
     return [x for x in (role_slug(re.sub(r"[—–-]", " ", p)) for p in re.split(r"[,;]|\band\b|&(?!\s*editing)", s, flags=re.I)) if x]
 
 def _people(s):
-    return [x.strip() for x in re.split(r",\s*|\s+and\s+|\s*&\s*", s) if x.strip()]
+    return [x.strip() for x in re.split(r",\s*(?:and\s+)?|\s+and\s+|\s*&\s*", s) if x.strip()]   # "S., and V.L."
 
-def parse_statement(contribs, statement):
-    """Assign roles from a statement onto contribs (in place, only to those without roles).
-    -> (assigned, unresolved tokens)"""
-    t = re.sub(r"^\s*author(?:s'?|'s)? contributions?:?\s*", "", statement or "", flags=re.I)
-    t = " ".join(re.sub(r"\s*All authors (?:have )?read[\s\S]*$", "", t, flags=re.I).split())
-    found, unresolved = [[] for _ in contribs], []
-    def give(i, slugs):
-        for s in slugs:
-            if s not in found[i]: found[i].append(s)
-    # role first: the label ends at the first ", " ": " or ". ". Clauses end at ";", or at ". " before
-    # "Label:" (PLOS: "Conceptualization: A, B. Data curation: C.")
+# a role label followed by ":" starts a clause even without ";" or ". " before it, as when a PDF's line
+# breaks become spaces (AGU: "Conceptualization: Zahra Kalantari Formal analysis: Mahdi Panahi")
+ROLE_COLON = re.compile(r"(?<=\S)\s+(?=(?:conceptuali[sz]ation|data curation|formal analysis|funding acquisition|investigation|"
+                        r"methodology|project administration|resources|software|supervision|validation|visuali[sz]ation|"
+                        r"writing\s*[–—-]\s*(?:original draft(?: preparation)?|review (?:&|and) editing))\s*:)", re.I)
+ALL_AUTHORS = re.compile(r"all(?: the)?(?: co-?)?(?: authors)?", re.I)
+
+def _names_at_end(contribs, seg):
+    """The names that end seg: the shortest tail after ". " or "; " whose names are all authors ("…draft.
+    B.S.N.R.", "PGN, RSM"); else the shortest such tail where some are ("S.S., S., and V.L.": "S." is
+    not unique); else up to four words with no punctuation before them ("…Visualization Leila Ghasemi").
+    -> (start of the tail, [indices], [unresolved names]) or None"""
+    cuts = sorted((m.end() for m in re.finditer(r"[.;]\s+", seg)), reverse=True) + [0]
+    partial = None
+    for c in cuts:
+        toks = _people(seg[c:])
+        ids = [who_is(contribs, t) for t in toks]
+        if toks and None not in ids: return c, ids, []
+        if partial is None and any(i is not None for i in ids) and not any(role_slug(re.sub(r"[—–-]", " ", t)) for t in toks):
+            partial = (c, [i for i in ids if i is not None], [t for t, i in zip(toks, ids) if i is None])
+    if partial: return partial
+    words = [m for m in re.finditer(r"\S+", seg)]
+    for n in range(1, min(4, len(words) - 1) + 1):
+        tail = seg[words[-n].start():]
+        if not role_slug(re.sub(r"[—–-]", " ", tail)) and (i := who_is(contribs, tail)) is not None:
+            return words[-n].start(), [i], []
+    return None
+
+def _role_first(contribs, t, found, unresolved):
+    """"Conceptualization, R.C., A.A. and Q.B.P.; data curation, R.C." -- the label ends at the first ", "
+    ": " or ". "; clauses end at ";", or at ". " before "Label:" (PLOS)."""
     for clause in re.split(r";|\.\s+(?=[A-Z][A-Za-z –—&-]{2,45}:)", t):
         m = re.match(r"^\s*([A-Za-z][^,:.]*?)\s*[,:.]\s+(.+)$", clause, re.S)
         slug = m and role_slug(re.sub(r"[—–-]", " ", m.group(1)))
         if not slug: continue
         for tok in _people(m.group(2)):
+            if ALL_AUTHORS.fullmatch(tok.strip(" .")):
+                for f in found: f.append(slug) if slug not in f else None
+                continue
             i = who_is(contribs, tok)
             if i is None: unresolved.append(tok)
-            else: give(i, [slug])
-    if not any(found):                     # name first: "Name: role, role. Name2: role."
-        parts, name = re.split(r":\s*", t), None
-        name = parts[0]
-        for k in range(1, len(parts)):
-            last = k == len(parts) - 1
-            cut = None if last else re.search(r"[.;]\s+(?=[^.;]*$)", parts[k])
-            roles = parts[k] if last else parts[k][:cut.start()] if cut else ""
-            nxt = "" if last else re.sub(r"^[.;\s]+", "", parts[k][cut.start() + 1:]) if cut else ""
-            slugs = _role_list(roles)
-            if slugs:
-                i = who_is(contribs, name.strip())
-                if i is None: unresolved.append(name.strip())
-                else: give(i, slugs)
-            name = nxt
-    if not any(found):                     # names, then roles (eLife): "Name, Name, Role, Role; Name, Role"
-        for clause in t.split(";"):
-            items = [x.strip(" .") for x in clause.split(",") if x.strip(" .")]
-            slugs = [role_slug(re.sub(r"[—–-]", " ", x)) for x in items]
-            k = next((j for j in range(len(items)) if all(slugs[j:])), None)
-            if not k: continue             # needs a name before the roles
-            for tok in items[:k]:
-                i = who_is(contribs, tok)
-                if i is None: unresolved.append(tok)
-                else: give(i, [s for s in slugs[k:]])
+            elif slug not in found[i]: found[i].append(slug)
+
+def _name_first(contribs, t, found, unresolved):
+    """"Name: role, role. Name2, Name3: role." -- the roles after each colon end where the next names begin."""
+    parts = re.split(r":\s*", t)
+    hit = _names_at_end(contribs, parts[0])    # skips a preamble: "All authors contributed … Ying Nie: …"
+    ids = hit[1] if hit else []
+    if hit: unresolved += hit[2]
+    elif len(parts) > 1 and parts[0].strip(): unresolved.append(parts[0].strip())
+    for k in range(1, len(parts)):
+        last = k == len(parts) - 1
+        nxt = None if last else _names_at_end(contribs, parts[k])
+        if last: roles = parts[k]
+        elif nxt and nxt[0] > 0: roles = parts[k][:nxt[0]]
+        else:                              # the next name is no author ("reza fahtiganji"): roles end at the last ". "
+            cut = list(re.finditer(r"[.;]\s+", parts[k]))
+            roles = parts[k][:cut[-1].start()] if cut else ""
+            if cut: unresolved.append(parts[k][cut[-1].end():].strip())
+        for i in ids:
+            for slug in _role_list(roles):
+                if slug not in found[i]: found[i].append(slug)
+        ids = nxt[1] if nxt and nxt[0] > 0 else []
+        if nxt and nxt[0] > 0: unresolved += nxt[2]
+
+def _names_then_roles(contribs, t, found, unresolved):
+    """eLife: "Name, Name, Role, Role; Name, Role"; ACS: "Name role, role; Name role" (no comma after the name)"""
+    for clause in t.split(";"):
+        items = [x.strip(" .") for x in clause.split(",") if x.strip(" .")]
+        slugs = [role_slug(re.sub(r"[—–-]", " ", x)) for x in items]
+        k = next((j for j in range(len(items)) if all(slugs[j:])), None)
+        if k is None and len(items) == 1 and not slugs[0]: k = 1   # "Jay Falletta formal analysis": one role
+        if not k: continue                 # needs a name before the roles
+        for n, tok in enumerate(items[:k]):
+            i, extra = who_is(contribs, tok), []
+            if i is None and n == k - 1:   # "Jeremy Kohlitz conceptualization": the first role follows the name
+                w = tok.split()
+                for j in range(1, len(w)):
+                    slug = role_slug(re.sub(r"[—–-]", " ", " ".join(w[j:])))
+                    if slug and (i := who_is(contribs, " ".join(w[:j]))) is not None:
+                        extra = [slug]; break
+            if i is None: unresolved.append(tok)
+            else: found[i] += [x for x in extra + slugs[k:] if x not in found[i]]
+
+def parse_statement(contribs, statement):
+    """Assign roles from a statement onto contribs (in place, only to those without roles).
+    Each shape is tried; the one that gives roles to the most authors is kept. -> (assigned, unresolved tokens)"""
+    t = re.sub(r"^\s*(?:credit(?: authorship contribution statement)?|author(?:s'?|'s)? contributions?(?: statement)?)\s*:?\s*",
+               "", statement or "", flags=re.I)
+    t = re.sub(r"©[\s\S]*$", "", t)                                       # a page's footer run into the text
+    t = re.sub(r"All authors (?:have )?read[^.]*(?:\.|$)", " ", t, flags=re.I)  # only that sentence: roles may follow
+    t = re.sub(r"\s*\((?:lead|equal|supporting)\)", "", t, flags=re.I)
+    t = ROLE_COLON.sub("; ", " ".join(t.split()))
+    best = None                            # on a tie the earlier shape wins, with its unresolved names
+    for shape in (_role_first, _name_first, _names_then_roles):
+        found, unresolved = [[] for _ in contribs], []
+        shape(contribs, t, found, unresolved)
+        if best is None or sum(map(bool, found)) > sum(map(bool, best[0])): best = (found, unresolved)
+    found, unresolved = best
     assigned = 0
     for c, f in zip(contribs, found):
         if f and not c.get("roles"):
@@ -750,17 +818,32 @@ def read_fulltext(path):
         has = any(c["roles"] for c in r["contributors"])
         return {"doi": r["doi"], "text": txt, "contributors": r["contributors"] if has else [],
                 "statement": r["statement"], "roles_from": r["roles_from"]}
-    return {"doi": None, "text": txt, "contributors": [], "roles_from": None,
+    head = first_page(txt)
+    m = re.search(r"(?i)(?:doi(?:\.org)?\s*[:/]\s*|https?://(?:dx\.)?doi\.org/)(10\.\d{4,9}/\S+)", head) or DOI_IN_TEXT.search(head)
+    return {"doi": norm_doi(m.group(1)) if m else None, "text": txt, "head": head, "contributors": [], "roles_from": None,
             "statement": statement_from_lines(txt.splitlines(), paragraph=True)}
 
+DOI_IN_TEXT = re.compile(r"\b(10\.\d{4,9}/[^\s\"<>]+)")
+
+def first_page(txt):
+    """The first page of pdftotext output (pages end in a form feed), before any reference list:
+    the paper's own DOI and title are there, and other papers' DOIs are not."""
+    head = re.split(r"(?im)^\s*references\s*$", txt.split("\f", 1)[0], maxsplit=1)[0]
+    return re.sub(r"-\n(?=[a-z])", "", head[:12000])
+
 def which_work(path, ft, by_doi):
+    """Which of the author's works a file is: its own DOI, a DOI in its file name, or (when the file shows
+    no DOI of its own) the work's title on its first page. Never a DOI elsewhere in the text: other papers
+    cite the author's works in their references, and their statements would credit the wrong paper."""
     if ft["doi"] in by_doi: return ft["doi"]
     name = os.path.basename(path).lower()
     for d in by_doi:
         if any(d.replace("/", sep) in name for sep in ("/", "_", "-", " ")): return d
-    pos = {d: ft["text"].lower().find(d) for d in by_doi}
-    pos = {d: p for d, p in pos.items() if p >= 0}
-    return min(pos, key=pos.get) if pos else None
+    if ft["doi"] or not ft.get("head"): return None
+    head = " ".join(fold(ft["head"]).split())
+    hits = [d for d, r in by_doi.items() if len(fold(r.get("title") or "")) >= 25
+            and " ".join(fold(r["title"]).split())[:90] in head]
+    return hits[0] if len(hits) == 1 else None
 
 def cmd_fulltext(args):
     who, rows = load(args.jsonl)
