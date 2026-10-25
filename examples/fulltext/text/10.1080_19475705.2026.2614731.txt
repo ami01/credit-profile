@@ -1,0 +1,2455 @@
+Geomatics, Natural Hazards and Risk
+
+ISSN: 1947-5705 (Print) 1947-5713 (Online) Journal homepage: www.tandfonline.com/journals/tgnh20
+
+Aggregated ﬂood susceptibility mapping in Upper
+Chao Phraya River Basin using Shannon’s Entropy,
+Machine Learning, and Stacking ensemble
+methods
+Gen Long , Sarintip Tantanee , Korakod Nusit & Pitikhate Sooraksa
+To cite this article: Gen Long , Sarintip Tantanee , Korakod Nusit & Pitikhate Sooraksa (2026)
+Aggregated ﬂood susceptibility mapping in Upper Chao Phraya River Basin using Shannon’s
+Entropy, Machine Learning, and Stacking ensemble methods, Geomatics, Natural Hazards and
+Risk, 17:1, 2614731, DOI: 10.1080/19475705.2026.2614731
+To link to this article: https://doi.org/10.1080/19475705.2026.2614731
+
+© 2026 The Author(s). Published by Informa
+UK Limited, trading as Taylor & Francis
+Group.
+Published online: 15 Jan 2026.
+
+Submit your article to this journal
+
+Article views: 654
+
+View related articles
+
+View Crossmark data
+
+Full Terms & Conditions of access and use can be found at
+https://www.tandfonline.com/action/journalInformation?journalCode=tgnh20
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+2026, VOL. 17, NO. 1, 2614731
+https://doi.org/10.1080/19475705.2026.2614731
+
+RESEARCH ARTICLE
+
+Aggregated flood susceptibility mapping in Upper Chao Phraya River
+Basin using Shannon’s Entropy, Machine Learning, and Stacking ensemble
+methods
+Gen Longa,b, Sarintip Tantaneeb, Korakod Nusitb and Pitikhate Sooraksac
+a
+
+School of Science and Technology, Pu’er University, Yunnan, People's Republic of China; bCenter of Excellence on Energy
+Technology and Environment, Faculty of Engineering, Naresuan University, Phitsanulok, Thailand; cDepartment of Robotics and
+AI, School of Engineering, King Mongkut’s Institute of Technology, Ladkrabang, 1 Chalongkrung 1, Ladkrabang, Bangkok,
+Thailand
+ABSTRACT
+
+ARTICLE HISTORY
+
+Flood susceptibility mapping in large and heterogeneous basins requires methods
+capable of representing spatial variability that conventional basin-wide models often
+overlook. This study develops a sub-basin aggregation framework for the Upper Chao
+Phraya River Basin, Thailand, integrating localized susceptibility modelling into a unified
+basin-scale product. Thirteen flood conditioning factors were initially selected and
+objectively weighted using Shannon’s Entropy (SE), which reduced to 6–9 distinct
+hydrological drivers in the basin and each sub-basin. Nine machine learning algorithms
+(RF, KNN, SVM, DT, LR, ANN, NB, CART, and MLP) and a Stacking ensemble were applied
+to each basin, followed by three aggregation strategies: (1) SE-based sub-basin aggre­
+gation, (2) Stacking-based aggregation, and (3) best ML-based sub-basin aggregation.
+Results show that aggregated models outperform single basin-wide models, with the
+best ML-based aggregation achieving the highest accuracy (AUC = 0.973). Meanwhile,
+the SE-based aggregation produced the most balanced susceptibility map (44.3% Very
+Low; 15.7% Very High), highlighting a trade-off between predictive performance and
+spatial realism. The framework effectively captures sub-basin heterogeneity—for
+instance, Curvature was dominant in the Wang sub-basin, whereas Elevation prevailed
+elsewhere. Overall, the proposed aggregation strategy offers a scalable and transferable
+approach for large-scale modelling and supports data-driven flood management in
+complex river systems.
+
+Received 13 September 2025
+Accepted 3 January 2026
+KEYWORDS
+
+Flood susceptibility
+mapping; sub-basin
+aggregation; Shannon's
+entropy; Machine Learning;
+Stacking ensemble learning
+
+1 Introduction
+Floods are among the most frequent and damaging natural hazards worldwide, causing significant
+economic losses, infrastructure disruption, and threats to human lives (Tanoue et al. 2020; Costache
+2022; Sarkar 2022; Islam 2025; Long et al. 2025a, 2025c). In monsoon-dominant regions such as Thailand,
+increasing climate variability and rapid land-use changes have intensified the frequency of extreme
+precipitation and flood events. The Upper Chao Phraya River Basin (UCPRB), which has four primary
+tributaries—the Ping, Wang, Yom, and Nan rivers, is characterised by complex topography and heteroge­
+neous hydrological conditions, and has repeatedly experienced severe floods, including the devastating
+2011 flood event (Choubin et al. 2019; Loc 2020; Sriariyawat 2022). These conditions highlight the need for
+spatially detailed flood susceptibility assessments that can support basin-level risk reduction and land-use
+planning in the UCPRB.
+Flood susceptibility refers to the likelihood of flood occurrence in a given area, influenced by
+landscape features and geographical conditions (Marconi et al. 2015). Conventionally, flood suscepti­
+bility assessment has relied on three main approaches: Multi-Criteria Decision Analysis (MCDA),
+Scenario Simulation Analysis (SSA), and Historical Catastrophe Mathematical Statistics (HCMS)
+(Chen et al. 2021). However, each of these methods has inherent limitations. For example, MCDA
+CONTACT Sarintip Tantanee
+
+sarintipt@nu.ac.th
+
+© 2026 The Author(s). Published by Informa UK Limited, trading as Taylor & Francis Group.
+This is an Open Access article distributed under the terms of the Creative Commons Attribution License (http://creativecommons.org/licenses/by/4.0/), which permits
+unrestricted use, distribution, and reproduction in any medium, provided the original work is properly cited. The terms on which this article has been published allow
+the posting of the Accepted Manuscript in a repository by the author(s) or with their consent.
+
+2
+
+G. LONG ET AL.
+
+techniques such as the Analytical Hierarchy Process (AHP) are cost-effective and intuitive but rely
+heavily on expert knowledge, which introduces subjectivity (Sakmongkoljit et al. 2021). HCMS
+approaches, such as Frequency Ratio (FR) and Logistic Regression (LR), require extensive historical
+data and are highly dependent on dataset size (Choubin et al. 2019). Physically based models such as
+HEC-RAS and MIKE11 belong to SSA methods, which demand large amounts of data, substantial
+computational power, and extensive processing time (Arabameri et al. 2020). These limitations have
+motivated a rapid shift toward data-driven machine learning (ML) approaches, which offer greater
+flexibility, fewer requirements for data quality and resolution, and superior predictive performance
+(Khosravi 2019; Vafakhah et al. 2020; Balogun 2022; Vajeethaveesin et al. 2022; Costache 2024; Liu
+et al. 2021). For instance, Balogun (2022), analysed the effectiveness of AHP, ANP, Fuzzy-AHP, FuzzyANP, and AdaBoost for Flood susceptibility mapping (FSM) in Kelantan, Malaysia, concluding that
+AdaBoost provided the most accurate predictions. Similarly, Vajeethaveesin et al. (2022) compared
+AHP with Artificial Neural Networks (ANN) for mapping flood-prone areas in Australia and found
+that ANN outperformed AHP. In the study of Vafakhah et al. (2020), the performance of the
+Frequency Ratio (FR) method was compared with Random Forest (RF) and Adaptive Neuro-Fuzzy
+Inference Systems (ANFIS) for FSM in the Gilan Province, Iran; although the FR performed better
+than ANFIS, RF yielded the best results.
+On the other hand, ensemble modelling, which integrates multiple ML models to enhance predictive
+accuracy, has received increasing attention in natural hazard assessments (Mosavi et al. 2020). Recent
+studies have successfully implemented ensemble models in groundwater recharge potential mapping
+(Jaafarzadeh et al. 2021), species distribution zonation (Zhao 2021), and various natural hazard analyses,
+including bushfires, floods, droughts, land subsidence, and gully erosion (Prasad et al. 2021; Tehrany 2021;
+Towfiqul Islam 2021). While ML methods significantly improve FSM accuracy, by integrating multiple
+models, ensemble methods can generate more robust and reliable results by mitigating the weaknesses of
+single models (Tehrany et al. 2015; Shafizadeh-Moghadam et al. 2018; Yaseen et al. 2022; Mia 2023).
+However, despite the effectiveness of ML-based FSM, several challenges remain. There is no definitive
+evidence supporting the universal adoption of a particular ML model for FSM in specific regions
+(Gudiyangada Nachappa et al. 2020), and also no standardised criteria exist for evaluating model
+performance. Therefore, multiple models must be tested within a study area before selecting the most
+suitable approach (Khosravi 2019).
+Numerous flood risk analysis studies have been conducted in Thailand but most have focused on
+conventional methods such as AHP (Vajeethaveesin et al. 2022; Yodying 2022), FR (Seejata et al. 2019;
+Kongmuang et al. 2020; Sawangnate et al. 2022), LR (Marconi et al. 2015), and subjective rating based on
+reports and expert experience (Wipulanusat et al. 2011). Only a limited number of studies have applied
+newer advanced ML techniques such as ANN (Vajeethaveesin et al. 2022), highlighting the need for more
+accurate methods to identify flood-prone areas in Thailand.
+Flood susceptibility is impacted by a range of meteorological factors and catchment characteristics.
+Thus, every watershed has distinct hydrological drivers (Yaseen et al. 2022). Recognising the most effective
+flood conditioning factors (FCFs) is a vital step toward reducing computation time and minimising the
+risk of overfitting (Prasad et al. 2021). However, there are no basic criteria for selecting appropriate FCFs
+for FSM (Arabameri et al. 2020; Munpa 2022).
+In response to these gaps, this study proposes a sub-basin aggregation framework for large-scale FSM.
+The framework combines Shannon’s Entropy (SE), which has been proved to be an adequate method in
+FSM for assigning the weights to each FCF (Arumugam and Siddan, 2016; Arora et al. 2019; Hang 2021),
+nine ML algorithms (Random Forest (RF), -Nearest Neighbours (KNN), Support Vector Machine (SVM),
+Decision Tree (DT), LR, ANN, Naïve Bayes (NB), Classification and Regression Trees (CART), and
+Multilayer Perceptron (MLP)), and a Stacking ensemble method. The approach first develops individual
+susceptibility models within the UCPRB and each sub-basin, respecting localised hydrological and
+geomorphological characteristics, and subsequently aggregates the sub-basin results into a unified
+basin-scale susceptibility map using three integration strategies (SE-based sub-basin aggregation, Best
+ML-based sub-basin aggregation, and Stacking-based sub-basin aggregation). This multi-layer design aims
+to enhance accuracy, preserve local information, and reduce potential biases associated with single-model
+basin-wide prediction.
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+3
+
+The primary contributions of this work are twofold: (1) it proposes a scalable, systematic sub-basin
+aggregation strategy that bridges the gap between localised modelling and basin-level decision-making,
+and (2) it provides a comprehensive comparative analysis of SE, nine single ML, and a Stacking ensemble
+models within a unified experimental setup, offering insights into their performance, complexity, and
+factor importance.
+Using flood inventory data from 2005–2022 and 13 initial FCFs, the UCPRB serves as the case study
+region. The specific objectives are to:
+(1) Select and quantify the influence of FCFs using the SE method;
+(2) compare the performance of SE, multiple ML, and a Stacking ensemble models at both sub-basin and
+basin scales; and
+(3) assess how different aggregation strategies affect spatial susceptibility patterns and the robustness of the
+final susceptibility map.
+
+2 Study area
+The Chao Phraya River Basin is Thailand’s largest among 25 major basins, covering approximately 35% of
+the country's land area (Singhrattna and Babel, 2009). It consists of three physiographic sections: the
+mountainous upstream region, the central floodplain, and the lower delta (ZENKOJ et al. 2019). The
+UCPRB, occupying 58% of the UCPRB with a catchment area of 102,635 km², comprises four major
+tributaries: the Ping, Wang, Yom, and Nan rivers, which merge in Nakhon Sawan (Pratoomchai et al.
+2015). The region experiences a wet and dry season, with most of the rainfall occurring during monsoons
+from May to October. It is predominantly covered by forests (60%) and agricultural land (35.6%), with two
+key reservoirs, Bhumibol and Sirikit, supplying irrigation and hydropower (ZENKOJ et al. 2019). Around
+80% of the paddy fields rely on rainfall and groundwater (Pratoomchai et al. 2015).
+Each sub-basin has distinct characteristics. The Ping River Basin, the largest, has terraced mountains
+and an average annual rainfall of 1,097 mm. The Wang River Basin, the smallest, shares similar terrain,
+receiving 1,100 mm of rainfall. The Yom River Basin consists of hilly northern areas and lowland plains,
+with annual rainfall averaging 1,250 mm. The Nan River Basin has the most varied topography, with
+extensive mountainous terrain (Bidorn et al. 2015).
+The UCPRB plays a vital role in Thailand’s agriculture and economy, supporting irrigation, livestock
+farming, fisheries, and tourism. However, it faces water management challenges, including scarcity,
+pollution, and resource allocation conflicts. The National Water Resources Management Master Plan
+addresses these issues, aiming for sustainable management (Abhishek et al. 2021). Flooding is a recurring
+issue, regulated by seven multipurpose dams that control water discharge. However, during monsoon
+seasons, excess runoff leads to flooding in low-lying agricultural zones (Jamrussri and Toda 2017). Figure 1
+presents the study area.
+
+3 Methodology
+3.1 Overall research methodology
+This study identifies and evaluates flood-susceptible areas within the UCPRB and its four sub-basins (Ping,
+Wang, Yom, and Nan) in Thailand. The methodology employed the SE model, nine ML models—RF,
+KNN, SVM, DT, LR, ANN, NB, CART, and MLP—and a Stacking ensemble of these ML models for each
+basin. Additionally, three aggregated maps for the UCPRB, derived from sub-basin results, were generated.
+The research process follows structured phases: data preparation, where spatial and hydrological datasets
+were gathered and homogenised; FCF selection and weighting, using SE to assess factor contributions;
+single ML modelling, applying individual models to generate FSM maps; Stacking ensemble modelling,
+combining multiple ML outputs; and aggregating modelling, producing integrated flood maps from subbasins. Prior to aggregation, all continuous susceptibility maps from individual sub-basin models were
+normalised to a common 0-1 scale using min-max scaling to ensure comparability across models and subbasins. The final basin-wide aggregated maps were then generated by directly mosaicking these normalised
+
+4
+
+G. LONG ET AL.
+
+Figure 1. The UCPRB.
+
+Figure 2. The overall research methodology.
+
+sub-basin rasters for each respective strategy (SE, Stacking, Best ML) in a GIS environment. Model
+accuracy was validated using statistical and spatial metrics. Spatial data processing and FSM were
+conducted in a GIS environment and RStudio, with result verification performed in RStudio. The overall
+research methodology is shown in Figure 2.
+This study is based on two key assumptions: (1) FCFs influencing past floods remain consistent for
+future events, and (2) future floods will occur under similar environmental conditions. Given these
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+5
+
+assumptions, spatial analysis of historical floods, FCF classification, and interrelationship analysis are
+fundamental in flood susceptibility prediction.
+3.2 Data collection and processing
+Collecting and developing a database of relevant data sources is essential for FSM, particularly for
+establishing an integrated flood assessment system (Prabnakorn et al. 2019; Sarkar et al. 2021). Data
+can be obtained from multiple sources, including historical flood and rainfall records, topographic maps,
+land use patterns, and drainage networks, which are distributed across governmental organisations,
+academic institutions, and consulting firms (Singkran 2017). Assessing the spatial relationships between
+predictors and historical floods is crucial for accurately predicting areas prone to flooding (Costache
+et al. 2020).
+Based on the literature review, 13 frequently used FCFs—Elevation, Slope, Land Use/Land Cover
+(LULC), Distance from river, Topographic Wetness Index (TWI), Precipitation, Geology, Soil permeabil­
+ity, Stream Power Index (SPI), Curvature, Aspect, River density, and NDVI—were selected for this study.
+The data sources for both the flood inventory and these FCFs are detailed in Table 1. Since the original
+datasets were obtained in various formats, all layers were standardised into a uniform 30-metre resolution
+raster format using ArcGIS, ensuring spatial consistency and analytical accuracy. All layers that are in
+continuous numbers were reclassified into classes using the Natural Breaks (Jenks) method including all
+the final flood susceptibility maps produced.
+In this study, respective 3,000 flood points and 3,000 non-flood points for the UCPRB and its sub-basins
+were first sampled from the polygon-based data from 2005 to 2022 obtained from the Geo-Informatics and
+Space Technology Development Agency (GISTDA) of Thailand, this dataset was adopted validated in the
+study of Long et al. 2025b. Then the sampled inventory for each basin was randomly split into a training
+dataset (70%) and a verification dataset (30%), with terminology defined for consistent use throughout the
+study: the training set is used for model development; the internal test set (hereafter referred to as the test
+set) denotes a 20% subset of the training data used for internal testing and hyperparameter tuning; and the
+verification set is the independent 30% held out for final evaluation. For ML modelling, the 70% training
+set was further split into 80% for model training and 20% for the test set, ensuring that the model is first
+evaluated on unseen data before final validation and reducing overfitting risk.
+3.3 Overall mapping process
+The contribution to the historical floods of the 13 FCFs were detected using the SE method. By setting the
+importance threshold as Wi > 0.05, the importance weights of the retained FCFs were again recalculated
+using the SE method for SE modelling. The SE model was first applied in ArcGIS to generate flood
+susceptibility maps for the UCPRB and its four sub-basins, producing five maps (one per basin).
+
+Table 1. Data and sources used in the study.
+Layer
+Historical floods
+SRTM DEM 30m
+Rainfall
+
+Year
+20052022
+−
+
+Soil group
+
+19812022
+2018
+
+Land use
+
+2021
+
+River
+
+2017
+
+Landsat 8 OLI/TIRS Level2 data
+Generalised Geology of
+Southeast Asia
+
+2022
+−
+
+Data source
+GISTDA
+
+Layer produced
+Flood inventory
+
+United States Geological Survey (USGS)
+
+Elevation, Slope, TWI, SPI,
+Curvature, Aspect,
+Precipitation
+
+Northern Meteorological Centre http://www.cmmet.tmd.go.th/
+Land Development Department (LDD) https://tswc.ldd.go.th/
+DownloadGIS/Index_Soil.html
+Land Development Department (LDD) https://tswc.ldd.go.th/
+DownloadGIS/Index_Lu.html
+Water Analysis and Assessment Division, Department Water of
+Resource http://mekhala.dwr.go.th/
+United States Geological Survey (USGS) https://
+earthexplorer.usgs.gov/
+United States Geological Survey (USGS) https://
+certmapper.cr.usgs.gov/data/apps/world-maps/
+
+Soil permeability
+LULC
+Distance from river and
+Drainage density
+NDVI
+Geology
+
+6
+
+G. LONG ET AL.
+
+Next, the unweighted FCFs were adopted in ML modelling. Nine ML models— RF, KNN, SVM, DT,
+LR, ANN, NB, CART, and MLP —were implemented in the R environment, each applied separately to the
+UCPRB and its sub-basins, generating a total of 45 flood susceptibility maps (9 per basin). 10-fold crossvalidation (CV) was used to enhance model reliability, reduce bias, and improve generalisation.
+The Stacking ensemble method was then employed to integrate the nine ML-based maps for each basin,
+yielding five ensemble models (one per basin). The best-performing ML model for each basin was
+identified, and three aggregated flood susceptibility maps were created by integrating the SE models,
+the best-performing single ML models, and the Stacking-based ensemble models for each basin. The
+detailed mapping process is illustrated in Figure 3.
+3.4 Shannon’s entropy
+SE model is an improvement on the FR model as it measures the instability and uncertainties of a system
+while estimating the main factors among effective factors of an objective weight of the index system (Addis
+and Ariyur 2023). The SE index, which is based on the relationship between quantity and entropy, can be
+used to model flood susceptibility. It was calculated using the following equations:
+
+FRij =
+
+Nijf /N
+Nij /N
+
+(1)
+
+where FRij is the frequency ratio, i and j denotes the FCF number and class number, Nijf represents the
+number of pixels in each FCF class, N f denotes the total number of pixels in the study area, Nij is the
+number of flood pixels in each FCF class, N is the total number of all flooded pixels in the study area.
+The probability density Pij for each class was calculated using:
+
+Pij =
+followed by:
+
+Figure 3. Overall mapping process.
+
+FRij
+, i = 1, …, m
+i
+j =1 FR ij
+
+(2)
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+1
+ln(ni)
+
+(3)
+
+Pij ln(Pij )
+
+(4)
+
+Ei
+
+(5)
+
+Di
+, i = 1, …, m
+m
+i =1 Di
+
+(6)
+
+Ki =
+
+Ei = K i
+
+i
+j =1
+
+Di = 1
+Wi =
+
+7
+
+where Ki is the computed coefficient for FCF i, ni is the number of classes of FCF i, and m refers to the
+number of FCFs. Ei denotes the Entropy of FCF i, Di is the degree of divergence for FCF. Wi is the
+weighting value of FCF i, of which range obtained is between 0 and 1. A value closer to 1 indicates higher
+inconsistency and imbalance. Thus, the entropy was used to estimate and reflect the spatial relationship
+between the FCFs and the occurrence of past floods (Islam et al. 2021). The above concept was adopted in
+current study, and the corresponding steps and equations was used to calculate the SE values in the current
+study.
+3.5 Flood susceptibility index using shannon’s entropy
+To generate the FSM for the area using the SE method, the flood susceptibility index (FSI) needs to be
+defined, it was calculated using Equation (8).
+
+Cij = Pij × 100
+
+(7)
+
+FSI =
+
+(8)
+
+(wi Cij )
+
+where Cij is the weighting value for each class. A high FSI value implies a higher probability of flood
+occurrence, whereas a low FSI value indicates a lower likelihood of flood occurrence.
+3.6 Machine learning methods
+When choosing what ML methods to adopt, it is reasonable to choose the most popular methods, because
+their efficiency and reliability have been verified by many researchers. This study applies nine popular ML
+methods including RF, SVM, ANN, LR, KNN, DT, NB, CART, and MLP.
+RF is an ensemble algorithm combining multiple decision trees to enhance prediction stability and
+accuracy (Breiman 2001), SVM is classifier that finds the optimal hyperplane for distinguishing floodprone from non-flood-prone areas (Liu et al. 2022), ANN is a multi-layer neural network learning complex
+patterns in flood-prone areas Panfilova (2024), LR is a statistical method predicting binary flood outcomes
+based on historical data (Wu et al. 2024), KNN is a non-parametric algorithm classifying flood-prone areas
+based on the proximity of similar flood occurrences (Razavi-Termeh et al. 2024), DT is a rule-based
+classifier partitioning data into hierarchical structures for flood prediction (Costache 2024), NB is a
+probabilistic classifier based on Bayes' theorem, assuming independent predictors (Habibi et al. 2023),
+CART is a variant of decision trees designed for classification and regression tasks (Hitouri 2024), and
+MLP is a neural network model capturing non-linear flood patterns (Yang et al. 2024).
+Ensemble methods aim to enhance predictive accuracy by combining multiple models to leverage their
+individual strengths and mitigate weaknesses. Among these, Stacking is a prominent technique that
+integrates various predictive models to improve overall performance. By leveraging the strengths of
+diverse models, Stacking produces a more accurate and reliable final output than any single model
+alone (Lu 2023; Zhang 2024). In practical applications, Stacking has been successfully employed across
+various domains. For example, in medical image classification, an ensemble approach using stacking
+improved classification performance by combining predictions from multiple models (Zhang 2024).
+
+8
+
+G. LONG ET AL.
+
+Similarly, in daily runoff prediction, a stacking ensemble model enhanced forecasting accuracy by
+integrating various ML models (Lu 2023).
+3.7 Mapping results verification and comparison
+All FSM results were validated using the AUC-ROC method, a widely adopted approach in FSM. This
+evaluation covered five SE-based maps (one per basin), 45 ML-based maps (nine models per basin), and
+five Stacking-based maps (integrating all nine ML models in each basin). Through this process, the bestperforming single ML model for each basin was identified.
+In addition, the three aggregated maps—derived from the sub-basin results of SE, the best-performing
+ML model, and the Stacking approach—along with the SE, Best ML, and Stacking results for the UCPRBwide modelling, were further evaluated using confusion matrix metrics (Accuracy, Precision, F1-score, and
+Kappa). Finally, the trade-offs among all models were analysed to determine the optimal approach for the
+study area.
+
+4 Results
+4.1 FCF selection and weighting using SE method
+In this study, 13 FCFs were primarily analysed to assess their impact on flood susceptibility. These factors
+include Slope, Aspect, Curvature, Elevation, River density, Geology, LULC, NDVI, Precipitation, Distance
+to river, Soil permeability, SPI, and TWI. Each FCF was classified into multiple classes, and their
+contribution to flooding was evaluated using the SE method.
+For each classification within a factor, the flood probability density (Pij ) was calculated using Equation
+(2), the class weight (Cij ) was calculated using Equation (7), while the overall factor weight (Wi ) was
+calculated using Equation (6). The selection criteria for FCFs were consistent across the UCPRB and all its
+four sub-basins. To optimise model efficiency, only factors with Wi ≥ 0.05 were retained as major
+contributors in further flood susceptibility analysis in this study.
+4.1.1 FCF classification for the UCPRB
+Table 2 illustrates the classifications, area coverage, flood point distributions, and computed factor-level
+weights (Wi ) and class-level weights (Cij ) for the UPCRB, while Figure 4a-m shows the classification maps
+for each FCF across the basin.
+4.1.2 FCF selection and weighting for each basin
+The SE method was employed to evaluate the significance of the initial set of the 13 FCFs across the
+UCPRB and its four sub-basins. FCFs with weights Wi lower than 0.05 (marked in red in Figure 5) were
+excluded from subsequent modelling due to their negligible influence on flood occurrence.
+For the UCPRB, the analysis revealed that topographic and land-use characteristics were the most
+critical determinants of flood susceptibility (Table 3, Figure 5). Elevation emerged as the most influential
+factor (Wi = 0.22), followed by Geology (0.18), LULC (0.15), and Slope (0.13). This underscores the
+paramount importance of the physical landscape in controlling flood water accumulation and flow
+paths. Soil permeability (0.12) and Precipitation (0.07) also contributed substantially, while NDVI and
+SPI were retained at the threshold value of 0.05. In contrast, factors including Aspect, Curvature, TWI,
+Distance from river, and River density demonstrated minimal discriminatory power (Wi < 0.05) and were
+consequently discarded.
+The analysis at the sub-basin scale, however, revealed clear spatial differences in the influential FCFs
+(Figure 5, Table 3). While Elevation and Geology remained highly important across most sub-basins, a key
+finding was in the Wang sub-basin, where Curvature (Wi = 0.23) was identified as the most critical factor,
+distinguishing it markedly from the other basins. This points to localised topographic controls on flooding
+specific to the Wang area. Furthermore, the significance of other factors was sub-basin dependent; for
+example, River density was a retained factor only in the Ping sub-basin, and NDVI held more weight in the
+Yom sub-basin compared to others.
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+9
+
+Table 2. The classifications, flood points distribution, frequency ratio (FRij ), probability density (Pij ), and computed
+weights for each FCF (Wi ) and for the classes within the factor (Cij ) for the UCPRB.
+FCF
+Slope
+
+Aspect
+
+Curvature
+Elevation
+
+Geology
+
+LULC
+
+NDVI
+
+Precipitation
+
+Distance from river
+
+Soil permeability
+
+SPI
+
+Class
+0−5°
+5−11°
+11−16°
+16−22°
+22−28°
+28−35°
+35−77°
+Flat (−1)
+North (0−22.5)
+Northeast (22.5−67.5)
+East (67.5−112.5)
+Southeast (112.5−157.5)
+South (157.5−202.5)
+Southwest (202.5−247.5)
+West (247.5−292.5)
+Northwest (292.5−337.5)
+North (337.5−360)
+Concave
+Flat
+Convex
+6−212 m
+212−464 m
+464−743 m
+743−1,088 m
+1,088−2,577 m
+Ophiolite Thrust
+Tectonic Root Zone
+Continental Margin Deformation
+Collision Plateau
+Joint
+Quartzite
+Palaeozoic–Mesozoic
+Thrust
+Jurassic–Cretaceous
+Permian-Triassic
+Craton
+Triassic
+Precambrian
+Tertiary–Quaternary
+Agricultural land
+Forest land
+Miscellaneous land
+Miscellaneous + Agricultural land
+Urban and built-up land
+Water body
+Agricultural and Forest
+<0.12
+0.12–0.19
+0.19–0.26
+0.26–0.32
+>0.32
+<1,197 mm
+1,197 - 1,244 mm
+1,244 - 1,284 mm
+1,284 - 1,336 mm
+1,336 - 1,408 mm
+1,408 - 1,485 mm
+> 1,485 mm
+0–50 m
+50–100 m
+100–200 m
+200–500 m
+> 500 m
+Moderate
+Low-Moderate
+Moderate-High
+Low
+Other
+High
+<−6.8
+−7–2.9
+−2.9–0.3
+
+Area (km²)
+28984
+28830
+14898
+13913
+9167
+4970
+1826
+629
+6765
+12802
+12769
+12763
+13074
+12851
+12527
+12421
+5986
+49082
+5607
+47899
+31904
+29007
+20748
+14858
+6071
+2665
+6730
+12460
+14697
+5675
+28031
+2
+3057
+9717
+15687
+3861
+166
+1344
+2
+38555
+55774
+1494
+376
+4340
+2038
+0
+4138
+27517
+31489
+24731
+14712
+7564
+18989
+44937
+17985
+6570
+4461
+2083
+6409
+6180
+11771
+29597
+48632
+6708
+78063
+12238
+4210
+780
+566
+38532
+7655
+27397
+
+Area %
+28.25%
+28.10%
+14.52%
+13.56%
+8.94%
+4.84%
+1.78%
+0.61%
+6.59%
+12.48%
+12.45%
+12.44%
+12.74%
+12.53%
+12.21%
+12.11%
+5.83%
+47.84%
+5.47%
+46.69%
+31.10%
+28.27%
+20.22%
+14.48%
+5.92%
+2.60%
+6.56%
+12.15%
+14.33%
+5.53%
+27.32%
+0.00%
+2.98%
+9.47%
+15.29%
+3.76%
+0.16%
+1.31%
+0.00%
+37.58%
+54.37%
+1.46%
+0.37%
+4.23%
+1.99%
+0.00%
+4.03%
+26.82%
+30.69%
+24.11%
+14.34%
+7.37%
+18.51%
+43.80%
+17.53%
+6.40%
+4.35%
+2.03%
+6.25%
+6.02%
+11.47%
+28.85%
+47.41%
+6.54%
+76.09%
+11.93%
+4.10%
+0.76%
+0.55%
+37.56%
+7.46%
+26.71%
+
+Flood points
+1327
+686
+77
+10
+0
+1
+0
+3
+171
+259
+272
+243
+271
+248
+261
+239
+134
+1015
+107
+979
+2033
+67
+1
+0
+0
+0
+2
+14
+68
+2
+1953
+0
+6
+35
+21
+0
+0
+0
+0
+1782
+7
+17
+171
+63
+61
+0
+381
+762
+368
+367
+223
+283
+424
+1039
+346
+7
+2
+0
+68
+87
+184
+532
+1230
+361
+592
+982
+2
+1
+163
+775
+514
+597
+
+Flood points %
+63.16%
+32.65%
+3.66%
+0.48%
+0.00%
+0.05%
+0.00%
+0.14%
+8.14%
+12.33%
+12.95%
+11.57%
+12.90%
+11.80%
+12.42%
+11.38%
+6.38%
+48.31%
+5.09%
+46.60%
+96.76%
+3.19%
+0.05%
+0.00%
+0.00%
+0.00%
+0.10%
+0.67%
+3.24%
+0.10%
+92.96%
+0.00%
+0.29%
+1.67%
+1.00%
+0.00%
+0.00%
+0.00%
+0.00%
+84.82%
+0.33%
+0.81%
+8.14%
+3.00%
+2.90%
+0.00%
+18.13%
+36.27%
+17.52%
+17.47%
+10.61%
+13.47%
+20.18%
+49.45%
+16.47%
+0.33%
+0.10%
+0.00%
+3.24%
+4.14%
+8.76%
+25.32%
+58.54%
+17.18%
+28.18%
+46.74%
+0.10%
+0.05%
+7.76%
+36.89%
+24.46%
+28.42%
+
+FRij
+2.24
+1.16
+0.25
+0.04
+0.00
+0.01
+0.00
+0.23
+1.23
+0.99
+1.04
+0.93
+1.01
+0.94
+1.02
+0.94
+1.09
+1.01
+0.93
+1.00
+3.11
+0.11
+0.00
+0.00
+0.00
+0.00
+0.01
+0.05
+0.23
+0.02
+3.40
+0.00
+0.10
+0.18
+0.07
+0.00
+0.00
+0.00
+0.00
+2.26
+0.01
+0.56
+22.21
+0.71
+1.46
+0.00
+4.50
+1.35
+0.57
+0.72
+0.74
+1.83
+1.09
+1.13
+0.94
+0.05
+0.02
+0.00
+0.52
+0.69
+0.76
+0.88
+1.23
+2.63
+0.37
+3.92
+0.02
+0.06
+14.07
+0.98
+3.28
+1.06
+
+Pij
+0.61
+0.31
+0.07
+0.01
+0.00
+0.00
+0.00
+0.02
+0.13
+0.10
+0.11
+0.10
+0.11
+0.10
+0.11
+0.10
+0.12
+0.34
+0.32
+0.34
+0.96
+0.03
+0.00
+0.00
+0.00
+0.00
+0.00
+0.01
+0.06
+0.00
+0.84
+0.00
+0.02
+0.04
+0.02
+0.00
+0.00
+0.00
+0.00
+0.08
+0.00
+0.02
+0.82
+0.03
+0.05
+0.00
+0.57
+0.17
+0.07
+0.09
+0.09
+0.36
+0.22
+0.22
+0.19
+0.01
+0.00
+0.00
+0.13
+0.17
+0.19
+0.22
+0.30
+0.12
+0.02
+0.19
+0.00
+0.00
+0.67
+0.16
+0.54
+0.17
+
+Cij
+Wi
+61 0.13
+31
+7
+1
+0
+0
+0
+2
+0.00
+13
+10
+11
+10
+11
+10
+11
+10
+12
+34 0.00
+32
+34
+96 0.22
+3
+0
+0
+0
+0
+0.18
+0
+1
+6
+0
+84
+0
+2
+4
+2
+0
+0
+0
+0
+8
+0.15
+0
+2
+82
+3
+5
+0
+57 0.05
+17
+7
+9
+9
+36 0.07
+22
+22
+19
+1
+0
+0
+13 0.01
+17
+19
+22
+30
+12 0.12
+2
+19
+0
+0
+67
+16 0.05
+54
+17
+(Continued)
+
+10
+
+G. LONG ET AL.
+
+Table 2. (Continued)
+FCF
+
+TWI
+
+River density
+
+Class
+−0.3–2.65
+>2.65
+<5.79
+5.79–7.92
+7.92–10.76
+10.76–14.62
+>14.62
+<0.35
+0.35–0.49
+0.49–0.58
+0.58–0.68
+0.68–0.78
+0.78–0.88
+>0.88
+
+Area (km²)
+23726
+5277
+38206
+37575
+13580
+10767
+2460
+13263
+14867
+13536
+17036
+15741
+12161
+15982
+
+Area %
+23.13%
+5.14%
+37.24%
+36.63%
+13.24%
+10.50%
+2.40%
+12.93%
+14.49%
+13.19%
+16.61%
+15.34%
+11.85%
+15.58%
+
+Flood points
+167
+48
+161
+855
+446
+553
+86
+430
+426
+311
+299
+203
+161
+271
+
+Flood points %
+7.95%
+2.28%
+7.66%
+40.69%
+21.23%
+26.32%
+4.09%
+20.47%
+20.28%
+14.80%
+14.23%
+9.66%
+7.66%
+12.90%
+
+FRij
+0.34
+0.44
+0.21
+1.11
+1.60
+2.51
+1.71
+1.58
+1.40
+1.12
+0.86
+0.63
+0.65
+0.83
+
+Pij
+0.06
+0.07
+0.03
+0.16
+0.22
+0.35
+0.24
+0.22
+0.20
+0.16
+0.12
+0.09
+0.09
+0.12
+
+Cij
+6
+7
+3
+16
+22
+35
+24
+22
+20
+16
+12
+9
+9
+12
+
+Wi
+
+0.03
+
+0.01
+
+These spatial variations in factor importance underscore a central point of this study: a single, unified
+model for the entire basin would overlook critical local flood dynamics. This finding provides a strong
+justification for the sub-basin-specific modelling framework developed in this study.
+Table 3 presents the final SE weighting values for the retained FCFs after excluding factors with weights
+Wi below 0.05. Compared to the initial results in Figure 5, these values have undergone slight adjustments
+due to the exclusion of low-weight factors, which recalibrated the relative significance of the remain­
+ing FCFs.
+4.2 Single modelling results for sub-basins
+4.2.1 Model predictive performance
+The predictive performance of all single models across the four sub-basins is summarised in Figure 6. A
+consistent pattern emerged: tree-based models, specifically DT and RF, consistently ranked among the top
+performers, achieving the highest or near-highest AUC values in every sub-basin. This demonstrates their
+robust capability for flood susceptibility classification in this region.
+The performance of the SE model, however, varied spatially. While it maintained strong predictive
+power (AUC > 0.94) in the Ping, Yom, and Nan sub-basins, its performance was notably lower in the
+Wang sub-basin (AUC = 0.874). This relative underperformance in the Wang sub-basin aligns with our
+earlier factor weighting analysis, which identified a unique and dominant role for Curvature there. This
+suggests that the relationship between the selected factors and flooding in the Wang sub-basin is indeed
+more complex and likely non-linear, a challenge that the data-adaptive ML models were better equipped to
+handle than the expert-driven SE model.
+4.2.2 Single mapping results
+Beyond predictive accuracy, a critical divergence was observed in the spatial distribution of susceptibility
+levels generated by different models (Table 4, Figures 7−11).
+The SE model consistently produced the most balanced susceptibility distribution maps across all
+sub-basins. In contrast, most ML models, particularly NB and SVM, showed a strong tendency to
+polarise predictions into the extreme ‘Very Low’ and ‘Very High’ categories. For instance, in the Ping
+sub-basin, NB classified over 78% of the area as ‘Very Low’ and 14% as ‘Very High,’ effectively
+neglecting the intermediate risk classes. This pattern indicates that while ML models excel in
+discrimination, they may overfit or simplify the complex, continuous nature of flood risk into a
+binary-like output.
+This fundamental difference in model behaviour has direct implications for risk management. The SE
+output suggests a landscape of graded risk, while the polarised ML outputs might be more useful for
+identifying clear-cut high-risk zones but at the cost of losing transitional areas.
+4.2.3 Stacking ensemble modelling results
+The Stacking ensemble model was developed to leverage the strengths of the individual ML models. Its
+performance was competitive, matching or slightly surpassing the best single models (DT and RF) in the
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+11
+
+Figure 4. Classification maps for Slope (a), Aspect (b), Curvature (c), Elevation (d), Geology (e), LULC (f), NDVI (g),
+Precipitation (h), Distance to river (i), Soil permeability (j), SPI (k), TWI (l), and River density (m) of UPCRB.
+
+12
+
+G. LONG ET AL.
+
+Figure 4. (Continued)
+
+Figure 5. SE weighting values (Wi ) for the UCPRB and its sub-basins (Ping, Wang, Yom, and Nan).
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+13
+
+Table 3. The SE weighting values for the retained FCFs of the UCPRB and sub-basins (Ping, Wang, Yom, and Nan).
+Basin
+UCPRB
+Ping
+Wang
+Yom
+Nan
+
+Slope
+0.13
+0.15
+0.11
+0.13
+0.15
+
+Curvature
+−
+−
+0.23
+−
+−
+
+Elevation
+0.22
+0.2
+0.18
+0.24
+0.27
+
+Geology
+0.18
+0.17
+0.23
+0.25
+0.18
+
+Soil permeability
+0.12
+0.13
+0.11
+0.1
+0.16
+
+LULC
+0.15
+0.09
+−
+0.13
+0.16
+
+NDVI
+0.05
+0.05
+−
+0.07
+−
+
+Precipitation
+0.07
+0.1
+0.09
+0.08
+0.08
+
+SPI
+0.05
+0.06
+0.05
+−
+−
+
+River density
+−
+0.05
+−
+−
+−
+
+Figure 6. ROC curves of single models for sub-basins (Ping, Wang, Yom, and Nan) based on verification datasets.
+
+Ping, Yom, and Nan sub-basins (Figure 12a). In the Wang sub-basin, the Stacking (AUC = 0.931) provided
+a substantial improvement over the SE model, though it did not exceed the top single model (DT,
+AUC = 0.941).
+However, an analysis of the Stacking model's susceptibility maps (Figure 13) reveals that it inherited the
+polarisation tendency of its base ML models. It consistently assigned the largest proportion of each subbasin (65−84%) to the ‘Very Low’ category. This indicates that while Stacking successfully integrates
+models for accuracy, it may also amplify their collective bias towards extreme classifications, a point that
+will be further addressed in the Discussion.
+4.3 Modelling results for the UCPRB
+4.3.1 Single mapping results
+Consistent with the sub-basin results, DT and RF were the top-performing single models for the UCPRB,
+achieving the highest verification AUC values among single models (DT: 0.974, RF: 0.976) and
+
+14
+
+G. LONG ET AL.
+
+Table 4. Flood susceptibility area (in km²) by single model for each basin.
+Model
+
+Very Low
+
+SE
+ANN
+CART
+DT
+KNN
+LR
+MLP
+NB
+RF
+SVM
+
+17424.91
+22987.94
+22636.35
+23506.87
+22429.77
+21815.95
+25223.19
+26613.24
+24259.91
+25067.77
+
+SE
+ANN
+CART
+DT
+KNN
+LR
+MLP
+NB
+RF
+SVM
+
+11747.70
+15321.24
+15465.63
+12843.53
+13172.16
+13267.84
+14717.67
+14263.59
+13732.77
+14254.84
+
+Low
+Moderate
+Ping sub-basin
+7849.75
+3431.73
+4666.70
+1066.95
+6368.28
+1179.23
+4103.58
+2684.20
+4167.84
+2178.74
+3187.58
+2280.61
+2365.43
+2227.88
+889.81
+696.62
+3661.97
+2298.05
+2495.91
+1202.44
+Yom sub-basin
+1239.56
+2481.62
+524.51
+1226.42
+1454.23
+578.28
+2876.04
+2193.54
+2355.52
+1605.80
+1347.98
+1107.49
+1632.28
+1288.36
+585.33
+508.50
+2081.68
+1692.00
+1129.24
+714.13
+
+High
+
+Very High
+
+Model
+
+Very Low
+
+2317.26
+3589.81
+1664.08
+1851.57
+2705.01
+2674.60
+1797.66
+900.38
+1812.64
+1236.61
+
+2973.51
+1685.77
+2149.22
+1850.95
+2515.80
+4038.42
+2382.99
+4897.11
+1964.59
+3994.43
+
+SE
+ANN
+CART
+DT
+KNN
+LR
+MLP
+NB
+RF
+SVM
+
+4432.07
+4951.13
+5583.80
+4865.66
+5196.04
+5074.70
+5281.17
+5673.07
+5445.74
+4787.26
+
+5184.86
+1438.55
+1414.85
+2140.26
+2106.27
+2374.15
+2149.57
+578.03
+1787.77
+1497.02
+
+2987.78
+5119.59
+4717.32
+3576.94
+4390.55
+5532.84
+3842.42
+7694.86
+4336.09
+6035.09
+
+SE
+ANN
+CART
+DT
+KNN
+LR
+MLP
+NB
+RF
+SVM
+
+16788.32
+23118.32
+20600.89
+22804.45
+23241.91
+23248.22
+23760.91
+25047.98
+23464.19
+24437.43
+
+Low
+Moderate
+Wang sub-basin
+2182.81
+1076.52
+2676.56
+832.62
+1662.72
+757.75
+1947.00
+1528.08
+2064.01
+842.72
+1339.02
+1157.72
+1615.57
+1269.16
+837.00
+764.44
+1775.14
+1253.75
+2079.86
+1028.35
+Nan sub-basin
+5881.93
+3968.72
+3033.36
+1251.81
+5650.72
+245.65
+3223.44
+1826.43
+2398.45
+1501.48
+1424.63
+1216.05
+2029.80
+1554.74
+678.25
+492.71
+2407.66
+1575.16
+1388.22
+659.77
+
+High
+
+Very High
+
+1773.63
+987.04
+946.25
+1301.12
+1243.91
+1353.47
+1077.87
+945.55
+1051.92
+1003.54
+
+1193.66
+1211.33
+1708.16
+1016.83
+1312.00
+1733.78
+1414.92
+2438.62
+1132.15
+1759.69
+
+3030.22
+1669.10
+1843.69
+2278.51
+1495.59
+2184.24
+1580.59
+700.52
+1721.44
+964.36
+
+4600.57
+5197.18
+5928.81
+4136.94
+5632.32
+6196.61
+5343.72
+7350.30
+5101.32
+6819.97
+
+Figure 7. FSM results for Ping sub-basin using single models (SE, ANN, CART, DT, KNN, LR, MLP, NB, RF, and SVM).
+
+demonstrating robust generalisation (Figures 14, 15). The SE model, while yielding a substantially lower
+AUC (0.901), again produced a notably more balanced distribution of susceptibility classes compared to
+most ML models (Table 5, Figures 16, 17).
+This trade-off between predictive accuracy and classification balance became even more apparent at the
+full-basin scale. Models like CART and ANN classified over 74% and 81% of the basin as ‘Very Low’
+susceptibility, respectively, drastically compressing the intermediate risk categories. This pattern under­
+scores a key limitation of direct basin-wide modelling: high AUC scores can mask a model's tendency to
+produce spatially polarised and potentially less actionable risk maps.
+A minor degree of performance divergence between the training and verification datasets, as observed
+in Figure 14, is noted for some models. This is an expected characteristic of flexible ML algorithms when
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+15
+
+Figure 8. FSM results for Wang sub-basin using single models (SE, ANN, CART, DT, KNN, LR, MLP, NB, RF, and SVM).
+
+Figure 9. FSM results for Yom sub-basin using single models (SE, ANN, CART, DT, KNN, LR, MLP, NB, RF, and SVM).
+
+applied to complex environmental datasets. Crucially, the consistently high AUC values achieved on the
+independent verification set across all models confirm that our modelling strategy—employing 10-fold CV
+and a hold-out verification dataset—effectively mitigated substantial overfitting and ensured robust
+generalisation.
+
+16
+
+G. LONG ET AL.
+
+Figure 10. FSM results for Nan sub-basin using single models (SE, ANN, CART, DT, KNN, LR, MLP, NB, RF, and SVM).
+
+Figure 11. Flood susceptibility level area percentage by model for sub-basins (left) and flood susceptibility level area
+percentage for sub-basins (right).
+
+4.3.2 Stacking ensemble modelling results
+To address the limitations of single models, we evaluated a Stacking ensemble and three novel aggregation
+strategies.
+The Stacking ensemble achieved a solid verification AUC of 0.956 (Figure 18a). While this is lower than
+the best single models, its susceptibility map (Figure 19) demonstrated a more balanced class distribution
+than most of its constituent ML models, mitigating the extreme polarisation seen in models like NB or
+CART. This suggests Stacking enhances model stability and practical utility, even if peak AUC is slightly
+compromised.
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+17
+
+Figure 12. ROC curves (a) and Stacking mapping results for Ping (b), Wang (c), Yom (d), and Nan (e) sub-basins based on
+verification datasets.
+
+Figure 13. Flood susceptibility distribution for Stacking mapping results for sub-basins.
+
+4.3.3 Aggregated modelling results
+The three aggregation approaches—integrating sub-basin results from SE, Stacking, and the Best ML
+models—provided the most compelling findings (Figures 20−22). The ML-based aggregations (Best ML and
+Stacking) significantly outperformed the SE-based aggregation in predictive accuracy (AUC ≈ 0.973 vs. 0.927).
+However, the SE-based aggregation exhibited the most balanced spatial distribution, assigning only 44.29% of
+the area to the ‘Very Low’ class and distributing the remainder more evenly across the other susceptibility
+levels. In contrast, both the Stacking (75.66%) and Best ML (64.09%) aggregations were heavily skewed toward
+the ‘Very Low’ category. Although the ML-based aggregations reached higher AUC values, their susceptibility
+maps showed a more polarized pattern—most areas concentrated in the ‘Very Low’ and ‘Very High’
+classes—indicating that higher predictive accuracy may come at the expense of spatial balance.
+4.3.4 Representative UCPRB FSM results comparison
+A multi-metric comparison confirms the superiority of the aggregation framework (Figure 23). Both the
+‘Best ML-based aggregation’ and ‘Stacking-based aggregation’ achieved the highest and identical AUC
+scores (0.973), alongside top performance in Accuracy, F1-score, and Kappa. Their high Recall values
+(0.936 and 0.933) indicate a superior ability to correctly identify true flood-prone areas, which is critical for
+risk management. The ML models Stacking also demonstrated strong performance, situated between the
+aggregated frameworks and the single models.
+
+18
+
+G. LONG ET AL.
+
+Figure 14. Single modelling ROC curves of the UCPRB based on training dataset for SE model, test dataset for ML
+models, and verification dataset for all models.
+
+Figure 15. AUC values of single models for the UCPRB based on verification dataset.
+
+In contrast, single models like DT and RF exhibited a clear trade-off: they achieved the highest Precision
+(0.906 and 0.916) but suffered from the lowest Recall (~0.75), suggesting a more conservative prediction
+that might miss actual flood zones. It is noteworthy that the ‘SE model’ yielded the lowest AUC (0.905)
+among all the methods compared.
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+19
+
+Table 5. Flood susceptibility area (in km²) distribution and percentage of each level of single models for the UCPRB.
+Model
+
+Very Low
+
+SE
+ANN
+CART
+DT
+KNN
+LR
+MLP
+NB
+RF
+SVM
+
+48939.87
+83490.93
+76358.75
+67545.44
+59376.70
+67774.85
+71221.12
+74604.03
+68993.19
+64999.79
+
+Low
+
+Moderate
+Area (km²)
+17364.23
+8291.32
+1828.21
+1605.64
+5582.00
+1539.20
+10892.03
+7316.17
+19518.86
+6874.02
+7448.22
+5000.40
+8917.81
+4347.97
+2838.63
+2260.35
+10467.04
+5888.86
+11396.60
+4891.50
+
+High
+
+Very High
+
+Model
+
+Very Low
+
+7442.50
+3154.27
+6266.27
+5614.14
+2947.45
+6078.47
+3827.73
+2754.88
+4339.77
+4110.43
+
+20521.03
+12485.74
+12818.57
+11197.00
+13847.76
+16262.84
+14250.14
+20106.88
+12875.92
+17166.46
+
+SE
+ANN
+CART
+DT
+KNN
+LR
+MLP
+NB
+RF
+SVM
+
+47.72%
+81.40%
+74.45%
+65.86%
+57.89%
+66.08%
+69.44%
+72.74%
+67.27%
+63.37%
+
+Low
+Moderate
+Percentage
+16.93%
+8.08%
+1.78%
+1.57%
+5.44%
+1.50%
+10.62%
+7.13%
+19.03%
+6.70%
+7.26%
+4.88%
+8.69%
+4.24%
+2.77%
+2.20%
+10.21%
+5.74%
+11.11%
+4.77%
+
+High
+
+Very High
+
+7.26%
+3.08%
+6.11%
+5.47%
+2.87%
+5.93%
+3.73%
+2.69%
+4.23%
+4.01%
+
+20.01%
+12.17%
+12.50%
+10.92%
+13.50%
+15.86%
+13.89%
+19.60%
+12.55%
+16.74%
+
+Figure 16. Flood susceptibility maps of the UCPRB using single models (SE, ANN, CART, DT, KNN, LR, MLP, NB, RF,
+and SVM).
+
+Figure 17. Flood susceptibility distribution percentage of each level of single models for the UCPRB.
+
+Finally, a comparison of factor weights from the RF and SE models reveals fundamentally different
+interpretations of flood drivers (Table 6, Figure 24). The data-driven RF model demonstrated a strong bias,
+consistently and overwhelmingly prioritising Elevation above all other factors. In contrast, the SE model
+presented a more balanced and distributed weighting scheme, assigning significant importance not only to
+
+20
+
+G. LONG ET AL.
+
+Figure 18. ROC curve (a) and flood susceptibility map (b) of Stacking model of the UCPRB.
+
+Figure 19. Flood susceptibility distribution for Stacking model of the UCPRB.
+
+Figure 20. ROC curves of mapping results of SE-based aggregation (a), Stacking-based aggregation (b), and Best
+ML-based aggregation (c).
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+21
+
+Figure 21. Mapping results of SE-based aggregation (a), Stacking-based aggregation (b), and Best ML-based aggregation (c).
+
+Elevation but also to Slope, Geology, LULC, and Soil permeability. This marked divergence underscores
+how model philosophy dictates the interpretation of driving factors, with the data-driven RF approach
+sharply highlighting the most dominant variable in the dataset, while the SE model incorporates a broader,
+expert-informed perspective.
+
+22
+
+G. LONG ET AL.
+
+Figure 22. Flood susceptibility distribution for aggregated mapping results.
+
+Figure 23. AUC values of mapping results for the UCPRB (a), and Confusion matrix for ML-based mapping results of the
+UCPRB (b).
+
+Table 6. FCF importance weights of RF and SE models for the UCPRB and its sub-basins.
+Basin
+UCPRB
+Ping
+Wang
+Yom
+Nan
+
+Weighting method
+RF
+SE
+RF
+SE
+RF
+SE
+RF
+SE
+RF
+SE
+
+Curvature
+−
+−
+−
+−
+0.06
+0.23
+−
+−
+−
+−
+
+Elevation
+0.52
+0.22
+0.38
+0.2
+0.43
+0.18
+0.55
+0.24
+0.52
+0.27
+
+Geology
+0.09
+0.18
+0.08
+0.17
+0.04
+0.23
+0.09
+0.25
+0.09
+0.18
+
+LULC
+0.12
+0.15
+0.18
+0.09
+−
+−
+0.11
+0.13
+0.07
+0.16
+
+NDVI
+0.04
+0.05
+0.04
+0.05
+−
+−
+0.06
+0.07
+−
+−
+
+Precipitation
+0.05
+0.07
+0.07
+0.1
+0.13
+0.09
+0.08
+0.08
+0.07
+0.08
+
+River density
+−
+−
+0.05
+0.05
+−
+−
+−
+−
+−
+−
+
+Slope
+0.11
+0.13
+0.11
+0.15
+0.20
+0.11
+0.08
+0.13
+0.16
+0.15
+
+Soil permeability
+0.03
+0.12
+0.04
+0.13
+0.04
+0.11
+0.04
+0.1
+0.08
+0.16
+
+SPI
+0.04
+0.05
+0.04
+0.06
+0.10
+0.05
+−
+−
+−
+−
+
+5 Discussion
+This study has introduced and validated a novel sub-basin aggregation framework for FSM in the UCPRB.
+Our findings advance the field by demonstrating that moving beyond a single, basin-wide model to an
+aggregated approach that respects sub-basin heterogeneity yields significant improvements in predictive
+accuracy of flood susceptibility maps. This discussion contextualises our key findings within the broader
+body of literature, elucidates the implications of the observed model behaviours, and acknowledges the
+inherent trade-offs.
+A cornerstone of our study is the demonstrated spatial variability in FCF importance across sub-basins.
+The finding that Curvature was the dominant factor in the Wang sub-basin, while Elevation prevailed
+elsewhere, resonates with growing evidence that localised geomorphological and hydrological character­
+istics dictate flood processes (Tehrany et al. 2015; Khosravi 2019). This heterogeneity fundamentally
+challenges the efficacy of whole basin-wide models, which can smooth over critical local dynamics. Our
+aggregation framework directly addresses this issue. While previous studies have successfully used ML for
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+23
+
+Figure 24. FCF importance weights comparison of RF and SE models for the UCPRB and its sub-basins.
+
+FSM (Arabameri et al. 2020; Costache 2022), they often apply a single best model to the entire area. Our
+approach, which first optimises models at the sub-basin level and then aggregates them, provides a scalable
+methodology to capture this complexity. This aligns with the call for more spatially explicit and
+hierarchical modelling in environmental sciences (Merghadi 2020), ensuring that models are not just
+statistically accurate but also hydrologically coherent.
+Our results reinforce the well-documented superior predictive accuracy of ML models, particularly treebased algorithms like RF and DT, over traditional statistical methods like SE (Yaseen et al. 2022). The high
+AUC values achieved by RF and DT are consistent with their ability to model complex, non-linear
+relationships without strong prior assumptions. However, we uncovered a critical, and less frequently
+discussed, trade-off: while ML models excelled in discrimination (high AUC), many, especially NB and
+SVM, produced highly polarised susceptibility classifications, heavily favoring ‘Very Low’ and ‘Very High’
+classes. This suggests a potential simplification of the continuous nature of flood risk, which may be less
+useful for planners who need to identify moderate-risk transition zones.
+Furthermore, the pronounced dominance of the 'Very Low' susceptibility class across the sub-basins can
+be physically interpreted by the inherent characteristics of the UCPRB. As described in the study area, the
+basin comprises extensive mountainous regions and is predominantly forested (approximately 60%
+coverage). These well-drained upland areas, with higher elevations and steeper slopes, naturally exhibit
+low flood susceptibility. Thus, the widespread 'Very Low' classification is not a model artefact but a realistic
+reflection of the basin's physiography.
+In contrast, the SE model consistently yielded more balanced susceptibility distributions, albeit with lower
+AUC. This divergence highlights a fundamental difference in model philosophy. The SE model, based on the
+observed spatial relationship between FCFs and historical floods, provides a more distributed and often more
+interpretable weighting scheme (Arora et al. 2019). This makes SE a valuable tool in data-scarce regions or for
+stakeholders who prioritise model transparency and a graded understanding of risk over peak predictive
+performance.
+The Stacking ensemble improved models’ stability and generalisation, particularly in the challenging
+Wang sub-basin, which is consistent with the principle that ensembles mitigate the weaknesses of
+individual base learners (Mosavi et al. 2020). However, our study finds that the Stacking model inherited
+the polarisation tendency of its constituent ML models. This indicates that ensemble techniques, while are
+powerful for boosting accuracy, may not automatically resolve biases in classification distribution and
+require careful calibration.
+
+24
+
+G. LONG ET AL.
+
+The most compelling finding lies in the aggregation strategies. The ‘Best ML-based aggregation’
+approach achieved the highest AUC (0.973) while also producing a more balanced susceptibility distribu­
+tion than any single basin-wide ML model. This demonstrates that our proposed framework successfully
+bridges the gap between localised accuracy and basin-wide consistency. It outperforms simply applying a
+single powerful model (like RF) to the entire basin, which, despite a high AUC, can lead to a less useful,
+polarised map. This finding is significant as it provides a methodological pathway to overcome the
+common trade-off between model accuracy and the practical utility of the generated susceptibility maps
+for spatial planning.
+The contrast between the factor weights derived from RF and SE models offers important insights for
+interpretation, particularly regarding the roles of Elevation and Geology. RF's overwhelming emphasis on
+Elevation (e.g. a weight of 0.52 for the UCPRB) aligns with its data-driven nature, identifying the most
+potent predictor in the dataset (Razavi Termeh et al. 2018). This physically reflects Elevation's primary role
+in defining inundation zones, as low-lying areas naturally form floodplains. However, this singular focus
+can obscure the synergistic role of other factors. SE, by distributing weights more evenly among elevation,
+geology, LULC, and soil permeability, presents a more holistic view where Geology emerges as a
+consistently critical factor (weight of 0.18), comparable to Elevation (0.22). This better reflects the
+multi-factorial nature of flood genesis, which is recognised as resulting from the complex interplay of
+climatic, catchment, and land-surface characteristics (Rogger 2017). where Geology controls runoff
+generation through permeability variations while Elevation determines downstream accumulation. This
+divergence underscores that factor importance is not absolute but contingent on the model's underlying
+assumptions. Practitioners must therefore choose models not only based on performance metrics but also
+on the interpretative framework that best suits their decision-making needs.
+
+6 Conclusion
+This study sets out to address the challenge of spatial heterogeneity in large-scale FSM by proposing a subbasin aggregation framework. The primary finding is that aggregating optimised sub-basin models
+produces a basin-wide susceptibility map that is generally superior in both predictive accuracy and spatial
+balance to single models applied directly to the entire basin. Our work demonstrates that the relative
+importance of FCFs varies significantly across sub-basins, a finding that fundamentally challenges the
+effectiveness of a one-size-fits-all basin-wide model and provides a strong justification for our localised
+approach. Among all methods evaluated, the ‘Best ML-based aggregation’ strategy emerged as the most
+effective, as it uniquely combines the high predictive accuracy of ML with a balanced and practically useful
+representation of flood susceptibility. This approach successfully overcomes a key limitation observed in
+this study and elsewhere: the tendency for high-accuracy ML models to produce polarised, ‘black-andwhite’ risk maps that are less useful for practical planning. A critical insight is that high AUC values do not
+automatically translate into the most informative risk maps, and our framework provides a way to navigate
+this common trade-off.
+Despite its strengths, this study has limitations that point to future research directions. The scope of
+models tested, while comprehensive, could be expanded to include more advanced deep learning (Mia
+2023) or other ensemble techniques. Furthermore, our analysis relied on static environmental factors;
+integrating dynamic variables such as antecedent soil moisture or real-time rainfall forecasts could
+significantly enhance the model's utility for early warning systems. The ‘black-box’ nature of ML models
+also remains a challenge, suggesting a need for future work that incorporates explainable AI techniques to
+improve interpretability. Finally, the transferability and robustness of this aggregation framework should
+be validated in other large, heterogeneous river basins across different climatic regions.
+Based on the comprehensive evidence presented, we recommend the ‘Best ML-based aggregation’
+strategy for flood susceptibility mapping in complex, heterogeneous basins like the UCPRB. It provides an
+optimal balance of high predictive accuracy and a spatially balanced, actionable output. For situations
+where computational resources are limited or where high model interpretability is the primary concern,
+the SE model remains a valuable, simpler alternative. Ultimately, by moving beyond the one-model-fits-all
+paradigm, this research provides a robust and scalable framework for generating flood risk assessments
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+25
+
+that are not only scientifically sound but also genuinely useful for disaster risk reduction and land-use
+planning.
+
+Declaration of generative AI and AI-assisted technologies in the writing process
+During the preparation of this work, the author(s) used ChatGPT to paraphrase sentences in the
+manuscript to enhance clarity and readability. After using this tool, the author(s) reviewed and edited
+the content as needed and take(s) full responsibility for the content of the publication.
+
+Acknowledgements
+Gen Long: Conceptualisation, methodology, data analysis, investigation, visualisation, and writing—original draft
+preparation. Sarintip Tantanee: Supervision, resources, project administration, validation, and writing—review &
+editing. Korakod Nusit: Supervision, data curation, and writing—review & editing. Pitikhate Sooraksa: Supervision,
+validation, and writing—review & editing. All authors have read and approved the final manuscript. All authors agree
+to be accountable for all aspects of the work.
+
+Author contributions
+CRediT: Gen Long: Conceptualization, Methodology, Resources, Software, Validation, Visualization, Writing –
+original draft, Writing – review & editing; Sarintip Tantanee: Funding acquisition, Project administration,
+Supervision; Korakod Nusit: Methodology, Supervision; Pitikhate Sooraksa: Methodology, Supervision.
+
+Disclosure statement
+No potential conflict of interest was reported by the author(s).
+
+Funding
+This work was supported by the Naresuan University Faculty of Engineering Scholarships.
+
+Data availability statement
+The datasets generated and/or analysed during the current study are publicly available. Flood inventory data are available
+from the Geo-Informatics and Space Technology Development Agency (GISTDA) (https://gistda.or.th). Elevation and
+Landsat data can be accessed via the United States Geological Survey (USGS) EarthExplorer portal (https://
+earthexplorer.usgs.gov/). Soil and land use data are provided by the Land Development Department (LDD) of Thailand
+(https://tswc.ldd.go.th/DownloadGIS/). Rainfall records are available from the Northern Meteorological Centre, Thailand
+(http://www.cmmet.tmd.go.th/). River network data are available at the Department of Water Resources of Thailand
+(http://mekhala.dwr.go.th/). Generalised geology data are available from the USGS (https://certmapper.cr.usgs.gov/data/
+apps/world-maps/). All datasets are open access and can be freely obtained from the above repositories.
+
+References
+Arumugam J, Siddan A. 2016. Flood susceptibility appraisal in ponnaiyar river basin, india using frequency ratio (FR)
+and shannon’s entropy (SE) models. International Journal of Advanced Remote Sensing and GIS. 5(1):1946–1962.
+https://doi.org/10.23953/cloud.ijarsg.73
+Abhishek, Kinouchi T, Abolafia-Rosenzweig R, Ito M. 2021. Water budget closure in the upper chao phraya river
+basin, thailand using multisource data. Remote Sens. 14(1):173. https://doi.org/10.3390/rs14010173
+Addis A, Ariyur K. 2023. GIS-based landslide susceptibility mapping using frequency ratio and shannon entropy
+models in dejen district, northwestern ethiopia. J Eng. 2023:1–14. https://doi.org/10.1155/2023/1062388
+Arabameri A, Saha S, Chen W, Roy J, Pradhan B, Bui DT. 2020. Flash flood susceptibility modelling using functional
+tree and hybrid ensemble techniques. J Hydrol. 587:125007. https://doi.org/10.1016/j.jhydrol.2020.125007
+Arora A, Pandey M, Siddiqui MA, Hong H, Mishra VN. 2019. Spatial flood susceptibility prediction in middle ganga
+plain: comparison of frequency ratio and shannon’s entropy models. GeoIn. 36(18):2085–2116. https://doi.org/
+10.1080/10106049.2019.1687594
+Balogun A-L et al. 2022. Assessment of data mining, multi-criteria decision making and fuzzy-computing techniques
+for spatial flood susceptibility mapping: a comparative study. GeoIn. 37(26):12989–13015. https://doi.org/10.1080/
+10106049.2022.2076910
+
+26
+
+G. LONG ET AL.
+
+Bidorn B, Chanyotha S, Kish SA, Donoghue JF, Mama R. 2015. The effects of thailand's great flood of 2011 on river
+sediment discharge in the upper chao phraya river basin, thailand. Int J Sediment Res. 30(4):328–337. https://
+doi.org/10.1016/j.ijsrc.2015.10.001
+Breiman L. 2001. Random forests. Mach Learn. 45(1):5–32. https://doi.org/10.1023/a:1010933404324
+Chen J, Huang G, Chen W. 2021. Towards better flood risk management: assessing flood risk and investigating the
+potential mechanism based on machine learning models. J Environ Manage. 293:112810. https://doi.org/10.1016/
+j.jenvman.2021.112810
+Choubin B, Moradi E, Golshan M, Adamowski J, Sajedi-Hosseini F, Mosavi A. 2019. An ensemble prediction of flood
+susceptibility using multivariate discriminant analysis, classification and regression trees, and support vector
+machines. Sci Total Environ. 651(Pt 2):2087–2096. https://doi.org/10.1016/j.scitotenv.2018.10.064
+Costache R et al. 2022. Flood susceptibility evaluation through deep learning optimizer ensembles and gis techniques.
+J Environ Manage. 316:115316. https://doi.org/10.1016/j.jenvman.2022.115316
+Costache R et al. 2024. Flood hazard potential evaluation using decision tree state-of-the-art models. Risk Anal.
+44(2):439–458. https://doi.org/10.1111/risa.14179
+Costache R, Ngo PTT, Bui DT. 2020. Novel ensembles of deep learning neural network and statistical learning for
+flash-flood susceptibility mapping. Water. 12(6):1549. https://doi.org/10.3390/w12061549
+Gudiyangada Nachappa T, Tavakkoli Piralilou S, Gholamnia K, Ghorbanzadeh O, Rahmati O, Blaschke T. 2020.
+Flood susceptibility mapping with machine learning, multi-criteria decision analysis and ensemble using dempster
+shafer theory. J Hydrol. 590:125275. https://doi.org/10.1016/j.jhydrol.2020.125275
+Habibi A, Delavar MR, Sadeghian MS, Nazari B. 2023. Flood susceptibility mapping and assessment using regularized
+random forest and naïve bayes algorithms. ISPRS Annals of the Photogrammetry, Remote Sensing and Spatial
+Information Sciences. X-4/W1-2022:241–248. https://doi.org/10.5194/isprs-annals-X-4-W1-2022-241-2023
+Hang HTH. 2021. Application of shannon’s entropy model and gis in flash flood forecasting along national highway6, hoa binh province, vietnam. International Journal of Geomate. 21(87):50–57. https://doi.org/10.21660/
+2021.87.j2316
+Hitouri S et al. 2024. Flood susceptibility mapping using sar data and machine learning algorithms in a small
+watershed in northwestern morocco. Remote Sens. 16(5):858. https://doi.org/10.3390/rs16050858
+Islam ARMT et al. 2025. Enhancing flood susceptibility mapping in meghna river basin by introducing ensemble
+naive bayes with stacking algorithms. Geomatics, Natural Hazards and Risk. 16(1):2464049. https://doi.org/
+10.1080/19475705.2025.2464049
+Islam S, Tahir M, Parveen S. 2021. Gis-based flood susceptibility mapping of the lower bagmati basin in bihar, using
+shannon’s entropy model. Modeling Earth Systems and Environment. 8(3):3005–3019. https://doi.org/10.1007/
+s40808-021-01283-5
+Jaafarzadeh MS, Tahmasebipour N, Haghizadeh A, Pourghasemi HR, Rouhani H. 2021. Groundwater recharge
+potential zonation using an ensemble of machine learning and bivariate statistical models. Sci Rep. 11(1):5587.
+https://doi.org/10.1038/s41598-021-85205-6
+Jamrussri S, Toda Y. 2017. Simulating past severe flood events to evaluate the effectiveness of nonstructural flood
+countermeasures in the upper chao phraya river basin, thailand. Journal of Hydrology: Regional Studies. 10:82–94.
+https://doi.org/10.1016/j.ejrh.2017.02.001
+Khosravi K et al. 2019. A comparative assessment of flood susceptibility modeling using multi-criteria decision-making
+analysis and machine learning methods. J Hydrol. 573:311–323. https://doi.org/10.1016/j.jhydrol.2019.03.073
+Kongmuang C, Tantanee S, Seejata K. 2020. Urban flood hazard map using gis of muang sukhothai district, thailand.
+Geographia Technica. 15(1):143–152. https://doi.org/10.21163/gt_2020.151.13
+Liu J et al. 2022. Assessment of flood susceptibility mapping using support vector machine, logistic regression and
+their ensemble techniques in the belt and road region. GeoIn. 37(25):9817–9846. https://doi.org/10.1080/
+10106049.2022.2025918
+Liu J, Wang J, Xiong J, Cheng W, Sun H, Yong Z. 2021. Hybrid models incorporating bivariate statistics and machine
+learning methods for flash flood susceptibility assessment based on remote sensing datasets. Remote Sens.
+13(23):4945. https://doi.org/10.3390/rs13234945
+Loc HH et al. 2020. Local rainfall or river overflow? Re-evaluating the cause of the great 2011 thailand flood. J Hydrol.
+589:125368. https://doi.org/10.1016/j.jhydrol.2020.125368
+Long G, Tantanee S, Nusit K, Sooraksa P. 2025a. A comprehensive review of flood-prone area zonation using
+ensemble and hybrid machine learning models with a framework proposal for modelling. GeoIn. 40(1):2492372.
+https://doi.org/10.1080/10106049.2025.2492372
+Long G, Tantanee S, Nusit K, Sooraksa P. 2025b. Flood susceptibility mapping in the yom river basin, thailand:
+stacking ensemble learning using multi-year flood inventory data. GeoIn. 40(1):2461531. https://doi.org/10.1080/
+10106049.2025.2461531
+Long G, Tantanee S, Nusit K, Sooraksa P. 2025c. Flood susceptibility mapping using machine learning models with
+novel flood inventory sampling strategies. Sens Mater. 37(9):3829. https://doi.org/10.18494/sam5586
+Lu M et al. 2023. A stacking ensemble model of various machine learning models for daily runoff forecasting. Water.
+15(7):1265. https://doi.org/10.3390/w15071265
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+27
+
+Marconi M, Gatto B, Magni M, Marincioni F. 2015. A rapid method for flood susceptibility mapping in two districts
+of phatthalung province (thailand): present and projected conditions for 2050. Nat Hazards. 81(1):329–346. https://
+doi.org/10.1007/s11069-015-2082-2
+Merghadi A et al. 2020. Machine learning methods for landslide susceptibility studies: a comparative overview of
+algorithm performance. Earth Sci Rev. 207:103225. https://doi.org/10.1016/j.earscirev.2020.103225
+Mia MU et al. 2023. Flood susceptibility modeling using an advanced deep learning-based iterative classifier
+optimizer. Land. 12(4):810. https://doi.org/10.3390/land12040810
+Mosavi A, Golshan M, Janizadeh S, Choubin B, Melesse AM, Dineva AA. 2020. Ensemble models of glm, fda, mars,
+and rf for flood and erosion susceptibility mapping: a priority assessment of sub-basins. GeoIn. 37(9):2541–2560.
+https://doi.org/10.1080/10106049.2020.1829101
+Munpa P et al. 2022. Climatic and hydrological factors affecting the assessment of flood hazards and resilience using
+modified undrr indicators: Ayutthaya, thailand. Water. 14(10):1603. https://doi.org/10.3390/w14101603
+Panfilova T et al. 2024. Flood susceptibility assessment in urban areas via deep neural network approach.
+Sustainability. 16(17):7489. https://doi.org/10.3390/su16177489
+Prabnakorn S, Suryadi FX, Chongwilaikasem J, de Fraiture C. 2019. Development of an integrated flood hazard
+assessment model for a complex river system: a case study of the mun river basin, thailand. Modeling Earth Systems
+and Environment. 5(4):1265–1281. https://doi.org/10.1007/s40808-019-00634-7
+Prasad P, Loveson VJ, Das B, Kotha M. 2021. Novel ensemble machine learning models in flood susceptibility
+mapping. GeoIn. 37(16):4571–4593. https://doi.org/10.1080/10106049.2021.1892209
+Pratoomchai W, Kazama S, Ekkawatpanit C, Komori D. 2015. Opportunities and constraints in adapting to flood and
+drought conditions in the upper chao phraya river basin in thailand. International Journal of River Basin
+Management. 13(4):413–427. https://doi.org/10.1080/15715124.2015.1013036
+Razavi Termeh SV, Kornejady A, Pourghasemi HR, Keesstra S. 2018. Flood susceptibility mapping using novel
+ensembles of adaptive neuro fuzzy inference system and metaheuristic algorithms. Sci Total Environ. 615:438–451.
+https://doi.org/10.1016/j.scitotenv.2017.09.262
+Razavi-Termeh SV, Sadeghi-Niaraki A, Razavi S, Choi S-M. 2024. Enhancing flood-prone area mapping: fine-tuning
+the k-nearest neighbors (knn) algorithm for spatial modelling. Int J Digital Earth. 17(1):2311325. https://doi.org/
+10.1080/17538947.2024.2311325
+Rogger M et al. 2017. Land use change impacts on floods at the catchment scale: challenges and opportunities for
+future research. Water Resour Res. 53(7):5209–5219. https://doi.org/10.1002/2017wr020723
+Sakmongkoljit K, Homtong N, Surakotra N, Silaratana N. 2021. Multi-criteria flood susceptibility assessment using
+remote sensing and gis-based approaches in chi river basin, thailand. IOP Conf Ser: Mater Sci Eng. 1163(1):012025.
+https://doi.org/10.1088/1757-899x/1163/1/012025
+Sarkar SK et al. 2022. Developing robust flood susceptibility model with small numbers of parameters in highly fertile
+regions of northwest bangladesh for sustainable flood and agriculture management. Sustainability. 14(7):3982.
+https://doi.org/10.3390/su14073982
+Sarkar D, Saha S, Mondal P. 2021. Gis-based frequency ratio and shannon's entropy techniques for flood vulnerability
+assessment in patna district, central bihar, india. Int J Environ Sci Technol. 19(9):8911–8932. https://doi.org/
+10.1007/s13762-021-03627-1
+Sawangnate C, Chaisri B, Kittipongvises S. 2022. Flood hazard mapping and flood preparedness literacy of the elderly
+population residing in bangkok, thailand. Water. 14(8):1268. https://doi.org/10.3390/w14081268
+Seejata K et al. 2019. Assessment of flood hazard using geospatial data and frequency ratio model in sukhothai
+province, rhailand. In: The 40th Asian Conference on Remote Sensing (ACRS 2019). Vol. 1:MoD1-4. Daejeon,
+Korea. http://acrs2019.sigongji.com/wp/pdf/MoD1-4.pdf
+Shafizadeh-Moghadam H, Valavi R, Shahabi H, Chapi K, Shirzadi A. 2018. Novel forecasting approaches using
+combination of machine learning and statistical models for flood susceptibility mapping. J Environ Manage.
+217:1–11. https://doi.org/10.1016/j.jenvman.2018.03.089
+Singhrattna N, Babel MS, Perret SR. 2009. Hydroclimate variability and its statistical links to the large-scale climate
+indices for the upper chao phraya river basin, thailand. Hydrol Earth Syst Sci. 6:6659–6690. https://doi.org/10.5194/
+hessd-6-6659-2009
+Singkran N. 2017. Flood risk management in thailand: shifting from a passive to a progressive paradigm. Int J Disaster
+Risk Reduct. 25:92–100. https://doi.org/10.1016/j.ijdrr.2017.08.003
+Sriariyawat A et al. 2022. An approach to flood hazard mapping for the chao phraya river basin using rainfall-runoffinundation model. Journal of Disaster Research. 17(6):864–876. https://doi.org/10.20965/jdr.2022.p0864
+Tanoue M, Taguchi R, Nakata S, Watanabe S, Fujimori S, Hirabayashi Y. 2020. Estimation of direct and indirect
+economic losses caused by a flood with long‐lasting inundation: Application to the 2011 thailand flood. Water
+Resour Res. 56(5):e2019WR026092. https://doi.org/10.1029/2019wr026092
+Tehrany MS et al. 2021. Application of an ensemble statistical approach in spatial predictions of bushfire probability
+and risk mapping. J Sens. 2021:1–31. https://doi.org/10.1155/2021/6638241
+Tehrany MS, Pradhan B, Jebur MN. 2015. Flood susceptibility analysis and its verification using a novel ensemble
+support vector machine and frequency ratio method. Stochastic Environmental Research and Risk Assessment.
+29(4):1149–1165. https://doi.org/10.1007/s00477-015-1021-9
+
+28
+
+G. LONG ET AL.
+
+Towfiqul Islam ARM et al. 2021. Flood susceptibility modelling using advanced ensemble machine learning models.
+Geoscience Frontiers. 12(3):101075. https://doi.org/10.1016/j.gsf.2020.09.006
+Vafakhah M, Mohammad Hasani Loor S, Pourghasemi H, Katebikord A. 2020. Comparing performance of random
+forest and adaptive neuro-fuzzy inference system data mining models for flood susceptibility mapping. Arabian J
+Geosci. 13(11):417. https://doi.org/10.1007/s12517-020-05363-1
+Vajeethaveesin T, Panboonyuen T, Lawawironjwong S, Srestasathiern P, Jaiyen S, Jitkajornwanich K. 2022. A
+performance comparison between gis-based and neuron network methods for flood susceptibility assessment in
+ayutthaya province. Trends in Sciences. 19(2):2038. https://doi.org/10.48048/tis.2022.2038
+Wipulanusat W, Nakrod S, Prabnarong P. 2011. Multi-hazard risk assessment using gis and rs applications: A case
+study of pak phanang basin. Walailak Journal of Science and Technology (WJST). 6(1):109–125. https://
+wjst.wu.ac.th/index.php/wjst/article/view/76
+Wu Y, Zhang Z, Qi X, Hu W, Si S. 2024. Prediction of flood sensitivity based on logistic regression, extreme gradient
+boosting, and random forest modeling methods. Water Sci Technol. 89(10):2605–2624. https://doi.org/10.2166/
+wst.2024.146
+Yang H, Zou T, Liu B. 2024. Assessment of urban flood susceptibility based on a novel integrated machine learning
+method. Environ Monit Assess. 197(1):25. https://doi.org/10.1007/s10661-024-13496-z
+Yaseen A, Lu J, Chen X. 2022. Flood susceptibility mapping in an arid region of pakistan through ensemble machine
+learning model. Stochastic Environmental Research and Risk Assessment. 36(10):3041–3061. https://doi.org/
+10.1007/s00477-022-02179-1
+Yodying A et al. 2022. A fuzzy ahp approach to assess flood hazard for area of bang rakam model 60 project in yom river
+basin, northern thailand. Applied Environmental Research. 44(1):108–125. https://doi.org/10.35762/aer.2021.44.1.9
+Zenkoj S, Tebakari T, Dotani K. 2019. Rainfall and reservoirs situation under the worst drought recorded in the upper
+chao phraya river basin, thailand. Journal of Japan Society of Civil Engineers, Ser. G (Environmental Research).
+75(5):115–124. https://doi.org/10.2208/jscejer.75.I_115
+Zhang HW et al. 2024. Using machine learning to develop a stacking ensemble learning model for the ct radiomics
+classification of brain metastases. Sci Rep. 14(1):28575. https://doi.org/10.1038/s41598-024-80210-x
+Zhao G et al. 2021. Analysis of the distribution pattern of chinese ziziphus jujuba under climate change based on
+optimized biomod2 and maxent models. Ecol Indic. 132:108256. https://doi.org/10.1016/j.ecolind.2021.108256
+
+

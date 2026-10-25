@@ -1,0 +1,1338 @@
+Geomatics, Natural Hazards and Risk
+
+ISSN: 1947-5705 (Print) 1947-5713 (Online) Journal homepage: www.tandfonline.com/journals/tgnh20
+
+Fuzzy-decision trees models for ﬂood hazard
+modeling in the Danube Delta
+Romulus Costache , Nicu Ciobotaru , Anca Crăciun , Rabin Chakrabortty &
+Manish Pandey
+To cite this article: Romulus Costache , Nicu Ciobotaru , Anca Crăciun , Rabin Chakrabortty
+& Manish Pandey (2026) Fuzzy-decision trees models for ﬂood hazard modeling
+in the Danube Delta, Geomatics, Natural Hazards and Risk, 17:1, 2624697, DOI:
+10.1080/19475705.2026.2624697
+To link to this article: https://doi.org/10.1080/19475705.2026.2624697
+
+© 2026 The Author(s). Published by Informa
+UK Limited, trading as Taylor & Francis
+Group.
+Published online: 03 Feb 2026.
+
+Submit your article to this journal
+
+Article views: 490
+
+View related articles
+
+View Crossmark data
+
+Full Terms & Conditions of access and use can be found at
+https://www.tandfonline.com/action/journalInformation?journalCode=tgnh20
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+2026, VOL. 17, NO. 1, 2624697
+https://doi.org/10.1080/19475705.2026.2624697
+
+RESEARCH ARTICLE
+
+Fuzzy-decision trees models for flood hazard modeling in the Danube
+Delta
+Romulus Costachea,b,c,d, Nicu Ciobotarua, Anca Crăciuna, Rabin Chakraborttye and Manish Pandeyf
+a
+
+“Danube Delta” National Institute for Research and Development, Tulcea, Romania; bResearch Institute of the University of
+Bucharest, Bucharest, Romania; cNational Institute of Hydrology and Water Management, Bucharest, Romania; dFaculty of Civil
+Engineering, Transilvania University of Brașov, Brașov, Romania; eDepartment of Civil Engineering, American University of Sharjah,
+Sharjah, United Arab Emirates; fMarwadi University Research Center (MURC), Department of Civil Engineering, Faculty of
+Engineering & Technology, Marwadi University, Rajkot, Gujarat, India
+ABSTRACT
+
+ARTICLE HISTORY
+
+This study proposes an innovative methodological framework for assessing flood
+susceptibility in deltaic areas, by integrating fuzzy logic with three decision tree
+algorithms: CART, Random Forest and Alternating Decision Tree. The novelty of the
+research lies in the explicit combination of the ability of fuzzy logic to manage the
+uncertainty and ambiguity of geographical factors with the predictive power and
+interpretability of decision tree algorithms, thus responding to a gap in the specialized
+literature, where these methods are often applied separately or without a clear com­
+parative justification. The methodology is justified by the specific complexity of deltaic
+areas, characterized by low altitudes, multiple hydrological interactions and variable
+anthropogenic influences, which classical or ‘black-box’ models incompletely capture.
+The study uses eight determinants, weighted by fuzzy coefficients validated by histori­
+cal data, and evaluates the performance of the models using ROC, AUC and statistical
+indicators. The results show excellent performance for all models (AUC > 0.90), high­
+lighting relevant functional differences: Fuzzy-CART offers a conservative approach,
+Fuzzy-RF ensures the highest accuracy and stability, and Fuzzy-ADT provides a balanced
+and nuanced assessment. The study provides a robust and transparent tool for flood
+risk management in the Danube Delta.
+
+Received 7 October 2025
+Accepted 24 January 2026
+KEYWORDS
+
+Danube Delta; flood
+susceptibility; fuzzy logic;
+decision trees ensembles;
+Romania
+
+1. Introduction
+Delta areas around the globe are some of the most vulnerable ecosystems in the context of global climate
+change. Thus, on the one hand, their existence is threatened by the rise in the level of the adjacent seas or
+oceans, while on the other hand, the components within these ecosystems can be affected both by floods,
+the frequency and severity of which is continuously increasing, and by drought periods that have
+multiplied (Al-Juaidi et al. 2018). In the context of increasing climate change and rapid urbanisation,
+flood risk has become a major challenge for the built environment, especially in low-lying, riparian or
+coastal areas. Extreme weather events, such as torrential rains or rising water levels, can cause significant
+damage to buildings, affecting not only structural components but also the functionality and safety of
+residents (Bentivoglio et al. 2022). A large number of regions around the world experience natural disasters
+due to excessive water every year. There is no doubt that floods are one of the most destructive natural
+hazards in terms of their economic costs and fatalities. Approximately 200 million people are affected by
+these hazards every year on a global scale (Ilia et al. 2022). For this reason, there must be a permanent
+improvement of the means of defence against these natural hazards. Therefore, the government authorities
+in each country heavily affected by floods are obliged to invest more and more funds to reduce the damage
+caused by these disasters. In the European Union, it is well known that the measures taken by the member
+countries must be aligned according to the European Directive on Floods 2007/60/EC (Hinge et al. 2024).
+Thus, all Member States of the European Union must develop flood risk management plans at river basin
+CONTACT Romulus Costache
+
+romuluscostache2000@yahoo.com; Anca Crăciun
+
+anca.craciun@ddni.ro
+
+© 2026 The Author(s). Published by Informa UK Limited, trading as Taylor & Francis Group.
+This is an Open Access article distributed under the terms of the Creative Commons Attribution License (http://creativecommons.org/licenses/by/4.0/), which permits
+unrestricted use, distribution, and reproduction in any medium, provided the original work is properly cited. The terms on which this article has been published allow
+the posting of the Accepted Manuscript in a repository by the author(s) or with their consent.
+
+2
+
+R. COSTACHE ET AL.
+
+level and also adapt their legislation in the field in accordance with the provisions of the Flood Directive
+2007/60/EC. For example, Romanian legislation includes aspects related to good practices regarding
+adaptation measures applicable to existing buildings and new buildings located in flood zones
+(Costache et al. 2024).
+At the same time, the work of researchers in the field of flood defence is becoming increasingly
+important, as long as they are able to use the latest techniques to quickly determine both potential affected
+areas and the most appropriate flood mitigation measures (Başaran‐Uysal et al. 2014).
+A number of mathematical models have been formulated and applied by various scientists in the
+specialised scientific literature over the past few years in order to estimate the susceptibility of deltaic areas
+to flooding (Bhattarai et al. 2024). Hydrological techniques traditionally used for analysing rivers and
+floodplains, such as data-driven analysis or rainfall-runoff models, cannot provide a comprehensive
+understanding of these systems (Ongdas et al. 2020). GIS and remote sensing have made significant
+contributions to the advancements in flood forecasting and modelling in recent years, enabling flood
+models to be more accurate and efficient (Singha et al. 2025).
+There is a significant increase in the quality of the results of the use of flood susceptibility estimation
+methods worldwide. Thus, in scientific works dedicated to this field, the use of modern methods from the
+field of artificial intelligence has begun to predominate. Estimating flood susceptibility based on machine
+learning algorithms has many advantages. These algorithms can handle large volumes of data, complex
+nonlinear relationships and interactions between hydrological, geomorphological and anthropogenic
+factors, providing high accuracy of results (Mehravar et al. 2023). They also allow easy integration of
+GIS data and multiple sources of information. However, there are also disadvantages. Many models
+operate as ‘black boxes’, being difficult to interpret for decision-makers. Performance strongly depends on
+the quality of the input data, and overfitting and the need for parameter calibration can affect the
+generalisability of the results.
+Further, we can list the following models used for floods and other natural hazards susceptibility
+estimation: deep learning neural network (Kumar et al. 2023), CatBoost (Lyu and Yin 2023), support
+vector machine (Tehrany et al. 2015), logistic regression (Lyu et al. 2024), rotation forest (Li and Hong
+2023), naïve bayes (Chen et al. 2020), adaptive neuro-fuzzy inference system (Termeh et al. 2018), adaptive
+boosting (Lyu et al. 2025) or boosted regression trees (Sarwar et al. 2025). Often, to increase the accuracy
+of the final results, these methods are used in combination with bivariate statistics, multicriteria decisionmaking models or fuzzy logic (Sahana and Patel 2019; Akay 2021; Parsian et al. 2021). There is a general
+agreement that ensemble and hybrid models significantly enhance flood prediction capabilities, so new
+ensemble models should be further investigated.
+Considering the above, this study aims to exemplify how flood hazard in the Danube Delta can be
+determined by the Fuzzy Logic method integrated with decision tree models such as: Classification and
+Regression Trees (CART), Alternating Decision Tree (ADT) and Random Forest (RF). It is very important
+to mention that the results obtained can be validated using ROC Curve method. It should be clarified the
+fact that decision tree models and fuzzy logic are preferred for estimating flood susceptibility in a delta area
+due to their ability to handle complex data and uncertainties. Decision trees are easy to interpret and can
+model non-linear relationships, while fuzzy logic allows for dealing with data imprecision and variability of
+natural phenomena. Both techniques are flexible and can integrate multiple variables, essential in flood risk
+assessment.
+
+2. Study area
+The Danube Delta, the area on which this study is focused, is located in the easternmost part of Romania
+(Figure 1). It should be noted that the study covers the Romanian sector of the Danube Delta (overlapping
+Tulcea and Constanța counties). It has an area of approximately 5600 km2, distinguishing itself as one of
+the most complex ecosystems in Europe. Being a wetland of international importance (Biosphere Reserve),
+studying the potential for flooding is mandatory in order to reduce the potential damage generated by
+these phenomena. The altitudes of the study area range between 0 m (a value with a very extensive
+presence within the Danube Delta) and 12 m on the highest banks. These low altitudes, together with the
+presence of numerous watercourses directly connected to the Danube River, make the Danube Delta an
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+3
+
+Figure 1. Study area location.
+
+area vulnerable to flooding. It is worth mentioning that within this territory there are 24 settlements and
+one city (Sulina), which in total quantifies a population of 21500 inhabitants.
+The most destructive floods in Danube Delta occurred in: 1895, 1926, 1942, 1970, 1988, 2006 and 2010
+(Costache et al. 2024). The highest flow of the Danube was recorded during the historic flood of 2010
+(16,060 m3/s). The localities in the agricultural area of Sireasa suffered, at that time recording significant
+
+4
+
+R. COSTACHE ET AL.
+
+damage to households and infrastructure. According to several summary reports, an impressive number of
+houses and an impressive number of household annexes were flooded, and in terms of infrastructure, the
+roads in the localities, the communal roads and the county road were affected.
+
+3. Materials and methods
+3.1. Data used
+3.1.1. Flood inventory
+The first dataset used in this work refers to the areas previously affected by floods. These areas were
+extracted from Landsat 5, 7 and 8 and Sentinel-2 satellite images and were verified with official data from
+the General Inspectorate for Emergency Situations. It should be noted that the Landsat series used in the
+present research represent an U.S. system managed by NASA and the Landsat 5 was launched starting
+with 1st March 1984 (Krivoguz et al. 2023). Meanwhile Sentinel-2 satellite images are made available
+from 23rd June 2015 through Copernicus Programme developed by European Space Agency and the
+European Comission (Atefi and Miura 2022). Regarding satellite images, pixels related to flood-affected
+areas were extracted using supervised classification in conjunction with the NDVI index. NDVI was
+selected in combination with supervised classification because it manages to significantly improve the
+identification of flooded areas, by increasing class separability, reducing spectral confusion and high­
+lighting the impact of floods on vegetation, leading to more accurate and robust results (Islam et al.
+2023). Additionally, it is worth to mention that the flood records include events that occurs in the period
+between 2000 and 2025. A total number of 101937 flood pixels were inventoried in order to be used in
+the modelling. An equal number of non-flood pixels were randomly placed across the study area. In
+order to be used in the training and validation processes of the models applied in this study, the dataset
+was divided into training (70%) and validating (30%). This sampling provides a compromise between
+the amount of data required for the model to learn the relevant patterns and sufficient variability in the
+evaluation set to estimate the model's actual performance on unknown data, thereby reducing estimation
+bias (Lopez et al. 2023). According to the literature (Pradhan et al. 2023), in order to increase the
+precision and objectivity of the results obtained, a dataset representing areas not affected by floods with
+an area equal to that of the previously affected areas was also generated. These were also divided into
+training (70%) and validating (30%) dataset. The entire dataset will represent the dependent variable in
+the modelling process. Thus, areas with the presence of floods will be coded with 1 while areas
+characterised by their absence will be coded with 0.
+3.1.2. Flood predictors
+In this case, to determine the spatial variation of flood susceptibility within the Danube Delta, the
+following 8 geographical factors with a high influence on the dynamics of water at the land surface
+were taken into account: land use (Figure 2a), distance from river (Figure 2b), elevation (Figure 2c), slope
+(Figure 2d), hydrological soil groups (Figure 2e), lithological groups (Figure 2f), distance from water
+bodies (Figure 2g) and altitude above channel (Figure 2h). The conditioning factors were mainly selected
+according to the literature (Sahana and Patel 2019; Akay 2021; Sarwar et al. 2025).
+It is worth mentioning that the Digital Elevation Model (DEM) was the primary database for
+morphometric factors such as altitude, slope and altitude above channel. The DEM for the study area
+was extracted from the Shuttle Radar Topographic Mission (SRTM) database at a spatial resolution of
+30 m. It should be noted that all factors were converted in raster format at the same spatial resolution
+like the DEM. The remaining 5 factors were based on vector data such as: Digital Geological
+Map of Romania, 1:200,000; Digital Soil Map of Romania, 1:200,000; Corine Land Cover 2018 and
+Romanian Water Cadaster in GIS format. The 8 factors mentioned above will be briefly presented
+below.
+Land use is a very important factor in determining flood hazard because its properties decisively
+influence the way water behaves at ground level (Lyu and Yin 2023). Thus, its most important character­
+istic is roughness. In the case of the study area, 11 land use classes were identified, of which the largest
+extensions belong to: marsh, agriculture areas and shrubs.
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+5
+
+Figure 2. Flood conditioning factors (a) Land use; (b) Distance from river; (c) Elevation; (d) Slope. Flood conditioning
+factors (e) Hydrological Soil Groups; (f) Lithological groups; (g) Distance from water bodies; (h) Altitude above channel.
+
+Distance from river is another geographic factor that plays a decisive role in the possibility of a hydrological
+hazard such as flooding. Logically, the closer a surface is to a watercourse, the higher the probability of the
+hazard occurring (Ren et al. 2024). For the study area, the following 8 distance intervals were established:
+0–50 m, 50.1–100 m, 100.1–150 m, 150.1–200 m, 200.1–400 m, 400.1–700 m, 700.1–1000 m and >1000 m.
+
+6
+
+R. COSTACHE ET AL.
+
+Figure 2. (Continued)
+
+Elevation is a morphometric factor derived from the Digital Elevation Model. The consideration of
+elevation for determining flood hazard is crucial because water in its natural movement tends to flow from
+areas with a high altitude to the lowest (Mabdeh et al. 2024). For the Danube Delta the following 8
+elevation classes have been established: 0–1 m, 1.1–2 m, 2.1–3 m, 3.1–4 m, 4.1–5 m, 5.1–6 m, 6.1–7 m
+and >7 m.
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+7
+
+Slope is the most important factor taken into account for determining the susceptibility to floods
+because depending on its values the flow of water from the land surface is oriented in a certain direction
+(Aydin and Iban 2023). It was derived from the Digital Elevation Model and for the study area the
+following classes of values were established: 0–1°, 1.1–2°, 2.1–3°, 3.1–4°, >4°.
+Hydrological Soil Groups is the fifth factor taken into account for the derivation of flood hazard in the
+Danube Delta. This factor is important because it regulates the speed of water infiltration into the soil,
+because depending on the hydrological soil group, the hydraulic conductivity differs. Infiltration has the
+highest speeds in the case of hydrological soil group A and the lowest speeds in the case of hydrological soil
+group D (Ghosh et al. 2022). In the case of the Danube Delta, all 4 hydrological soil groups (A−D) are
+present, the largest areas being occupied by group A and group C.
+Lithological groups is another factor that must be taken into account in determining flood hazard for a
+given region. Along with soil groups, this factor controls the vertical infiltration of water into the soil
+(Costache 2019a). A total of eight lithological categories have been identified for the study area. By far the
+largest areas are occupied by sands, gravels and river deposits. Loess deposits are also present but in a
+much smaller proportion.
+Distance from water bodies is another geographic factor that plays an important role in drawing a clear
+picture of the flood susceptibility of a certain area. As in the case of distance from rivers, the closer a
+surface is to a body of water, the higher the probability of the hazard occurring (Hoang and Liou 2024).
+For the study area, the following 8 distance intervals were established: 0–50 m, 50.1–100 m, 100.1–150 m,
+150.1–200 m, 200.1–400 m, 400.1–700 m, 700.1–1000 m and >1000 m.
+Altitude above channel establishes the vertical distance of a point on the land surface from the thalweg
+of the nearest watercourse (Costache et al. 2024). The shorter this distance is, the higher the probability of
+a flood occurring at that point. For the Danube Delta, the following 8 altitude classes above channel have
+been established: 0–1 m, 1.1–2 m, 2.1–3 m, 3.1–4 m, 4.1–5 m, 5.1–6 m, 6.1–7 m and >7 m.
+A summary of data sources of flood conditioning factors and their resolution/scale is presented in
+Table 1.
+An important factor for defining flood susceptibility is also rainfall. However, in this case, given that
+rainfall values have very low variations across the study area, it was not taken into account.
+The defined classes of factors will be used in the flood hazard modelling process. They will be assigned
+Fuzzy Logic coefficients which will further constitute input data in decision tree models.
+3.2. Methods
+3.2.1. Linear support vector machine (LSVM) for feature selection
+LSVM was selected in this paper to determine the prediction ability of the flood conditioning factors. This
+is primarily a very stable classification model being frequently used in feature selection studies. LSVM is
+characterised by a decision hyper-plane whose boundaries are defined by maximising the margin between
+the dependent variable classes. The coefficients (weights) associated with each feature in the hyperplane
+equation provide a direct measure of their importance. The higher the absolute value of a coefficient, the
+more significant the contribution of that feature to decision making. Thus, the prediction ability of the
+flood conditioning factors is achieved by sorting these coefficients in a descending order from the point of
+view of their value. Compared to Random Forest (used for modelling in the present research), whose
+variable importance can be influenced by tree structure and data distribution, LSVM reduces the bias
+associated with redundant variables and contributes to obtaining an optimal subset of explanatory factors.
+Table 1. Flood conditioning factors data sources and resolution/scale.
+Factor
+Land use
+Distance from river
+Elevation
+Slope
+Hydrological soil groups
+Lithological groups
+Distance from water bodies
+Altitude above channel
+
+Spatial resolution/scale
+100 m
+1:50,000
+30 m
+30 m
+1:200,000
+1:200,000
+1:50,000
+30 m
+
+Data source
+Corine Land Cover, 2018 (European Environment Agency (EEA))
+National Water Cadastre of Romania
+DEM (Shuttle Radar Topographic Mission)
+DEM (Shuttle Radar Topographic Mission)
+Digital Map of Soils from Romania
+Digital Geological Map of Romania
+National Water Cadastre of Romania
+DEM (Shuttle Radar Topographic Mission)
+
+8
+
+R. COSTACHE ET AL.
+
+The prediction ability determination is based on the following mathematical relationship (Costache
+2019b):
+f (x ) = sign (wT
+
+a + b)
+
+(1)
+
+where: wT represents the inverse weight matrix that is associated to each flood conditioning factor, a = (a1,
+a2, ...., a8) represents the input vector which includes the 8 flood conditioning factors, while b is assigned
+to the offset measured from the hyper-plane origin.
+3.2.2. Fuzzy logic
+A fuzzy logic equation can be applied to complex problems in a straightforward way. There are several
+factors that might affect a region's susceptibility to climate change, such as high elevation, low vegetation
+cover, and a history of heavy rainfall. These factors could be considered to be associated with high
+susceptibility to climate change. As an alternative, an area with low elevation, high vegetation cover, and a
+history of mild rainfall might be categorised as having low susceptibility. With fuzzy logic, it is possible to
+combine these different factors in order to obtain a more accurate and nuanced assessment of flood
+susceptibility. It is generally considered that fuzzy logic has a lot of potential to be a powerful tool for
+assessing flood susceptibility as it gives the ability to represent complex and uncertain information in a way
+conventional binary logic cannot. A fuzzy logic approach can be used to analyse multiple factors that
+contribute to flooding, allowing decision-makers to come up with a more accurate understanding of
+potential risks, and take appropriate measures to mitigate those risks, using the fuzzy logic approach (Kaya
+and Derin 2023).
+There are two widely used tools in the GIS environment that facilitate the use of this specific technique:
+fuzzy overlay tool and also the fuzzy membership tool. It is the pixels of each flood predictor factor in the
+fuzzy set that are used to detect flood susceptibility. As a result of fuzzy logic, the susceptible pixels are
+assumed to be ‘1’, whereas pixels that are non-susceptible to floods are taken as ‘0’. Since there is not a
+common agreement in the scientific world regarding the manner on how to identify fuzzy membership
+functions, there are a number of approaches to this problem. In the present work the GIS fuzzy
+membership tool was used to derive the fuzzy membership function (Nikolova and Zlateva 2017). It is
+very important to mention that, in order to establish the fuzzy coefficient, the expert judgement was
+involved in this procedure. Moreover, it should be noted that they were calibrated via expert consensus
+from hydrologists and validated against historical flood data. The values were normalised between ‘0’ and
+‘1’ as a result of which the generated fuzzy values were used as the relative weights for each flood predictor
+classes based on their derived values.
+The mathematical equation used to derive the Fuzzy coefficients, based on expert judgement, has the
+following form:
+
+f (ai) =
+
+bi
+max(b)
+
+(2)
+
+where bi is the weight assigned to ai class/category.
+It should be noted that for the already classified predictors (e.g. slope, altitude, distance from rivers) and
+categorised predictors (e.g. land use, hydrological soil groups) there was not involved a specific member­
+ship function type.
+In order to assign the fuzzy coefficients to the predictors classes and categories the ArcGIS 10.8 software
+was used.
+The Fuzzy Logic coefficients presented in the Table 2 reflect the degree of susceptibility to flooding of
+the different classes of factors, each having values between 0 and 1, where 1 indicates a maximum risk and
+0 a zero risk. By analysing each factor and comparing the classes, several essential aspects can be
+highlighted.
+First, the factors related to slope (Slope) clearly show that areas with low slopes (0–1°) have the
+maximum coefficient (1.00), indicating high vulnerability to water accumulation, while steep slopes (>4°)
+do not favour water retention and receive a coefficient of 0 (Table 2). This decreasing pattern is similar to
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+9
+
+Table 2. Fuzzy logic coefficients using for weighting factor
+classes/categories.
+Factors/classes categories
+Class/categories
+Slope (°)
+[1] 0–1
+[2] 1.1–2
+[3] 2.1–3
+[4] 3.1–4
+[5] >4
+Altitude (m)
+[1] 0–1
+[2] 1.1–2
+[3] 2.1–3
+[4] 3.1–4
+[5] 4.1–5
+[6] 5.1–6
+[7] 6.1–7
+[8] >7
+Distance from river (m)
+[1] 0–50
+[2] 50.1–100
+[3] 100.1–150
+[4] 150.1–200
+[5] 200.1–400
+[6] 400.1–700
+[7] 700.1–1000
+[8] >1000
+Land use
+[1] Forests, sands
+[2] Vineyards, fruit trees, shrubs
+[3] Agriculture areas
+[4] Pastures
+[5] Built-up areas, marsh, river, water bodies
+Altitude above channel (m)
+[1] 0–1
+[2] 1.1–2
+[3] 2.1–3
+[4] 3.1–4
+[5] 4.1–5
+[6] 5.1–6
+[7] 6.1–7
+[8] >7
+Distance from water bodies (m)
+[1] 0–50
+[2] 50.1–100
+[3] 100.1–150
+[4] 150.1–200
+[5] 200.1–400
+[6] 400.1–700
+[7] 700.1–1000
+[8] >1000
+Lithology
+[1] Sands, gravels, river deposits
+[2] Loess deposits
+[3] Limestone, conglomerates
+[4] Clay shale, green shale
+[5] Sandstone
+Hydrological Soil Groups
+[1] A
+[2] B
+[3] C
+[4] D
+
+Fuzzy coefficient
+
+1.00
+0.38
+0.15
+0.07
+0.00
+1.00
+0.67
+0.44
+0.28
+0.16
+0.09
+0.03
+0.00
+1.00
+0.66
+0.43
+0.27
+0.17
+0.14
+0.07
+0.00
+0.00
+0.08
+0.23
+0.57
+1.00
+1.00
+0.67
+0.44
+0.28
+0.16
+0.09
+0.03
+0.00
+1.00
+0.68
+0.45
+0.31
+0.16
+0.11
+0.07
+0.00
+0.00
+0.11
+0.23
+0.50
+1.00
+0.00
+0.12
+0.22
+1.00
+
+that in the case of altitude and relative altitude to the channel, where low altitude values (0–1 m) are most
+prone to flooding, while higher altitudes (>7 m) become almost immune (Table 2). Interestingly, the
+decrease in coefficients with increasing altitude is gradual and relatively smooth, suggesting a direct
+correlation between height above water level and flood risk.
+Regarding distance from the river or water bodies, we observe a similar pattern: immediate proximity
+(0–50 m) is associated with the maximum coefficient (1.00), and with distance, the risk progressively
+decreases to 0. However, the difference between the river and other water bodies is reflected in the
+
+10
+
+R. COSTACHE ET AL.
+
+intermediate values: for example, at distances of 50–100 m, the coefficient for the river is 0.66, and for
+water bodies it is 0.68, indicating a very close sensitivity. These fine variations show that the type of water
+source can slightly influence the intensity of the risk.
+The Land Use factor introduces another dimension. Here, built-up areas, marshes or water surfaces receive
+the maximum value (1.00), reflecting their high vulnerability to flooding, while forests and sands have a zero
+coefficient (0.00), due to their high absorption or drainage capacity. Intermediate classes, such as pastures (0.57)
+or agricultural land (0.23), suggest a medium exposure, which underlines the importance of anthropogenic
+intervention in modifying the risk. An interesting contrast arises between the lithology and hydrological groups
+of soils. For example, soils in group D, characterised by low permeability, receive the maximum coefficient
+(1.00), which is comparable to the sandstone in the lithology, also with a value of 1.00. In contrast, sand and
+gravel deposits, although intuitively seem permeable, receive a value of 0.00, confirming their protective role.
+The differences between these classes show that the texture and geological composition can amplify or diminish
+the effects of floods.
+In conclusion, the comparative analysis of the Fuzzy Logic coefficients highlights a unitary logic:
+proximity to water, low altitude, low slope, intense anthropogenic use and low permeability of soils are
+the main risk factors. At the same time, the comparison between the factors shows that, regardless of their
+nature (geomorphological, hydrological or anthropogenic), the classes associated with water retention or
+accumulation consistently receive high values, confirming the robustness of the evaluation method.
+3.2.3. Classification and regression trees (CART)
+The CART method is a non-parametric machine learning technique used to build predictive models in the
+form of a decision tree (Choubin et al. 2019). In the context of flood susceptibility analysis, CART is used
+to classify spatial units (pixels, polygons or sub-basins) according to the probability of being affected by
+floods, based on determinants such as altitude, slope, distance from the river, soil type or rainfall.
+A decision tree consists of decision nodes, branches, and leaves (classes or values) (Abedi et al. 2022).
+The model divides the initial data set into increasingly homogeneous subsets using binary partitioning
+rules. The choice of the partitioning attribute at a node is done by minimising impurity, usually measured
+by the Gini index for classification or the mean square error for regression (Hitouri et al. 2024).
+For classification, the impurity of a node t is:
+Gini (t ) = 1
+
+C
+i =1
+
+p (i|t )2
+
+(3)
+
+where C is the number of classes (e.g. ‘susceptible’ and ‘non-susceptible’), and p(i∣t) is the proportion of
+instances of class i in node t.
+The process of building the tree is performed iteratively:
+1. Choosing the attribute and the splitting threshold that minimises impurity.
+2. Splitting the data set into two subsets.
+3. Repeating the steps until a stopping criterion is reached (maximum depth, minimum number of
+observations in the leaf, etc.).
+A major advantage of CART for flood susceptibility is its interpretability: the resulting decision rules can
+be expressed simply, for example: ‘If altitude <200 m and distance from river <500 m, then the area has
+high flood susceptibility.’ In addition, the model can handle both numerical and categorical variables, and
+allows the assessment of the relative importance of each factor. This is useful for identifying key variables
+that influence the susceptibility of the land to flooding. In conclusion, CART provides a robust and easyto-interpret framework for flood risk modelling, transforming complex data into clear decision rules,
+useful for both research and natural risk management.
+3.2.4. Random forest
+Random Forest (RF) is an ensemble algorithm, developed as an improvement over simple decision tree
+methods (such as CART) (Abedi et al. 2022). The central idea is to combine the predictions of multiple
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+11
+
+trees, built independently, to obtain a more robust, accurate, and stable model. In flood susceptibility
+analysis, RF is used to classify or estimate the probability of an area being affected, based on factors such as
+elevation, slope, distance from watercourses, soil type, or rainfall intensity.
+The method is based on two fundamental principles (Khajavi and Rastgoo 2023):
+Bootstrap aggregating (bagging) – each tree in the forest is trained on a sample drawn with regression
+from the initial dataset.
+Random variable selection – at each node of the tree, only a random subset of predictors is considered
+for splitting, which reduces the correlation between the trees.
+For classification, the final prediction is obtained by majority vote:
+where ht(x) is the prediction of y tree, and T is the total number of trees included in the forest.
+An important aspect of Random Forest is the ability to calculate the importance of variables. This is
+done by measuring the decrease in impurity (e.g. Gini index or mean square error) associated with
+each variable or by evaluating the increase in error when the variable is permuted (França Pereira
+et al. 2023).
+Advantages of RF for flood susceptibility include:
+•
+•
+•
+•
+
+High accuracy: the combination of trees reduces the risk of overfitting.
+Robustness: the model handles data noise and correlated variables well.
+Flexibility: it can handle both numeric and categorical variables.
+Explainability: the analysis of the importance of variables allows the identification of the most relevant
+factors (e.g. distance from the river may have a greater contribution than slope).
+
+3.2.5. Alternating decision tree
+Alternating Decision Tree (ADT) is an extension of classical decision trees, combining the hierarchical
+structure of the tree with a boosting-based scoring mechanism (Costache et al. 2022). Unlike CART, where
+each observation follows a single path from the root to a leaf, in ADT each observation can follow multiple
+paths and accumulate a total score. This score determines the class membership or the estimated value.
+An ADT consists of two types of nodes:
+• Decision nodes, which contain ‘if–then’ conditions (e.g. ‘slope > 5°’).
+• Prediction nodes, which contain a numerical value (positive or negative) that contributes to the final
+score.
+The tree construction is based on the AdaBoost algorithm, which iteratively adds nodes to
+improve the model’s performance. At each iteration, the feature and threshold that maximises the
+reduction in classification error are selected, and the scores are adjusted according to misclassified
+observations.
+The final score for an observation x is (Sachdeva and Kumar 2022):
+
+F (x ) =
+
+M
+m =1
+
+am hm (x )
+
+(5)
+
+where:
+M is the total number of rules added;
+hm(x) is the weak classifier (decision rule added at step m);
+am is the weighting coefficient of the rule, established according to its performance.
+The classification is based on the following equation:
+Thus, if F(x) > 0, the area is classified as susceptible to flooding, and if F(x) < 0, as unsusceptible. In the
+case of regression (estimation of a numerical index of susceptibility), F(x) is interpreted directly as the
+predicate value.
+The advantages of ADT over CART include:
+• Greater predictive power, due to boosting.
+• More flexible rules, allowing the same observation to be influenced by multiple conditions simultaneously.
+
+12
+
+R. COSTACHE ET AL.
+
+• Interpretability, as scores can be analysed to understand the contribution of each factor (elevation,
+slope, soil, precipitation, etc.).
+In conclusion, Alternating Decision Trees represent a powerful tool for modelling flood susceptibility, as it
+combines the robustness of boosting with the clarity of decision rules, providing both precise and explainable
+results.
+Weka 3.8.6 software packages were used to apply the machine learning models and also for feature
+selection procedure.
+3.2.6. Validation methods
+ROC Curve is a tool used to evaluate the performance of classification models applied in flood suscepti­
+bility analysis. The ROC curve illustrates the trade-off between sensitivity and specificity for different
+decision thresholds (Costache et al. 2024).
+• Sensitivity (True Positive Rate—TPR) represents the proportion of floodplains correctly identified:
+
+TPR =
+
+TP
+TP + FN
+
+(7)
+
+Specificity (False Positive Rate—FPR) represents the proportion of floodplains correctly identified:
+
+FPR =
+
+FP
+FP + TN
+
+(8)
+
+where TP = true positive, TN = true negative, FP = false positive, FN = false negative.
+The ROC curve is the plot of TPR versus FPR. The model performance is summarised by AUC (Area
+Under Curve):
+AUC = 1 → perfect classification,
+AUC = 0.5 → random performance.
+Thus, ROC and AUC provide an objective criterion for validating flood susceptibility models and
+comparing between different algorithms.
+The workflow used in this study is schematically shown in Figure 3.
+Also, in order to emphasise the comparation between the three models performances there were also
+computed the statistical metrics like Sensitivity, Specificity, Accuracy and K-index.
+
+4. Results
+4.1. Feature selection
+In this section, the results of the LSVM model used to estimate the predictive ability of flood conditioning
+factors are presented. According to Figure 4, the highest predictive ability is Slope with a value of 0.66,
+followed by: altitude above channel (0.54), altitude (0.46), land use (0.33), distance from rivers (0.31),
+lithology (0.25), distance from water bodies (0.21) and hydrological soil groups (0.18). Since all variables
+considered obtained a score greater than 0, they were taken into account for the final determination of
+Flood Susceptibility by the 3 fuzzy ensemble models.
+Additionally, to feature selection, the multicollinearity analysis for the predictors was done. Thus, the
+Tolerance (TOL) and Variance Inflation (VIF) were computed for all the eight factors (Table 3). TOL
+values range from 0.338 to 0.802, exceeding the critical threshold of 0.1, indicating that none of the
+variables is strongly correlated with the others. Similarly, VIF values range from 1.067 to 3.383, well
+below the critical threshold of 5 (or 10, according to some authors), above which multicollinearity
+becomes problematic. Even the factors with the highest VIF values, such as distance from the river and
+distance from water bodies, remain within acceptable ranges. These results demonstrate that the
+relationships between the factors are relatively independent, and collinearity between the variables is
+low, allowing their simultaneous use in the models without distorting the estimates or the importance of
+each factor.
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+Figure 3. Schematic representation of workflow used in the present study.
+
+Figure 4. Predictive ability of flood conditioning factors using LSVM.
+
+13
+
+14
+
+R. COSTACHE ET AL.
+
+Table 3. The multicollinearity
+independent variables.
+Factor
+Slope
+Altitude
+Distance from river
+Land use
+Altitude above channel
+Distance from water bodies
+Lithology
+Hydrological soil groups
+
+TOL
+0.342
+0.474
+0.338
+0.802
+0.773
+0.394
+0.368
+0.728
+
+analysis
+
+for
+VIF
+2.071
+1.126
+3.383
+1.067
+1.218
+3.353
+2.654
+1.266
+
+Figure 5. Optimally pruned tree used for the Fuzzy-CART model.
+
+4.2. Flood susceptibility results
+4.2.1. Fuzzy-CART
+The Fuzzy Logic coefficients determined in the previous section were used as independent input data for the
+CART model. The decision tree obtained had a maximum depth of 3 levels, which indicates a medium
+complexity of the relationships between predictors. The total number of terminal nodes (leaves) was 6
+(Figure 5), each representing a unique combination of factors associated with a specific level of susceptibility:
+high, medium or low. In the splitting process, the criterion used was the Gini index, which allowed the choice
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+15
+
+Figure 6. Importance of flood predictors in Fuzzy ensemble models.
+
+of optimal separation thresholds. The model was validated by the cross-validation method (10 fold), obtaining
+an overall accuracy of 82% and an AUC of 0.87, which indicates a good performance.
+Another important step in determining flood susceptibility using the Fuzzy-CART model was to
+determine the importance of each flood predictor. The analysis of the importance of the variables showed
+that slope was the most influential factor (relative importance of 0.25), followed by distance from river
+(0.21), land use (0.14), altitude (0.1), distance from water bodies (0.09), and with lower importance
+lithology and hydrological group of the soil (0.05 each) (Figure 6). This confirms that slope, proximity to
+water sources and terrain height are the main predictors of risk.
+4.2.2. Fuzzy-RF
+The model was built using a dataset with relevant factors (slope, elevation, distance from river, distance
+from water bodies, land use, lithology and soil hydrological group). To ensure robustness, a number of 500
+decision trees (n_estimators = 500) were configured, each generated by randomly selecting predictors and
+samples. The mtry parameter (number of candidate variables for each split) was set to 3, which allowed for
+good diversity of the trees and reduced the risk of excessive correlation between them. The results showed
+that the overall accuracy of the model was approximately 87%, and the AUC value = 0.91, which confirms
+a superior performance compared to a single CART tree. This increase is due to the ‘majority voting’
+mechanism through which Random Forest combines the decisions of individual trees, reducing overfitting
+and improving the stability of the predictions.
+Regarding the importance of the variables, the analysis based on the Mean Decrease in Gini and the
+Mean Decrease in Accuracy showed that:
+• Distance from the river was the most influential variable (relative importance 0.24).
+• Slope ranked second (0.21).
+• Altitude had a significant weight (0.20), especially by differentiating built-up or agricultural areas.
+• Altitude above channel and distance from water bodies had moderate importance (0.10 and 0.08).
+• Lithology and hydrological soil groups and land use had a lower influence (0.03).
+An important feature of Random Forest is the ability to highlight the stability of decision rules. For
+example, most trees confirmed that areas <100 m from the river and <2 m in elevation are consistently
+classified as ‘high susceptibility’. At the same time, by aggregating trees, the cases of misclassification for
+intermediate areas (e.g. 200–400 m from the river), where simple CART could oscillate between medium
+and low risk, were reduced.
+The model was validated by Out-of-Bag (OOB error), which had a value of 13%, confirming the
+internal consistency of the forest of trees.
+In conclusion, Random Forest not only improves the accuracy compared to a single tree, but also
+provides a more robust hierarchy of predictors and better generalisation of the results. By consistently
+
+16
+
+R. COSTACHE ET AL.
+
+identifying distance from the river and elevation as dominant factors, the model proves to be a powerful
+tool for delimiting areas with high susceptibility to floods.
+4.2.3. Fuzzy-ADT
+In the decision tree shown in Figure 8, each oval node represents a rule (predictor factor), and the
+green rectangular nodes represent numerical scores (coefficients) that accumulate along the decision
+path. The ADT model works differently from a classic tree, because it does not provide a direct
+classification through the leaves, but through the sum of the weights encountered along the path
+travelled in the tree.
+Regarding the top-level nodes, the Tree starts with two dominant factors: slope and altitude (Figure 6).
+These are used as input rules, suggesting that the model considers fundamental geomorphological
+parameters as determinants for flood risk delineation.
+Regarding the branching by slope (Slope), located on the left branch, it is observed that slope is followed
+by distance from the river (D.F.R.) and then by HSG (Hydrological Soil Groups). The associated
+coefficients (0.38 and 0.14) show that these variables contribute significantly to the susceptibility score.
+Subsequently, the tree introduces detailed factors: distance from water bodies (D.F.W.B.) with a coefficient
+of 0.23 and land use with 0.12. This chain suggests a progressive logic: flat lands, close to the river and with
+soils from a certain hydrological group are more susceptible, and land use adds additional nuances (e.g.
+built-up areas → increased risk).
+The right branch shows that altitude combines with other factors: altitude above the channel (A.A.C.)
+(coefficient 0.65) and again HSG (coefficient 0.32). The high importance of the coefficient for A.A.C.
+confirms the essential role of the relative height to the riverbed level in defining the risk.
+In an ADT, the final score of each observation is the sum of the numerical values (from the green
+nodes) accumulated along the way. Thus:
+A path that includes high values (for example, 0.65 for A.A.C. and 0.32 for HSG) indicates a high
+susceptibility.
+A path with low values (0.12 for land use or 0.14 for HSG) adds a moderate risk.
+The combination of scores on several branches provides a finer result than a classic tree, where the
+classification is strict on a leaf.
+Unlike CART, where the tree has terminal leaves, in ADT each instance can follow multiple paths and
+accumulate multiple scores. This makes the model more flexible and expressive, but also more complex to
+interpret.
+The Figure 7 suggests that the model is balanced between geomorphological (slope, elevation),
+hydrological (HSG, D.F.R., D.F.W.B.) and anthropogenic (land use) factors, which gives robustness to
+the assessment.
+The order of the variables suggests that basic factors (slope, elevation) are decisive at the beginning, and
+secondary variables (land use, distance from water bodies) adjust the risk.
+The resulting ADT tree shows a model with a layered logic and cumulative scores, where slope and
+elevation are the main entry points, and factors such as distance from water, soil group and land use refine
+the susceptibility. By accumulating the coefficients (e.g. 0.38 + 0.23 + 0.12), the model provides a numerical
+measure of risk, more nuanced than a binary classification, which makes it useful for prioritising
+vulnerable areas.
+The importance of the variables in the Fuzzy-ADT model shows the following situation: slope (0.27),
+distance from rivers (0.17), altitude (0.15), altitude above channel (0.13), land use (0.12), distance from
+water bodies (0.09), lithology (0.04) and hydrological soil groups (0.03).
+4.2.4. Flood susceptibility mapping
+Taking into account the flood predictors importance determined as a result of the application of the 3
+previously mentioned models, flood susceptibility across the Danube Delta was calculated.
+The comparative analysis of the distribution of flood susceptibility (Flood Susceptibility Index—FPI)
+within the Danube Delta, obtained by applying the three fuzzy methods (Fuzzy-CART, Fuzzy-RF and
+Fuzzy-ADT), highlights significant differences both in percentage terms and in terms of the spatial
+configuration of the risk categories (Figure 8a–c).
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+17
+
+Figure 7. Optimally pruned Decision Tree Structure for ADT based ensemble.
+
+The percentage results indicate that the Fuzzy-CART method is distinguished by a pronounced
+tendency to classify extensive areas in the high susceptibility classes, attributing 66.61% of the territory
+to the ‘High’ class and 15.45% to the ‘Very high’ class. This approach results in an underestimation of
+the lower categories (‘Low’—13.75% and ‘Medium’—4.18%), suggesting that this method has a more
+cautious and restrictive character, which may lead to an overestimation of the risk. In contrast, the
+Fuzzy-RF method generates a more balanced distribution, in which the ‘High’ class accounts for 54.44%
+of the territory, followed by 22.44% in the ‘Medium’ class and 9.90% in the ‘Very high’ class. This
+indicates an increased sensitivity to local variations in control factors, leading to a more diversified
+delimitation of susceptibility categories. Finally, the Fuzzy-ADT method is characterised by the most
+uniform distribution, with 53.35% of the territory classified as ‘High’, 27.18% as ‘Medium’ and only
+4.58% as ‘Very high’ (Figure 9), which reflects a more moderate and balanced assessment of the risk.
+Spatially, the maps obtained by applying the three algorithms confirm the general coherence of the results, in
+the sense that the areas of high and very high susceptibility are located, predictably, in the proximity of large
+water bodies—the Danube branches, inland lakes and meadow areas. However, methodological differences
+become evident in the way these classes are extended: Fuzzy-CART (left map) tends to overestimate the ‘High’
+and ‘Very high’ areas, extending them to considerable areas in the land-water contact zone. In contrast, FuzzyRF (central map) outlines a more fragmented pattern, with a more varied representation of the ‘Medium’ class
+and a better differentiation of spatial transitions. Fuzzy-ADT (map on the right) stands out for its balance
+between susceptibility categories, considerably reducing the areas classified as ‘Very high’ and expanding those
+in the ‘Medium’ category, which suggests a less alarmist scenario compared to Fuzzy-CART.
+In conclusion, the percentage and cartographic analysis reveals that although all three methods identify
+major vulnerable areas in the Danube Delta, the severity assigned to them varies considerably. FuzzyCART offers a more conservative perspective, oriented towards risk enhancement, Fuzzy-ADT proposes a
+more balanced and moderate approach, and Fuzzy-RF occupies an intermediate position, characterised by
+a more nuanced delimitation of the classes. These methodological differences should be taken into account
+in the decision-making process, as they may influence management strategies and flood risk reduction
+measures in the Danube Delta.
+
+18
+
+R. COSTACHE ET AL.
+
+Figure 8. Flood susceptibility index (a) Fuzzy-CART; (b) Fuzzy-RF; (c) Fuzzy-ADT.
+
+4.3. Results validation
+Besides the cross-validation procedure applied to the model’s training procedure, in order to determine the
+predictors importance, these phase assumes the computation of ROC (Receiver Operating Characteristic)
+curves that are a fundamental indicator in the assessment and mapping of flood susceptibility (Figure 10a,b).
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+19
+
+Figure 9. Areal percentage of Flood Susceptibility Classes.
+
+Through them, the ability of a model to discriminate between vulnerable and less exposed areas to the hazard is
+measured, simultaneously analysing the sensitivity and specificity of predictions. In other words, ROC curves
+provide a visual representation of the balance between correct and false alarm rates, and the area under the
+curve (AUC) is a synthetic criterion for quantifying the overall performance. In order to compute the ROC
+Curves, the flood susceptibility values along with flood/non-flood pixels were used in SPSS 21 software. For
+Success Rate, the training sample (70%) was used, while for the Prediction Rate, the validating sample (30%)
+was involved.
+The ROC graph in Figure 10 (presenting both the success rate and the prediction rate) highlights
+notable performances for the three methods analysed: Fuzzy-CART, Fuzzy-RF and Fuzzy-ADT. All three
+approaches achieve high AUC values, above the threshold of 0.90, which is considered an excellent level of
+accuracy in hazard map validation studies.
+For the success rate, the AUC values obtained are 0.917 for Fuzzy-CART, 0.921 for Fuzzy-RF and 0.919
+for Fuzzy-ADT. These results confirm that the models can correctly classify the susceptible areas with a
+probability of approximately 92%. The differences between the algorithms are minor, but a slight
+superiority of Fuzzy-RF is observed, which obtains the highest AUC value. This suggests that the
+integration of fuzzy logic with Random Forest methods can provide better stability and superior general­
+isation capacity. In the case of the prediction rate, the AUC values are also high, but slightly lower than
+those associated with the success rate: 0.905 for Fuzzy-CART, 0.891 for Fuzzy-RF and 0.894 for FuzzyADT. This difference was expected, since the prediction rate is based on independent data sets and more
+faithfully reflects the generalisation performance of the models. Fuzzy-CART stands out here as the best
+performing algorithm, confirming that decision tree-based techniques, when combined with fuzzy logic,
+can provide robust results in the validation of susceptibility maps.
+An important aspect of the analysis is given by the 95% confidence intervals (Table 4). Their values are
+relatively tight (for example, for Fuzzy-RF success rate: 0.879–0.964), which shows the consistency of the
+estimates and the decrease of the risk that the performances are the result of a random variation. Also, the
+p-values (all below 0.001) confirm the high statistical significance of the results.
+From a practical point of view, these high performances validate the usefulness of fuzzy methods
+integrated with machine learning techniques in modelling flood susceptibility. The choice of the optimal
+algorithm may depend on the context: if the objective is to obtain a more accurate map for the studied
+area, Fuzzy-RF proves slightly superior; if the main interest is the prediction capacity for new areas or
+future scenarios, Fuzzy-CART may be preferred. In both situations, Fuzzy-ADT remains at a competitive
+level, offering a solid alternative.
+In conclusion, the analysis of ROC curves and AUC values shows that all three models reach a high
+standard of performance, with subtle differences that can guide the choice of the most appropriate
+algorithm depending on the practical objectives of hydrological risk management. The integration of
+
+20
+
+R. COSTACHE ET AL.
+
+Figure 10. ROC curves (a) Success Rate; (b) Prediction Rate.
+
+Table 4. AUC characteristics for success rate and prediction rate.
+Asymptotic 95% confidence interval
+Test result variable(s)
+Area
+Area under the curve—success rate
+Fuzzy-CART
+0.917
+Fuzzy-RF
+0.921
+Fuzzy-ADT
+0.919
+a. Under the nonparametric assumption
+b. Null hypothesis: true area = 0.5
+Area under the curve—prediction rate
+Fuzzy-CART
+0.905
+Fuzzy-RF
+0.891
+Fuzzy-ADT
+0.894
+a. Under the nonparametric assumption
+b. Null hypothesis: true area = 0.5
+
+Std. error
+
+Asymptotic sig.b
+
+Lower bound
+
+Upper bound
+
+0.022
+0.022
+0.023
+
+0.000
+0.000
+0.000
+
+0.874
+0.879
+0.874
+
+0.961
+0.964
+0.965
+
+0.021
+0.025
+0.025
+
+0.000
+0.000
+0.000
+
+0.870
+0.845
+0.846
+
+0.940
+0.937
+0.942
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+21
+
+Table 5. Statistical metrics for the applied flood susceptibility models.
+Training sample
+Metrics
+Sensitivity
+Specificity
+Accuracy
+k-index
+
+Fuzzy-CART
+0.922
+0.904
+0.913
+0.826
+
+Fuzzy-RF
+0.933
+0.915
+0.924
+0.848
+
+Validating sample
+Fuzzy-ADT
+0.923
+0.914
+0.918
+0.837
+
+Fuzzy-CART
+0.921
+0.881
+0.900
+0.800
+
+Fuzzy-RF
+0.871
+0.890
+0.880
+0.760
+
+Fuzzy-ADT
+0.897
+0.878
+0.888
+0.775
+
+fuzzy methods with CART, RF or ADT algorithms provides an efficient and statistically validated
+framework for the development of flood susceptibility maps, thus contributing to the substantiation of
+territorial planning decisions and the reduction of the vulnerability of exposed communities.
+The values presented in Table 5 highlight relevant differences between the Fuzzy-CART, Fuzzy-RF and
+Fuzzy-ADT models, both for the training and validation samples. For the training set, Fuzzy-RF records
+the highest values of sensitivity (0.933), specificity (0.915), accuracy (0.924) and kappa index (0.848),
+indicating a superior ability to correctly identify both susceptible and non-susceptible areas. Fuzzy-ADT
+and Fuzzy-CART show close but slightly inferior performances, suggesting a good, but lower predictive
+power than Random Forest.
+In the case of the validation sample, a general decrease in performance is observed, normal for testing
+on independent data. Fuzzy-CART maintains the best accuracy (0.900) and the highest k-index (0.800),
+which indicates better stability and superior generalisation capacity. Fuzzy-RF, although performing well
+on training, records a more pronounced decrease in sensitivity and kappa index, suggesting a possible
+overfitting effect. Fuzzy-ADT offers a balanced compromise between the two, with intermediate values,
+confirming its usefulness as a robust and relatively stable model in assessing flood susceptibility.
+
+5. Discussions
+The CART, Random Forest, and Alternating Decision Tree algorithms were selected for the present study
+because they are more suitable for flood susceptibility studies due to their robustness, interpretability, and
+adaptability to heterogeneous geospatial data. CART provides clear decision rules that are easy to interpret
+for hydrologists, making it useful in analysing relationships between factors such as slope, elevation, or
+land use. Random Forest reduces overfitting and efficiently handles noisy and correlated data, common in
+environmental studies. Alternating Decision Tree combines the simplicity of trees with the performance of
+boosting methods, while maintaining good interpretability. In comparison, algorithms such as Gradient
+Boosting Decision Trees or Rotation Forest can provide high performance, but are more complex, more
+sensitive to parameters, and more difficult to interpret in applied contexts. By combining with Fuzzy
+algorithms, the predictive power of the 3 models increased significantly.
+The results of this study confirm that fundamental geomorphological and hydrological factors, such as
+slope, elevation, relative elevation to channels and distance from watercourses, play a determining role in
+controlling the spatial distribution of flood-prone areas. This conclusion is consistent with previous studies
+conducted in the Danube Delta (Crăciun et al. 2022; Costache et al. 2024), which highlighted the extremely
+vulnerable nature of low-lying, gently sloping areas located in proximity to the dense hydrographic
+network. It is worth noting that the slope of the relief has the highest predictive ability according to
+LSVM among all the factors, which can be explained by the fact that this factor gravitationally influences
+the flow of water. It is also observed that the factor Distance from water bodies has the second lowest
+predictive ability, which can be explained by the fact that it is less likely that stagnant water will flow into
+adjacent areas.
+The integration of fuzzy logic with decision tree algorithms represents a step forward from classical
+approaches, as it allows for the explicit treatment of the uncertainty associated with the classes of factors
+and the natural variability of hydrological processes. Compared to models previously applied in the Delta,
+based on logistic regression, bivariate statistics or neural networks, the results obtained here show similar
+or superior performances, but with a clear advantage in terms of interpretability. For example, Random
+Forest demonstrated the highest accuracy and stability, confirming similar conclusions reported in other
+deltas or floodplains, such as the Mekong Delta (Lam et al. 2023), the Ganges Delta (Lemenkova 2024) or
+
+22
+
+R. COSTACHE ET AL.
+
+the lowlands of the Yangtze Basin (Chen et al. 2020), where RF proved robust in the face of noisy and
+correlated data.
+The differences between the three models analysed have important implications. Fuzzy-CART tends to
+overestimate the high susceptibility classes, which can be interpreted as an advantage in preventive
+management contexts, where a conservative approach is preferable. In contrast, Fuzzy-ADT provides a
+more balanced distribution of classes, better capturing the gradual spatial transitions specific to deltaic
+environments. These differences become relevant when the results are correlated with real flood events.
+For example, the areas identified as having very high susceptibility largely coincide with the areas affected
+by the major floods of 2006 and 2010, events intensely publicised and documented by the General
+Inspectorate for Emergency Situations and the national press, which reported extensive flooding of
+localities near the Danube branches and inland lakes.
+However, the study also has some limitations. First, the analysis is based on static or quasi-static factors
+and does not integrate dynamic variables such as maximum flows, water levels or extreme precipitation at
+the time of the events. Second, the fuzzy coefficients, although validated by expertise and historical data,
+retain a certain degree of subjectivity. Also, the resolution and accuracy of the input data can influence the
+final results, especially in areas with rapid transitions between land and water. Overall, the results obtained
+reinforce the idea that hybrid fuzzy–machine learning models are suitable for assessing flood susceptibility
+in the Danube Delta. Comparison with previous studies and correlation with real events confirm the
+validity of the approach, and the identified limitations open clear directions for future research, such as the
+integration of dynamic hydrological data and the analysis of climate change scenarios.
+
+6. Conclusions
+The study demonstrates that the integration of fuzzy logic with decision tree models—CART, Random
+Forest and Alternating Decision Tree—allows for robust, flexible and statistically valid results, contributing
+significantly to the understanding of the spatial distribution of flood risk.
+The analysis performed showed that the dominant factors for flood susceptibility are land slope,
+altitude, relative altitude to watercourses and proximity to rivers or lakes. These predictors, correlated
+with land use elements, soil types and lithology, define a complex framework, in which vulnerability is
+dictated by a set of geomorphological, hydrological and anthropogenic factors. The results confirmed a
+high consistency of the models, with all three approaches obtaining AUC values above 0.90, indicating an
+excellent level of precision.
+From a methodological point of view, each algorithm stood out with distinct particularities. FuzzyCART offered a more cautious approach, characterised by overestimation of high-risk areas, which can be
+useful in strict prevention policies. Fuzzy-RF proved superior in terms of global accuracy and stability of
+predictions, due to the tree aggregation mechanism. Fuzzy-ADT presented a balance between factors, with
+a layered logic and cumulative scores, able to reflect nuanced interactions between variables. These
+differences confirm that the choice of the optimal model depends on the practical objectives—either
+conservative risk emphasis or a finer and more balanced generalisation. Fuzzy-CART’s conservative
+estimates suit preliminary hazard screening, while Fuzzy-ADT’s nuanced scores support targeted infra­
+structure planning.
+From an applied perspective, the study provides a valuable tool for territorial planning and risk
+management in the Danube Delta. The susceptibility maps obtained can guide authorities in establishing
+priority areas for interventions, in adapting infrastructure and in substantiating strategies to reduce the
+vulnerability of local communities. Moreover, the proposed methodology is general in nature and can be
+extended and adapted to other deltaic areas or territories exposed to hydrological hazards.
+Overall, the research confirms the efficiency of integrating artificial intelligence with GIS techniques in
+flood hazard analysis, providing precise, statistically validated results with direct practical applicability. In
+the context of climate change and increased anthropogenic pressure, such tools become indispensable for
+protecting fragile ecosystems and for developing resilience strategies at regional and national levels.
+In conclusion, the study has a relevant contribution by developing and comparing a hybrid methodo­
+logical framework that integrates fuzzy logic with CART, Random Forest and Alternating Decision Tree
+algorithms for estimating flood susceptibility in the Danube Delta. The results highlight high performance
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+23
+
+and functional differences useful for risk management. However, the analysis is limited by the predomi­
+nant use of static factors and a certain degree of subjectivity in defining fuzzy coefficients. Future research
+should integrate dynamic hydrological variables, extreme climate data and climate change scenarios, as
+well as explainable artificial intelligence methods to improve interpretability.
+
+Author contributions
+CRediT: Romulus Costache: Conceptualization, Data curation, Formal analysis, Funding acquisition, Investigation,
+Methodology, Project administration, Resources, Software, Supervision, Validation, Visualization, Writing – original draft,
+Writing – review & editing; Nicu Ciobotaru: Conceptualization, Data curation, Formal analysis, Funding acquisition,
+Supervision, Validation, Writing – original draft; Anca Crăciun: Data curation, Formal analysis, Methodology, Software,
+Supervision, Validation, Writing – original draft; Rabin Chakrabortty: Data curation, Investigation, Methodology, Resources,
+Software, Visualization, Writing – original draft; Manish Pandey: Conceptualization, Data curation, Formal analysis,
+Investigation, Validation, Visualization, Writing – original draft, Writing – review & editing.
+
+Disclosure statement
+The authors have no conflicts of interest to declare.
+
+Funding
+This research was funded by the Ministry of Research, Innovation, and Digitisation within the framework of Nucleus
+Programme “DD 2030” PN 23 13, 2023–2026—Nucleus Project: ‘Research on the contribution of ecological restora­
+tion activities in the management of environmental risks caused by global climate change in the DD Biosphere
+Reserve—PN 23 13 02 01’.
+
+Data availability statement
+The data that support the findings of this study are available on request from the corresponding author.
+
+Ethical approval
+This article does not contain any studies with human participants or animals performed by any of the authors.
+
+Informed consent
+Not applicable.
+
+References
+Abedi R, Costache R, Shafizadeh-Moghadam H, Pham QB. 2022. Flash-flood susceptibility mapping based on
+XGBoost, random forest and boosted regression trees. Geocarto Int. 37(19):5479–5496. https://doi.org/10.1080/
+10106049.2021.1920636
+Akay H. 2021. Flood hazards susceptibility mapping using statistical, fuzzy logic, and MCDM methods. Soft Comput.
+25:9325–9346. https://doi.org/10.1007/s00500-021-05903-1
+Al-Juaidi AEM, Nassar AM, Al-Juaidi OEM. 2018. Evaluation of flood susceptibility mapping using logistic regression
+and GIS conditioning factors. Arab J Geosci. 11:765. https://doi.org/10.1007/s12517-018-4095-0
+Atefi MR, Miura H. 2022. Detection of flash flood inundated areas using relative difference in NDVI from sentinel-2
+images: a case study of the August 2020 event in Charikar, Afghanistan. Remote Sens. 14(15):3647. https://doi.org/
+10.3390/rs14153647
+Aydin HE, Iban MC. 2023. Predicting and analyzing flood susceptibility using boosting-based ensemble machine
+learning algorithms with SHapley additive exPlanations. Nat Hazards. 116:2957–2991. https://doi.org/10.1007/
+s11069-022-05793-y
+Başaran‐Uysal A, Sezen F, Özden S, Karaca Ö. 2014. Classification of residential areas according to physical vulnerability to
+natural hazards: a case study of Çanakkale, Turkey. Disasters. 38:202–226. https://doi.org/10.1111/disa.12037
+Bentivoglio R, Isufi E, Jonkman SN, Taormina R. 2022. Deep learning methods for flood mapping: a review of existing
+applications and future research directions. Hydrol Earth Syst Sci Discuss. 26(16):4345–4378. https://doi.org/
+10.5194/hess-26-4345-2022
+
+24
+
+R. COSTACHE ET AL.
+
+Bhattarai Y, Duwal S, Sharma S, Talchabhadel R. 2024. Leveraging machine learning and open-source spatial datasets
+to enhance flood susceptibility mapping in transboundary river Basin. Int J Digit Earth. 17:2313857. https://doi.org/
+10.1080/17538947.2024.2313857
+Chen W et al. 2020. Modeling flood susceptibility using data-driven approaches of naïve Bayes tree, alternating
+decision tree, and random forest methods. Sci Total Environ. 701:134979. https://doi.org/10.1016/j.scitotenv.
+2019.134979
+Chen J, Li Q, Wang H, Deng M. 2020. A machine learning ensemble approach based on random forest and radial
+basis function neural network for risk evaluation of regional flood disaster: a case study of the Yangtze river delta,
+China. Int J Environ Res Public Health. 17(1):49. https://doi.org/10.3390/ijerph17010049
+Choubin B, Moradi E, Golshan M, Adamowski J, Sajedi-Hosseini F, Mosavi A. 2019. An ensemble prediction of flood
+susceptibility using multivariate discriminant analysis, classification and regression trees, and support vector
+machines. Sci Total Environ. 651:2087–2096. https://doi.org/10.1016/j.scitotenv.2018.10.064
+Costache R. 2019a. Flood susceptibility assessment by using bivariate statistics and machine learning models - a useful
+tool for flood risk management. Water Resour Manag. 33:3239–3256. https://doi.org/10.1007/s11269-019-02301-z
+Costache R. 2019b. Flash-flood potential assessment in the upper and middle sector of prahova river catchment
+(Romania). A comparative approach between four hybrid models. Sci Total Environ. 659:1115–1134. https://
+doi.org/10.1016/j.scitotenv.2018.12.397
+Costache R et al. 2022. Flood susceptibility evaluation through deep learning optimizer ensembles and GIS techniques.
+J Environ Manage. 316:115316. https://doi.org/10.1016/j.jenvman.2022.115316
+Costache R, Crăciun A, Ciobotaru N, Bărbulescu A. 2024. Intelligent methods for estimating the flood susceptibility in
+the Danube delta, Romania. Water. 16:3511. https://doi.org/10.3390/w16233511
+Crăciun A, Costache R, Bărbulescu A, Pal SC, Costache I, Dumitriu C. 2022. Modern techniques for flood
+susceptibility estimation across the deltaic region (Danube Delta) from the Black Sea’s Romanian sector. J Mar
+Sci Eng. 10:1149. https://doi.org/10.3390/jmse10081149
+França Pereira F et al. 2023. Comparison of LiDAR- and UAV-derived data for landslide susceptibility mapping using
+random forest algorithm. Landslides. 20:579–600. https://doi.org/10.1007/s10346-022-02001-7
+Ghosh S, Saha S, Bera B. 2022. Flood susceptibility zonation using advanced ensemble machine learning models within
+Himalayan foreland basin. Natural Hazards Research. 2(4):363–374. https://doi.org/10.1016/j.nhres.2022.06.003
+Hinge G, Hamouda MA, Mohamed MM. 2024. Flash flood susceptibility modelling using soft computing-based
+approaches: from bibliometric to meta-data analysis and future research directions. Water. 16:173. https://doi.org/
+10.3390/w16010173
+Hitouri S et al. 2024. Flood susceptibility mapping using Sar data and machine learning algorithms in a small
+watershed in northwestern Morocco. Remote Sens. 16(5):858. https://doi.org/10.3390/rs16050858
+Hoang D-V, Liou Y-A. 2024. Assessing the influence of human activities on flash flood susceptibility in mountainous
+regions of Vietnam. Ecol Indic. 158:111417. https://doi.org/10.1016/j.ecolind.2023.111417
+Ilia I, Tsangaratos P, Tzampoglou P, Chen W, Hong H. 2022. Flash flood susceptibility mapping using stacking
+ensemble machine learning models. Geocarto Int. 37:15010–15036. https://doi.org/10.1080/10106049.2022.2093990
+Islam ARMT, Bappi MMR, Alqadhi S, Bindajam AA, Mallick J, Talukdar S. 2023. Improvement of flood susceptibility
+mapping by introducing hybrid ensemble learning algorithms and high-resolution satellite imageries. Nat Hazards.
+119(1):1–37. https://doi.org/10.1007/s11069-023-06106-7
+Kaya CM, Derin L. 2023. Parameters and methods used in flood susceptibility mapping: a review. J Water Clim
+Chang. 14(6):1935–1960. https://doi.org/10.2166/wcc.2023.035
+Khajavi H, Rastgoo A. 2023. Predicting the carbon dioxide emission caused by road transport using a random forest
+(RF) model combined by meta-heuristic algorithms. Sustain Cities Soc. 93:104503. https://doi.org/10.1016/j.scs.
+2023.104503
+Krivoguz D, Chernyi SG, Zinchenko E, Silkin A, Zinchenko A. 2023. Using Landsat-5 for accurate historical LULC
+classification: a comparison of machine learning models. Data. 8(9):138. https://doi.org/10.3390/data8090138
+Kumar V, Azamathulla HM, Sharma KV, Mehta DJ, Maharaj KT. 2023. The state of the art in deep learning
+applications, challenges, and future prospects: a comprehensive review of flood forecasting and management.
+Sustainability. 15(13):10543. https://doi.org/10.3390/su151310543
+Lam C-N, Niculescu S, Bengoufa S. 2023. Monitoring and mapping floods and floodable areas in the Mekong delta
+(Vietnam) using time-series sentinel-1 images, convolutional neural network, multi-layer perceptron, and random
+forest. Remote Sens. 15(8):2001. https://doi.org/10.3390/rs15082001
+Lemenkova P. 2024. Deep learning methods of satellite image processing for monitoring of flood dynamics in the
+Ganges delta, Bangladesh. Water. 16(8):1141. https://doi.org/10.3390/w16081141
+Li Y, Hong H. 2023. Modelling flood susceptibility based on deep learning coupling with ensemble learning models. J
+Environ Manage. 325:116450. https://doi.org/10.1016/j.jenvman.2022.116450
+Lopez E, Etxebarria-Elezgarai J, Amigo JM, Seifert A. 2023. The importance of choosing a proper validation strategy
+in predictive models. A tutorial with real examples. Anal Chim Acta. 1275:341532. https://doi.org/10.1016/j.aca.
+2025.344838
+Lyu H-M, Yin Z-Y. 2023. Flood susceptibility prediction using tree-based machine learning models in the GBA.
+Sustain Cities Soc. 97:104744. https://doi.org/10.1016/j.scs.2023.104744
+
+GEOMATICS, NATURAL HAZARDS AND RISK
+
+25
+
+Lyu H-M, Yin Z-Y, Hicher P-Y, Laouafa F. 2024. Incorporating mitigation strategies in machine learning for landslide
+susceptibility prediction. Geosci Front. 15:101869. https://doi.org/10.1016/j.gsf.2024.101869
+Lyu H, Yin Z, Shen S, Chen X, Su D. 2025. A novel framework incorporating machine learning into GIS for flood
+susceptibility prediction of urban metro systems. Sci China Technol Sci. 68:1620701. https://doi.org/10.1007/
+s11431-024-2925-8
+Mabdeh AN, Ajin RS, Razavi-Termeh SV, Ahmadlou M, Al-Fugara A. 2024. Enhancing the performance of machine
+learning and deep learning-based flood susceptibility models by integrating grey wolf optimizer (GWO) algorithm.
+Remote Sens. 16(14):2595. https://doi.org/10.3390/rs16142595
+Mehravar S, Razavi-Termeh SV, Moghimi A, Ranjgar B, Foroughnia F, Amani M. 2023. Flood susceptibility mapping
+using multi-temporal Sar imagery and novel integration of nature-inspired algorithms into support vector
+regression. J Hydrol. 617:129100. https://doi.org/10.1016/j.jhydrol.2023.129100
+Nikolova V, Zlateva P. 2017. Assessment of flood vulnerability using fuzzy logic and geographical information
+systems. In: Murayama Y, Velev D, Zlateva P, Gonzalez JJ, editors. Information Technology in Disaster Risk
+Reduction, IFIP Advances in Information and Communication Technology. Vol 501. Springer International
+Publishing: Cham. p 254–265. https://doi.org/10.1007/978-3-319-68486-4_20
+Ongdas N, Akiyanova F, Karakulov Y, Muratbayeva A, Zinabdin N. 2020. Application of HEC-RAS (2D) for flood
+hazard maps generation for Yesil (Ishim) river in Kazakhstan. Water. 12(10):2672. https://doi.org/10.3390/
+w12102672
+Parsian S, Amani M, Moghimi A, Ghorbanian A, Mahdavi S. 2021. Flood hazard mapping using fuzzy logic, analytical
+hierarchy process, and multi-source geospatial datasets. Remote Sens. 13(23):4761. https://doi.org/10.3390/
+rs13234761
+Pradhan B, Lee S, Dikshit A, Kim H. 2023. Spatial flood susceptibility mapping using an explainable artificial
+intelligence (XAI) model. Geoscience Frontiers. 14(6):101625. https://doi.org/10.1016/j.gsf.2023.101625
+Ren H et al. 2024. Flood susceptibility assessment with random sampling strategy in ensemble learning (RF and
+XGBoost). Remote Sens. 13(23):4761. https://doi.org/10.3390/rs13234761
+Sachdeva S, Kumar B. 2022. Flood susceptibility mapping using extremely randomized trees for Assam 2020 floods.
+Ecological Informatics. 67:101498. https://doi.org/10.1016/j.ecoinf.2021.101498
+Sahana M, Patel PP. 2019. A comparison of frequency ratio and fuzzy logic models for flood susceptibility assessment
+of the lower Kosi river basin in India. Environ Earth Sci. 78:289. https://doi.org/10.1007/s12665-019-8285-1
+Sarwar J, Khan SA, Azmat M, Khan F. 2025. An application of hybrid bagging-boosting decision trees ensemble
+model for riverine flood susceptibility mapping and regional risk delineation. Water Resour Manag. 39:547–577.
+https://doi.org/10.1007/s11269-024-03995-6
+Singha C, Sahoo S, Mahtaj AB, Moghimi A, Welzel M, Govind A. 2025. Advancing flood risk assessment: multi­
+temporal Sar-based flood inventory generation using transfer learning and hybrid fuzzy-AHP-machine learning for
+flood susceptibility mapping in the mahananda river basin. J Environ Manage. 380:124972. https://doi.org/10.1016/
+j.jenvman.2025.124972
+Tehrany MS, Pradhan B, Mansor S, Ahmad N. 2015. Flood susceptibility assessment using GIS-based support vector
+machine model with different kernel types. Catena. 125:91–101. https://doi.org/10.1016/j.catena.2014.10.017
+Termeh SVR, Kornejady A, Pourghasemi HR, Keesstra S. 2018. Flood susceptibility mapping using novel ensembles of
+adaptive neuro fuzzy inference system and metaheuristic algorithms. Sci Total Environ. 615:438–451. https://
+doi.org/10.1016/j.scitotenv.2017.09.262
+
+

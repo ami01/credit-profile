@@ -1,0 +1,774 @@
+https://doi.org/10.1016/j.sciaf.2025.e03148
+
+A novel spatially enabled neural model for flood susceptibility in Northern Morocco
+
+Wassima
+Moutaouakil
+Conceptualization
+Methodology
+Data curation
+Writing – original draft
+
+a
+
+⁎
+
+Soufiane
+Hamida
+Formal analysis
+Visualization
+Validation
+Writing – review & editing
+
+b
+
+e
+
+Asmae
+Ouhmida
+Writing – review & editing
+
+a
+
+b
+
+Oussama El
+Gannour
+Writing – review & editing
+
+d
+
+Bouchaib
+Cherradi
+Project administration
+
+a
+
+c
+
+Abdelhadi
+Raihani
+Writing – review & editing
+
+a
+
+a
+EEIS Laboratory, ENSET of Mohammedia, Hassan II University of Casablanca, Mohammedia 28830, Morocco
+
+EEIS Laboratory
+ENSET of Mohammedia
+Hassan II University of Casablanca
+Mohammedia
+28830
+Morocco
+
+aEEIS Laboratory, ENSET of Mohammedia, Hassan II University of Casablanca, Mohammedia 28830, Morocco
+
+b
+2IACS Laboratory, ENSET of Mohammedia, Hassan II University of Casablanca, Mohammedia, Morocco
+
+2IACS Laboratory
+ENSET of Mohammedia
+Hassan II University of Casablanca
+Mohammedia
+Morocco
+
+b2IACS Laboratory, ENSET of Mohammedia, Hassan II University of Casablanca, Mohammedia, Morocco
+
+c
+STIE Team, CRMEF Casablanca-Settat, provincial section of El Jadida, El Jadida 24000, Morocco
+
+STIE Team
+CRMEF Casablanca-Settat
+provincial section of El Jadida
+El Jadida
+24000
+Morocco
+
+cSTIE Team, CRMEF Casablanca-Settat, provincial section of El Jadida, El Jadida 24000, Morocco
+
+d
+LIASSE Laboratory, ENSA of Fez, Sidi Mohamed Ben Abdellah University, Fez, Morocco
+
+LIASSE Laboratory
+ENSA of Fez
+Sidi Mohamed Ben Abdellah University
+Fez
+Morocco
+
+dLIASSE Laboratory, ENSA of Fez, Sidi Mohamed Ben Abdellah University, Fez, Morocco
+
+e
+GENIUS Laboratory, SupMTI of Rabat, Rabat, Morocco
+
+GENIUS Laboratory
+SupMTI of Rabat
+Rabat
+Morocco
+
+eGENIUS Laboratory, SupMTI of Rabat, Rabat, Morocco
+
+⁎
+Corresponding author.
+
+Editor: DR B Gyampoh
+
+Flooding remains a major hazard in northern Morocco, where rapid urban growth and limited monitoring systems heighten the need for reliable flood susceptibility assessment. This study addresses this challenge by developing a Long Short-Term Memory (LSTM) Deep Learning (DL) model capable of predicting flood‐prone areas using satellite imagery and Geographic Information System (GIS) data. Eleven flood conditioning factors were incorporated, including elevation, slope, aspect, Stream Power Index (SPI), Topographic Position Index (TPI), Topographic Wetness Index (TWI), curvature, drainage density (DD), distance to rivers (DR), Normalized Difference Vegetation Index (NDVI), and land use (LU). Unlike previous studies relying on static GIS factors or traditional Machine Learning (ML) methods, this work evaluates how the influence of 11 conditioning factors varies across regions and tests the cross-regional transferability of the LSTM model. A balanced dataset of 1946 samples was generated through data augmentation, and optimization techniques were implemented to enhance model performance. The proposed model achieved an accuracy of 96.06 %, a precision of 94.56 %, a recall of 97.54 %, and an area under the Receiver Operating Characteristic (ROC) curve (AUC) of 96.10 %, confirming its strong predictive capability. These findings show that LSTM can accurately capture spatial environmental patterns linked to flood occurrence, offering valuable support for urban planning, early warning systems, and improved flood risk management in data-scarce regions.
+
+Keywords
+
+Spatial prediction
+
+LSTM
+
+Flood conditioning factors
+
+Geospatial analysis
+
+Hazard assessment
+
+Introduction
+
+A major contributing factor to increased flood risk today is climate change, which disrupts established climate patterns and is primarily driven by the emission of greenhouse gases, a major contributor to global warming [ 1 ]. these events damage infrastructure, disrupt social and economic activities, and threaten ecosystems [ 2 ]. In Morocco, shifts in land-use patterns, rapid population growth, and the unsustainable exploitation of natural resources, combined with the impacts of climate change, are expected to result in more frequent and intense extreme weather events, thereby increasing the risk of natural hazards such as floods [ 3 ].
+
+Flood susceptibility analysis generally relies on two categories of models: physics-based approaches, which simulate hydrological processes but require extensive input data and calibration [ 4 ], and empirical models, which relate environmental factors to flood occurrence without depending on complex physical assumptions [ 5 ]. Although GIS-based, Multi-Criteria Decision-Making (MCDM), and physics-based methods have contributed valuable insights, many remain constrained by data dependency, computational cost, or limited capacity to adapt to complex environments [ 6 , 7 ],. While these approaches have contributed valuable insights, they often face challenges related to data dependency, computational cost, and limited adaptability to complex environments.
+
+Recently, ML and DL have emerged as powerful alternatives, capable of capturing nonlinear relationships among hydrological, meteorological, and topographic factors while processing large and diverse datasets [ 8 ]. Convolutional Neural Networks (CNNs), for example, have been applied to flood prediction, achieving an accuracy of 75 % [ 9 ]. Hybrid models, such as CNN combined with Fuzzy Membership Value (FMV), have further improved predictive performance, achieving a 16 % increase in accuracy compared to CNN alone [ 10 ]. Other AI approaches, including Deep Belief Networks (DBN), have also demonstrated competitive performance, offering a 7 % improvement over conventional models by extracting deeper feature representations from large datasets [ 11 ], with further evidence of strong performance across various ML benchmarks [ 12 ]. However, flood prediction presents unique challenges due to the sequential and heterogeneous nature of flood-related data. Flood conditioning factors vary in space and time: topographic features such as slope and elevation remain constant, whereas rainfall, LU, and NDVI exhibit seasonal or even hourly fluctuations. This complexity has driven the adoption of sequence-based DL models capable of capturing temporal dependencies. In this context, LSTM networks, introduced by Hochreiter and Schmidhuber [ 13 ], represent a major advancement in sequential modeling [ 14 ]. LSTM overcomes these limitations through its gated architecture, which includes forget, memory, and output gates that allow the model to retain relevant information over extended time intervals [ 15 , 16 ],. This capability makes LSTM particularly effective for flood prediction in dynamic environments, such as northern Morocco [ 17 ].
+
+Compared with existing studies in northern Morocco that rely mainly on static GIS factors or conventional ML models, this study introduces several novel contributions compared with existing flood susceptibility research. The development of and advanced LSTM framework for flood susceptibility mapping in the Tetouan region. The model incorporates both static and temporally dynamic factors and evaluates the sensitivity of 11 conditioning variables across different areas, addressing the issue of regional variability reported in previous work. A key contribution is the assessment of cross-regional transferability, providing insights into how an LSTM model performs in regions with distinct flood behaviors. This advancement supports the development of more adaptable and region-specific predictive systems. Beyond methodological innovation, the findings have direct implications for local and national disaster-risk management priorities in Morocco and the wider African context. By identifying high-risk zones with higher accuracy, this work supports early-warning systems, resilient land-use planning, and evidence-based policy decisions.
+
+This work is organized as follows. Section 2 describes the study area and details the process of extracting the inventory map, as well as the essential methods and techniques used to collect and analyze data for generating the flood susceptibility map. Section 3 presents the main findings, while Section 4 discusses the key results of the study. Finally, Section 5 provides the conclusions, summarizing the overall insights and discussing implications for future research.
+
+Materials and methods
+
+Study area
+
+The study area, shown in Fig. 1
+, is in northern Morocco, between latitudes 35°45′N and 35°30′S and longitudes 5°30′W and 5°9′E. It lies along the northwestern Mediterranean coast, with over 40 km of shoreline that influences local climatic and environmental conditions. The region is characterized by a Mediterranean climate, with wet, mild winters and hot, dry summers. Rainfall is highly seasonal, with the highest precipitation typically occurring between November and March. Topographically, elevations reach up to 511 m, and slope gradients can be as steep as 44°, which results in rapid runoff and increased flood susceptibility during heavy rainfall events. In 2010, the permanent population of Tetouan was nearly 180,000 residents, making it one of the fastest growing and most densely urbanized areas in Morocco. Rapid urbanization, driven by population and economic growth, has transformed the landscape. Despite this expansion, vegetation still covers about 50 % of the area, providing partial natural mitigation against erosion and surface runoff.
+
+Sentinel-2 satellite imagery was used to analyze the spatial extent and dynamics of a flood in Tetouan by comparing data from the flood peak (March 7, 2021) and after recession (July 4, 2021). The Normalized Difference Water Index (NDWI), derived from the green and near-infrared bands, was applied to identify water-covered areas, where higher values indicate water presence. This analysis highlighted changes in water coverage during and after the flood, providing insights into flood distribution and recovery. A dataset of 1000 sample points, evenly divided between flooded and non-flooded locations, ensured balanced input for flood susceptibility modeling.
+
+The methodology adopted for flood susceptibility modeling integrates advanced technologies and interdisciplinary approaches, reflecting the complex nature of this research domain. As shown in Fig. 2
+, GIS serves as the foundational framework, enabling the identification and extraction of key flood conditioning factors and the transformation of raw data through feature engineering into a structured dataset suitable for analysis. Remote sensing technologies provide reliable and freely available data, complementing GIS in capturing topographic, hydrologic, and LU information. DL techniques, specifically the LSTM model, are then employed to predict flood-prone areas with high accuracy. This study focuses on spatial flood susceptibility rather than watershed-based hydrological simulation. The model evaluates relationships between observed floods and conditioning factors, identifying permanently vulnerable zones without relying on rainfall or discharge data. To enhance model performance and generalization, the dataset was augmented, and 70 % of the data was used for training, with the remaining 30 % for validation. During training, batch normalization and hyperparameter optimization were applied to stabilize and fine-tune the model. Model validation was performed using four key metrics: accuracy, precision, recall, and AUC. Once validated, the trained LSTM model was applied across the entire study area to generate a detailed flood susceptibility map. The Python code used for data preprocessing, model training, and evaluation is publicly available in the GitHub repository.
+1
+
+1
+
+https://github.com/wass0798/FloodPrediction_LSTM_Morocco.git
+
+Dataset description
+
+Data collection
+
+Data collection is a critical step in the flood assessment process. For this study, we used two main types of data within the GIS environment, vector and raster data, processed in ArcMap 10.5 and Google Earth Engine (GEE). In our study, vector data is represented by shapefiles (SHP) of stream networks in the Tetouan region, obtained from the online platform BBBike.
+2
+
+2
+
+https://extract.bbbike.org/
+
+On the other hand, Raster data used in this study includes the Digital Elevation Model (DEM) and satellite imagery from Landsat 8 and Sentinel-2. The variety of selected flood conditioning factors were determined through an extensive literature review, a comprehensive understanding of the study subject, and topographic and hydrologic characteristics of the Tetouan area.
+
+Flood conditioning factors
+
+•
+
+Elevation
+
+Elevation is a critical factor influencing flood occurrence, demonstrating an inverse relationship as noted in previous studies [ 18 ]. In flat regions with low elevation, the potential for flooding is significantly higher [ 6 ]. An elevation map was generated using a DEM, revealing a maximum altitude of 511 m in the Dersa Mountain region Fig. 3
+.a.
+
+•
+
+Slope
+
+Slope is a critical factor in flood susceptibility modeling, as it governs the velocity of water flow [ 19 ]. Steeper slopes facilitate rapid water runoff, minimizing water accumulation and lowering the risk of flooding. In contrast, gentle slopes or flat terrain slow water movement, increasing the likelihood of water pooling and making these areas more prone to flooding. The formula of calculation is represented as follows [ 20 ]:
+
+(1)
+
+S
+l
+o
+p
+e
+=
+
+Δ
+
+z
+×
+
+100
+/
+D
+
+Where:
+
+•
+
+Δ
+
+z
+
+denotes the change in elevation between two points,
+
+•
+
+D
+represents the horizontal distance between these two points.
+
+•
+
+Aspect
+
+Aspect plays a critical role in shaping hydrological conditions, as it determines the direction in which a slope faces, influencing water flow patterns [ 21 ]. This factor is closely related to the convergence and direction of water movement.
+
+•
+
+DR
+
+The distance from rivers is a key factor in determining both the probability and severity of flooding, as terrestrial water storage is strongly associated with flood events [ 22 ]. Areas near rivers are particularly vulnerable to flooding due to their increased exposure river overflow. The map depicting distance from rivers was generated using Euclidean distance analysis in the ArcGIS environment, utilizing streamway SHP.
+
+•
+
+DD
+
+DD is a key factor in flood dynamics, particularly in influencing peak flow during rainfall events [ 18 ]. Areas with low DD, often associated with inadequate drainage systems, are more susceptible to river overflow and prolonged flooding, as limited water pathways hinder efficient drainage. The Equation of DD is summarized as follows:
+
+(2)
+
+D
+D
+=
+L
+/
+A
+
+Where:
+
+•
+
+L is the total length of the stream,
+
+•
+
+A denotes the catchment area.
+
+•
+
+SPI
+
+SPI is calculated using a DEM to assess the erosive power of water flow within a given catchment area [ 23 ]. The calculation incorporates topographic parameters such as slope and flow accumulation, which influence the intensity of water movement and its capacity to erode the landscape, as demonstrated in the following equation:
+
+(3)
+
+S
+P
+I
+=
+
+α
+
+×
+tan
+β
+
+With:
+
+•
+
+α
+represents the specific area of the catchment in square meters per meter of the streamway,
+
+•
+
+β
+denotes the slope angle in degrees.
+
+By calculating the SPI, we can quantify the erosive power of water flow in a region, which is essential for flood risk assessment.
+
+•
+
+LU/LC
+
+LU is a critical factor in flood forecasting, as it directly influences the likelihood and severity of flood events [ 24 ]. This factor was extracted from Landsat-8 Operational Land Imager (OLI) satellite imagery, which was used to classify the region into five distinct LU categories: forest, vegetation, water, urban, and barren land in GEE using the Random Forest (RF) method. Urban and barren land areas are more prone to flooding due to their reduced capacity to absorb water and lack of natural flood barriers. In contrast, areas with dense vegetation tend to have a lower risk of flooding, as vegetation helps absorb rainfall and reduces surface runoff.
+
+•
+
+NDVI
+
+Vegetation cover plays a significant role in flood intensity, as dense vegetation helps reduce flood occurrences by absorbing water and limiting surface runoff [ 1 ]. The NDVI value ranges from 0 to 1, with values between 0 and 0.2 representing barren or water-covered land, values between 0.2 and 0.4 indicating grassland, and values above 0.5 corresponding to forested areas. The calculation of this index is based on Landsat-8 OLI data and is carried out using the following equation:
+
+(4)
+
+N
+D
+V
+I
+=
+
+N
+I
+R
+−
+R
+/
+N
+I
+R
++
+R
+
+Where:
+
+•
+
+NIR represents the spectral reflectance of the near-infrared band,
+
+•
+
+R represents the red band reflectance.
+
+•
+
+TWI
+
+TWI reflects the propensity for water to accumulate at any given point within a catchment area, as well as the movement of water downslope. It provides a measure of how much water is likely to pool or saturate the surface, based on the land topography [ 25 ]. This factor is computed using the following equation:
+
+(5)
+
+T
+W
+I
+=
+ln
+(
+
+α
+
+tan
+β
+
+)
+
+With
+α
+represents the upslope contributing area, while
+β
+denotes the local slope.
+
+•
+
+TPI
+
+TPI serves as an essential indicator for assessing flash-flood susceptibility. It measures the difference in elevation between a specific raster cell and the average altitude of the surrounding cells [ 26 ]. The TPI equation is represented as follows:
+
+(6)
+
+T
+P
+I
+=
+
+E
+0
+
+−
+
+∑
+
+1
+−
+n
+
+E
+n
+
+/
+
+n
+
+Where:
+
+•
+
+E
+0
+
+is the elevation of the current cell,
+
+•
+
+E
+n
+
+represents the elevation of the surrounding cells,
+
+•
+
+n
+is the total number of surrounding cells.
+
+•
+
+Curvature
+
+Curvature is a critical factor in flood analysis as it directly affects how water flows and accumulates in a landscape [ 19 ]. It helps distinguish between areas where runoff diverges and those where it converges. Specifically, areas with negative curvature values are strongly associated with convergent runoff, meaning water tends to accumulate there, increasing their susceptibility to flash floods.
+
+Feature engineering
+
+After obtaining raster data for the 11 flood conditioning factors, feature engineering involved standardizing all layers to a 30-meter resolution to ensure consistent spatial detail and alignment while balancing computational efficiency. Each raster was resampled, reprojected to a common Universal Transverse Mercator (UTM) coordinate system, and clipped to the study area. The asters were then combined into a multi-band raster, with each factor represented as a distinct band, providing a robust framework for analysis.
+
+Information gain ratio
+
+To predict flood-prone areas accurately, it is essential to select flood-conditioning factors with predictive value and exclude those with minimal or negligible impact, which may add noise to the input data [ 27 ]. So, the IGR method came to overcome this issue by evaluating the predictive capability of these factors. The IGR is calculated using the following equations [ 12 ].
+
+(7)
+
+IGR
+
+(
+
+D
+,
+
+F
+
+)
+
+=
+
+E
+
+(
+D
+)
+
+−
+E
+
+(
+
+D
+,
+
+F
+
+)
+
+SplitE
+
+(
+
+D
+,
+
+F
+
+)
+
+Where:
+
+•
+
+D
+represents the dataset containing flood conditioning factors,
+
+•
+
+Y
+denotes the flood target (flood and non-flood),
+
+•
+
+F
+represents a specific flood conditioning factor.
+
+Detailed definitions of
+
+E
+(
+D
+)
+
+,
+
+E
+(
+
+D
+,
+
+F
+
+)
+
+, and
+
+SplitE
+(
+
+D
+,
+
+F
+
+)
+
+are provided in equations (S1) and (S3) (refer to supplementary data sheet).
+
+SplitE
+(
+
+D
+,
+
+F
+
+)
+
+formula reflects how the data is distributed across these subsets.
+
+Model development
+
+Feature extraction
+
+In the model development phase, Fig. 2 , the multi-band raster dataset comprising 11 flood conditioning factors was processed using a 3 × 3 sliding spatial window for each layer to capture localized spatial information around each pixel. The extracted values from this neighborhood were then rearranged into a one-dimensional pseudo-sequence to serve as input to the LSTM model. Although LSTM networks are conventionally used for temporal data, in this study, the sequential structure was created artificially to represent spatial dependencies. Each of the nine spatial positions within the 3 × 3 window was treated as a sequential step, enabling the LSTM to learn spatial relationships in a manner analogous to how it models temporal correlations. Before proceeding, non-relevant factors were removed based on their limited contribution to flood occurrence.
+
+Long short-term memory
+
+LSTM networks are a specialized type of RNN, first introduced in the 1980s as a method for processing sequential data. RNNs are designed with a unique architecture that incorporates repeating modules, enabling the network to retain information about previous inputs while processing current ones [ 28 ]. This ability to maintain a form of memory across time steps makes RNNs well-suited for handling data with temporal dependencies.
+
+Referring to Figure. S1 (refer to supplementary data sheet), which illustrates the structure of an RNN, the hidden state at each time step is computed using the previous hidden state and the current input. Starting from an initial hidden state set to zero, the model updates this state through a nonlinear activation function (S4) and (S5).
+
+While standard RNNs demonstrated promising results in sequential learning tasks, challenges such as vanishing and exploding gradients often prevented them from effectively capturing long-term dependencies. This limitation arises because the output of RNNs is calculated using backpropagation through time, which struggles to preserve gradients over extended sequences. To address these issues, LSTM networks were used. LSTMs maintain the recurrent structure of RNNs but incorporate advanced components, such as memory blocks, to better capture sequential patterns. The memory block is a key innovation in LSTMs, designed to store and manage information across time steps. Each memory block contains three gates, namely, input, forget, and output, as well as a Constant Error Carousel (CEC) cell. The gates regulate the flow of information, deciding which data to retain, update, or discard. The CEC cell plays a pivotal role in running information straight down the sequence chain without any activation function, effectively preventing the gradient vanishing problem, as represented in Figure. S2. The detailed mathematical definitions of these gate functions are provided in (S6), (S7), and (S8). The functions responsible for memorizing new information, updating the cell state, and computing the hidden state are presented in (S9), (S10), and (S11).
+
+Model optimization
+
+In DL training, overfitting is a significant challenge, particularly when working with small datasets intended for testing, as it can impede the model’s ability to generalize and deliver accurate predictions [ 29 ]. This occurs when the model learns to memorize the training data rather than learning the underlying patterns, leading to poor performance on unseen data. To mitigate this issue, data augmentation and batch normalization techniques are commonly employed to overcome the limitation.
+
+Data augmentation
+
+Data augmentation is an essential technique for improving the performance of DL models, particularly when working with small datasets [ 30 ]. Data augmentation enhances LSTM generalization and reduces overfitting by increasing the training set size. In this study, two techniques were applied to expand the 1000 sample points. The first method involves spatial translation, slightly perturbing latitude and longitude to simulate positional variations. The second adds small random noise to raster values, reflecting measurement errors or natural fluctuations in environmental data. These approaches increase dataset variability and robustness. After applying both methods and removing redundant values, the training set grew from 1000 to 1946 points. Table S1 (refer to supplementary data sheet), represents the data augmentation parameters used to train the LSTM model.
+
+Batch normalization
+
+During training, the distribution of input data changes for each layer as the weight parameters of the upper layers are updated, which can slow down training and hinder convergence. To mitigate this, a batch normalization layer is added to normalize and adjust the input data for each training batch, stabilizing the output of the previous layer and improving both training speed and accuracy [ 31 ]. This approach helps reduce the convergence time by approximating whitening through standardizing the intermediate representations using the statistics of the current mini batch. For a given batch
+x
+with
+n
+samples, the mean and variance of each feature
+k
+are calculated using the following equations [ 32 ]:
+
+(8)
+
+x
+k
+
+^
+
+=
+
+x
+k
+
+−
+
+x
+k
+
+‾
+
+σ
+k
+
++
+
+ε
+
+Where:
+
+•
+
+ε
+
+is a small positive constant added for numerical stability.
+
+Detailed derivations of the mean, variance, and scaling parameters (
+γ
+,
+β
+) are provided in (S12), (S13), and (S14). The output resulting from the batch normalization is then fed to the LSTM model.
+
+Model validation
+
+For the model validation step, it is essential to describe the confusion matrix, as it provides a comprehensive summary of the classifier's prediction results by comparing actual outcomes with predicted outcomes. The confusion matrix includes four critical components that evaluate the model's performance: False Positives (FP), where the model predicts a flood when no flood exists, misclassifying a non-flood event as a flood; False Negatives (FN), where the model predicts no flood despite an actual flood occurring, misclassifying a flood event as non-flood; True Positives (TP), where the model correctly predicts a flood when a flood is present; and True Negatives (TN), where the model accurately predicts no flood when no flood exists. These components are crucial for assessing the model's accuracy, precision, and overall reliability during validation [ 33 ].
+
+Accuracy
+
+Represents a performance metric used to evaluate a classification model. It calculates the overall proportion of correct predictions made by the model out of all predictions [ 34 ]. In the context of flood prediction, accuracy measures how well the model correctly identifies both flood and non-flood events compared to the total number of predictions.
+
+Precision
+
+Refers to a performance metric employed to evaluate the accuracy of positive predictions made by a classification model [ 35 ]. It specifically measures the proportion of correctly predicted positive instances out of all instances predicted as positive. In the context of flood prediction, precision indicates the proportion of correct predictions when the model forecasts a flood. High precision means that most of the predicted flood events are actual floods, minimizing false alarms.
+
+Recall (Sensitivity)
+
+A metric that measures the model's ability to correctly identify all actual positive instances in a binary classification task. It is defined as the ratio of correctly labeled positive samples to the total number of actual positive samples. Recall indicates the proportion of actual flood events that the model successfully detects. A high recall value indicates that the model can identify most flood events, reducing the risk of missing critical instances.
+
+AUC
+
+Represents a metric used to evaluate the performance of a classification model by measuring the area under the ROC curve. This curve represents the relationship between the True Positive Rate (TPR) and the False Positive Rate (FPR) at various classification thresholds. The ROC curve helps visualize how well a classifier distinguishes between the two classes. The TPR represents the recall metrics, while the FPR measures the proportion of negative instances incorrectly classified as positive out of all actual negative instances.
+
+The AUC value ranges between 0 and 1, where a value closer to 1 indicates better classifier performance. For flood susceptibility, the AUC metric is particularly useful because it provides an aggregate measure of performance across all possible thresholds, enabling a robust comparison of different models or classifiers.
+
+Results and discussion
+
+Flood conditioning factors
+
+The flood conditioning factors were derived through advanced feature engineering techniques combined with the GIS environment, particularly using ArcGIS 10.5 software. The adoption of these diverse data layers enabled a comprehensive analysis of the area of work in the context of flood assessment, leveraging both satellite imagery and topographic data to identify critical variables influencing flood dynamics.
+
+The elevation map shows that Tetouan is largely low-lying, except for the Dersa mountains, which form the highest terrain. Most flood events occur in these flat areas as shown in Fig. 3 .a, where poor drainage favors water accumulation. The slope map in Fig. 3 .e confirms this pattern: steep slopes in elevated zones promote rapid runoff and are rarely flooded, while low-slope areas are the most affected.
+
+LU and vegetation also influence susceptibility. Forest and vegetation dominate the region as shown in Fig. 3 .b, but the highest flood concentration occurs in urban zones near Oued Martil, where impervious surfaces increase runoff. NDVI patterns in Fig. 3 .f indicate that vegetated areas reduce flood likelihood, whereas built-up zones are more exposed.
+
+Hydrological conditions further shape the hazard. The TWI map in Fig. 3 .k highlights northern zones with higher wetness and potential water accumulation, while lower TWI values correspond to less flood-prone areas. DD illustrated in Fig. 3 .i also reflects concentrated flow in low-lying or concave terrain. Proximity analysis in Fig. 3 .h shows that areas within 200 to 10,000 m of the river face the greatest risk, with the highest susceptibility occurring within the first 200 m Finally, the SPI map in Fig. 3 .j indicates predominantly low values across Tetouan, reflecting weak flow power due to flat topography. These conditions promote water stagnation and contribute to the region’s elevated flood susceptibility.
+
+Information gain ratio
+
+Figure. S3 shows that all factors have a positive impact on flood occurrence. The IGR value indicates that both curvature and Aspect have no impact on flood occurrence; their values are lower, 0.02 and 0.03, respectively, and as a result, they were removed from the dataset. On the other hand, LU and elevation have the most impact on flood presence, with values of 0.13 and 0.11, respectively.
+
+Frequency ratio
+
+To calculate the FR, we first reclassify the conditioning factors to enhance the analysis of their impact on flooding. This involves grouping continuous values, such as slope, elevation, TPI, SPI, NDVI, and DR, into meaningful intervals or categories. For categorical factors, like LU, reclassification may not be necessary since it’s already divided into five clusters. Next, we calculate the area of each class within both flood and non-flood zones using a tabulation method, which enables us to determine the area of each factor class within flooded areas. Following this, the FR is computed as the ratio of the area of a factor class in flooded areas to the area of that class in the total area. This calculation is performed using a field calculator, allowing us to divide the area into flooded zones by the total area for each factor class. The equation of FR is summarized as follows [ 36 ]:
+
+(9)
+
+F
+R
+=
+
+(
+
+F
+
+/
+
+n
+
+)
+
+/
+
+(
+
+H
+
+/
+
+m
+)
+
+Where:
+
+•
+
+F
+represents the number of flood occurrences for each factor,
+
+•
+
+n
+denotes the total number of flood samples in the study area,
+
+•
+
+H
+is the count of occurrences within a particular cluster of a factor,
+
+•
+
+m
+is the count of occurrences within all clusters in the study area.
+
+FR represents an effective Bivariate Statistical Analysis (BSA) method that reflects the impact of each class of flood conditioning factors on flood occurrence [ 37 ]. The greater value of FR indicated a powered relationship between flood and the environmental variables.
+
+Fig. 4
+.a of elevation demonstrates a clear decline in FR with increasing height: areas below 5 m exhibit the highest risk, with susceptibility decreasing progressively above 20 m due to improved drainage and rapid runoff. Fig. 4 .e of slope follows a similar pattern, where gentle slopes beyond 20° show high FR because they favor water accumulation, while steeper slopes reduce flood likelihood through accelerated drainage. Fig. 4 .c of aspect shows only minor variation, with no dominant directional influence except a slightly higher FR for northwest-facing slopes, suggesting that aspect has limited predictive value. The TPI in Fig. 4 .d highlights increasing FR in low-lying depressions with negative or low TPI, peaking in transitional zones, and dropping sharply on ridges and elevated terrain where runoff is high. Fig. 4 .g of curvature indicates moderate increases in FR in concave zones and peak values on flat surfaces where ponding is likely, while convex areas show reduced susceptibility.
+
+LU patterns significantly influence flood susceptibility. According to Fig. 4 .b, water bodies record the highest FR, reflecting their natural tendency to overflow during periods of intense rainfall. Barren land and urban areas show moderate FR values, driven by limited infiltration and rapid surface runoff. In contrast, vegetation and forest classes exhibit the lowest FR, underscoring their capacity to promote infiltration and reduce runoff. The NDVI-based analysis in Fig. 4 .f reinforces this pattern: water surfaces again display the highest FR, followed by built-up areas with moderate susceptibility, while barren land, vegetated surfaces, and especially forested zones show markedly lower FR.
+
+Hydrological proximity and flow dynamics strongly shape flood behavior. Fig. 4 .h shows that areas within 200 m of the river have the highest FR, with risk decreasing steadily and approaching zero beyond 10 km. In Fig. 4 .i, FR rises from DD value of 0.5 to a peak around 2, then drops sharply, indicating that efficient drainage reduces water accumulation. Fig. 4 .j reveals low FR at small SPI values, a rapid increase at moderate stream power, and a peak close to 1 between 37,000 and 56,000. The TWI pattern in Fig. 4 .k shows highest susceptibility at moderate wetness levels between 8 and 10, whereas very low or very high TWI values correspond to lower FR.
+
+Training results
+
+Applying the Google Colab environment, which provides an interactive platform for running Python code. The dataset was split into 70 % for training and 30 % for testing. The LSTM model was tuned with two layers, each containing 50 units, and a dropout rate of 0.1 was applied to reduce overfitting. The sigmoid activation function was used in the output layer for binary classification, and the Adam optimizer was employed to ensure efficient training. Early stopping with a patience of 10 epochs was implemented to prevent overfitting and ensure optimal validation performance. Such adjustments ensure an effective trade-off between complexity and efficiency. It’s essential to display the learning and validation curves that describe the accuracy of the LSTM model, as illustrated in Figure. S4, to avoid problems of overfitting and underfitting.
+
+According to the findings, the training accuracy increased over the epochs, reaching a high value of 96.06 %, which reveals that the model was effectively learning from the training data and can correctly distinguish between flood and non-flood points. The validation accuracy performs efficiently, indicating that the LSTM algorithm is generalizing effectively on unseen data.
+
+Testing results
+
+Model performance was evaluated using accuracy, precision, recall, and AUC, computed with Python libraries such as scikit-learn. The LSTM model achieved 96.06 % accuracy, reliably identifying both flood-prone and non-prone areas. Precision of 94.56 % indicates very few false positives, while recall of 97.54 % shows most flood-prone areas are correctly detected, highlighting the model’s sensitivity for flood prediction. Metrics were derived from the confusion matrix using an independent test dataset, ensuring a quantitative and unbiased assessment.
+
+Figure. S5 shows that an AUC of 96.10 % is a good result and indicates that the model performs well in distinguishing between flood-prone and non-flood-prone areas. As a result, the model has a high level of predictive capacity and can reliably predict flood events.
+
+The graphs in Figure. S6 present the training and validation losses over the epochs for an LSTM model trained on a flood dataset in the Tetouan region using nine flood conditioning factors. The loss curves show that both training and validation losses decrease steadily as the model optimizes its performance. By around epoch 20, the validation loss closely aligns with the training loss, indicating reduced overfitting and improved generalization. At the end of training, the minimal gap between training and validation losses demonstrates the model’s efficiency. The results illustrate the absence of overfitting, as the validation loss decreases in parallel with the training loss, and the absence of underfitting, evidenced by the steady decline in both losses, which suggests a good balance between model complexity and dataset.
+
+Map of flood susceptibility
+
+Using the LSTM model and GIS environment, a detailed flood susceptibility map was developed. This map classifies the study area into five distinct clusters based on flood risk levels: very low, low, moderate, high, and very high. By integrating the predictive capabilities of LSTM with the spatial visualization and data analysis features of ArcGIS, the map provides a comprehensive representation of flood susceptibility.
+
+Fig. 5
+presents the flood susceptibility classification using clear numeric thresholds: Very Low from 0 to 0.10, Low from 0.10 to 0.31, Moderate from 0.31 to 0.58, High from 0.58 to 0.83, and Very High from 0.83 to 1. These defined limits allow objective comparison across the region and are supported by our analytical findings and previous studies. Most of the study area appears in green, indicating very low susceptibility. These zones are elevated, well drained, and distant from hydrological risks such as Oued Martil. A gradual shift toward low-susceptibility areas reflects slightly higher exposure but generally safe conditions.
+
+Moderate-susceptibility zones, shown in yellow, are scattered and correspond to locations where drainage limitations and local water accumulation increase risk, particularly in flat areas and near rivers. High-susceptibility zones emerge in low-lying landscapes with poor drainage and closer proximity to water bodies. The red zones along Oued Martil represent very high susceptibility, where significant water accumulation and limited drainage capacity greatly elevate flood risk. Therefore, the regions with high and very high susceptibility are concentrated near river systems and in low-elevation terrain. Flood susceptibility follows the area’s topography, with valleys, depressions, and poorly drained zones presenting the highest risk, while elevated and vegetated regions remain the least vulnerable.
+
+Model sensitivity
+
+To evaluate the sensitivity and robustness of the model, a repeated random partitioning approach was used, where the dataset was split into 70 % for training and 30 % for testing across multiple iterations. This method helps assess the model’s adaptability and consistency in performance under varying data splits. The results demonstrate that the model consistently achieves high accuracy, maintaining similar performance metrics across repetitions. The summary of the results, as shown in Table S2, highlights an average accuracy of 93.52 % over 10 iterations. Additionally, the model exhibited strong performance in other metrics, achieving an average precision of 93.18 %, a recall of 93.70 %, and an AUC of 93.5 %. These results indicate the model’s capability to generalize effectively, consistently identifying flood-prone areas with high reliability and robustness.
+
+The second test evaluates the model's ability to generalize to a different study area with distinct topographical and climatic conditions. This test focuses on Tata, located in the southeastern part of Morocco near the edges of the Anti-Atlas Mountains. The area experiences an arid climate, influenced by hot and dry air masses from the nearby Sahara Desert, with irregular precipitation. Its land cover is dominated by palm oases and characterized by generally flat terrain. The hydrology of the region is defined by Oued Tata, a seasonal wadi that flows only during periods of rainfall. The choice of this region for testing is significant due to a recent catastrophic event: on September 20, 2024, Tata witnessed severe flooding that resulted in 20 fatalities and the destruction of numerous homes and habitats. This event led to the creation of an inventory map of the flood that provided valuable data for model evaluation. Furthermore, this region was selected to test the model on an area with different flood conditioning factors. This approach aims to assess the model’s ability to predict flood susceptibility in unseen data, thereby evaluating its capacity to generalize to diverse environmental and climatic conditions.
+
+A dataset of 708 samples from the Tata region was utilized, containing 254 flood points and 254 non-flood points. From this dataset, 11 flood conditioning factors were extracted, and an LSTM model was applied using 9 of these factors: elevation, slope, NDVI, LU, SPI, TPI, TWI, DD, and DR.
+
+As presented in Table S3, the precision and accuracy of 93.27 %, and 86.30 %, respectively, highlight the model’s ability to correctly identify flood-prone areas, with high precision in identifying non-flood points. However, a lower recall of 78.25 % reveals that a proportion of actual flood occurrences were missed, underscoring the need for improvement in capturing flood-prone areas. The relatively moderate AUC of 86.30 % suggests that the model has a fair discriminatory ability, though its predictive performance could be enhanced. This limitation may be attributed not only to dataset size but also to the region’s specific characteristics, such as heterogeneous topography, sparse vegetation, and distinct land cover distribution, which influence the spatial representation of flood conditioning factors.
+
+Discussion
+
+This study aims to evaluate the performance of the LSTM model for flood hazard assessment in the Tetouan region. The selection of key flood factors plays a critical role, as it reflects the correlation between environmental parameters and flood occurrences. A total of 11 factors were initially selected for analysis. After performing an IGR classification, it was determined that curvature and aspect had minimal impact on flood occurrences, with values of 0.02 and 0.03, respectively. As a result, these factors were excluded from the dataset. On the other hand, LU and elevation were found to have the most significant impact on flood presence, with values of 0.13 and 0.11, respectively. After fine-tuning the LSTM model, the final results achieved an accuracy of 96.06 % and a recall of 97.54 %, demonstrating the model's strong predictive capabilities for flood hazard assessment in the Tetouan region. The flood susceptibility map in Fig. 5 was produced using GIS to delineate flood-prone regions. The map highlights the significant role of topography, proximity to water bodies, LU types, and drainage systems in determining flood risk. Specifically, low-elevation areas are more prone to flooding, whereas high-elevation areas are generally less susceptible; LU types, such as urban and barren areas, increase flood risk due to reduced water absorption and higher runoff, while vegetated areas help mitigate flooding by enhancing infiltration and reducing surface runoff. These factors collectively influence the likelihood and extent of flooding in the region.
+
+These findings are consistent with existing literature. The following Table 1
+summarizes and compares the results from other studies with our findings, based on accuracy and the methods employed:
+
+Our results are largely consistent with previous studies in the literature. For instance, [ 38 ] applied an LSTM model in Shangyou, China, achieving an accuracy of 93.75 %, which is slightly lower than our model’s 96.02 % in Tetouan, Morocco. Similarly, previous work using RF in the same study area [ 39 ] reported an accuracy of 95 %, confirming that ensemble and DL methods can effectively capture flood susceptibility patterns in this region. Comparatively, studies using CNN-based approaches [ 9,10 ], in other regions reported lower accuracies of 75 % and 84.14 %,respectively. Due to differences in dataset characteristics, spatial resolution, or preprocessing methods. Other advanced hybrid approaches, such as Differential Backtracking Particle Swarm Genetic Algorithm (DBPGA) [ 11 ] and Differential Evolution optimized Back Propagation (DEBP) [ 12 ], achieved higher accuracies of 97 and 98.8 %, respectively. Suggesting that incorporating optimization algorithms can further enhance predictive performance. These comparisons demonstrate that LSTM offers a reliable and accurate framework for flood susceptibility mapping, while also providing the flexibility to adapt to regional variations in flood-conditioning factors.
+
+To thoroughly evaluate the model sensitivity, two main tests were conducted. This test aimed to evaluate how well the model generalizes to a different geographical area with distinct topographical and environmental factors. The results were acceptable, with the model achieving an accuracy of 86.30 %. This performance indicates that the model can successfully adapt to new data and maintain a reasonable level of predictive capability, though there is potential for further improvement.
+
+Tata exhibits higher Gain Ratios for factors such as DD, DR, and TWI, with values of 0.15, 0.16, and 0.11, respectively. These results suggest that features related to water flow, topography, and proximity to drainage have a more significant impact on flood occurrences in Tata. In contrast, the map of Tetouan shows a stronger influence from LU, elevation, and slope, indicating that land cover and topography play a more prominent role in flood susceptibility, likely due to the more varied terrain in Tetouan. The results show that while the LSTM model achieves satisfactory performance in individual regions, its transferability across different geographic contexts is limited. This variation stems from the dominance of different flood conditioning factors. In Tetouan, topography and land cover features increase flood susceptibility, whereas in Tata, hydrological aspects are the primary drivers [ 40 ]. In other words, the same factors can exert inverse impacts across regions. Such heterogeneity constrains the model’s ability to generalize without adaptation.
+
+To improve the model's generalization capabilities in future work, two approaches will be explored. The first involves clustering regions based on the most impactful flood conditioning factors. Practically, this requires identifying the main patterns in these factors that explain flood occurrence within each area, where elevation and slope are most influential, versus regions where hydrology and LU dominate. Once regions are grouped according to these shared characteristics, specific models can be calibrated for each cluster, making them more tailored and potentially more accurate than a single global model. The second approach involves data fusion, which merges datasets from contrasting environments, such as Tetouan and Tata, regions that differ significantly in topography, land cover, and hydrological conditions. By training the LSTM model on this more comprehensive dataset, the model can learn from a broader range of flood patterns. The resulting model would then be validated on unseen regions to assess its ability to generalize effectively.
+
+Conclusion and perspectives
+
+Floods are among the most frequent and destructive natural disasters, causing severe human and material losses. This study presents a method combining GIS and LSTM model to predict flood-prone areas in the Tetouan region of Morocco, achieving high predictive accuracy of 96.06 %. Key factors influencing floods include elevation, proximity to streams, and vegetation cover. The resulting flood risk map can support land-use planning, urban development, riverbank reinforcement, and early warning systems. It aligns with the African Union’s Agenda 2063, particularly the goals related to resilient infrastructure, climate adaptation, and disaster-risk reduction. At the global level, the study contributes to specific Sustainable Development Goal (SDG) targets, including reducing the impact of disasters, strengthening climate resilience, and developing resilient infrastructure.
+
+Generalizing these results to other regions remains challenging. Therefore, future research will focus on analyzing flood conditioning factors and applying spatial clustering and multi-region testing to improve model adaptability and transferability.
+
+CRediT authorship contribution statement
+
+Wassima Moutaouakil: Conceptualization, Methodology, Data curation, Writing – original draft. Soufiane Hamida: Formal analysis, Visualization, Validation, Writing – review & editing. Asmae Ouhmida: Writing – review & editing. Oussama El Gannour: Writing – review & editing. Bouchaib Cherradi: Project administration. Abdelhadi Raihani: Writing – review & editing.
+
+Declaration of competing interest
+
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+Supplementary materials
+
+Supplementary material associated with this article can be found, in the online version, at doi:10.1016/j.sciaf.2025.e03148 .
+
+Appendix
+
+Supplementary materials
+
+Image, application 1

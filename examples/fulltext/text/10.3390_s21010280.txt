@@ -1,0 +1,2737 @@
+sensors
+Article
+
+Flash-Flood Potential Mapping Using Deep Learning,
+Alternating Decision Trees and Data Provided by Remote
+Sensing Sensors
+Romulus Costache 1,2 , Alireza Arabameri 3, * , Thomas Blaschke 4 , Quoc Bao Pham 5,6, * , Binh Thai Pham 7 ,
+Manish Pandey 8,9 , Aman Arora 10 , Nguyen Thi Thuy Linh 11,12 and Iulia Costache 13
+1
+
+2
+
+3
+4
+
+5
+
+6
+7
+
+8
+
+9
+
+
+
+Citation: Costache, R.; Arabameri, A.;
+
+10
+
+11
+
+Blaschke, T.; Pham, Q.B.; Pham, B.T.;
+Pandey, M.; Arora, A.; Linh, N.T.T.;
+
+12
+
+Costache, I. Flash-Flood Potential
+
+13
+
+Mapping Using Deep Learning,
+Alternating Decision Trees and Data
+
+*
+
+Research Institute of the University of Bucharest, 90-92 Sos. Panduri, 5th District, 050663 Bucharest, Romania;
+romulus.costache@icub.unibuc.ro
+National Institute of Hydrology and Water Management, Bucures, ti-Ploies, ti Road, 97E, 1st District,
+013686 Bucharest, Romania
+Department of Geomorphology, Tarbiat Modares University, Tehran 36581-17994, Iran
+Department of Geoinformatics–Z_GIS, University of Salzburg, 5020 Salzburg, Austria;
+Thomas.Blaschke@sbg.ac.at
+Environmental Quality, Atmospheric Science and Climate Change Research Group,
+Ton Duc Thang University, Ho Chi Minh City 700000, Vietnam
+Faculty of Environment and Labour Safety, Ton Duc Thang University, Ho Chi Minh City 700000, Vietnam
+Geotechnical Engineering Deparment, University of Transport Technology, Hanoi 100000, Vietnam;
+binhpt@utt.edu.vn
+University Center for Research & Development (UCRD), Chandigarh University, Punjab 140413, India;
+manish07sep@gmail.com
+Department of Civil Engineering, University Institute of Engineering, Chandigarh University,
+Punjab 140413, India
+Department of Geography, Faculty of Natural Sciences, Jamia Millia Islamia, New Delhi 110025, India;
+aman.jmi01@gmail.com
+Institute of Research and Development, Duy Tan University, Danang 550000, Vietnam;
+nguyentthuylinh58@duytan.edu.vn
+Faculty of Environmental and Chemical Engineering, Duy Tan University, Danang 550000, Vietnam
+Faculty of Geography, University of Bucharest, Bd. Nicolae Bălcescu No 1, 1st District, 010041 Bucharest,
+Romania; iulia.elena.costache@gmail.com
+Correspondence: a.arabameri@modares.ac.ir (A.A.); phambaoquoc@tdtu.edu.vn (Q.B.P.)
+
+Provided by Remote Sensing Sensors.
+Sensors 2021, 21, 280. https://doi.
+org/10.3390/s21010280
+Received: 6 November 2020
+Accepted: 22 December 2020
+Published: 4 January 2021
+Corrected: 13 March 2026
+Publisher’s Note: MDPI stays neutral with regard to jurisdictional claims in published maps and institutional affiliations.
+
+Copyright: © 2021 by the authors. Licensee MDPI, Basel, Switzerland.
+This article is an open access article
+distributed under the terms and conditions of the Creative Commons Attribution (CC BY) license (https://
+creativecommons.org/licenses/by/
+4.0/).
+
+Abstract: There is an evident increase in the importance that remote sensing sensors play in the
+monitoring and evaluation of natural hazards susceptibility and risk. The present study aims to assess
+the flash-flood potential values, in a small catchment from Romania, using information provided
+remote sensing sensors and Geographic Informational Systems (GIS) databases which were involved
+as input data into a number of four ensemble models. In a first phase, with the help of high-resolution
+satellite images from the Google Earth application, 481 points affected by torrential processes were
+acquired, another 481 points being randomly positioned in areas without torrential processes. Seventy
+percent of the dataset was kept as training data, while the other 30% was assigned to validating
+sample. Further, in order to train the machine learning models, information regarding the 10 flashflood predictors was extracted in the training sample locations. Finally, the following four ensembles
+were used to calculate the Flash-Flood Potential Index across the Bâsca Chiojdului river basin: Deep
+Learning Neural Network–Frequency Ratio (DLNN-FR), Deep Learning Neural Network–Weights
+of Evidence (DLNN-WOE), Alternating Decision Trees–Frequency Ratio (ADT-FR) and Alternating
+Decision Trees–Weights of Evidence (ADT-WOE). The model’s performances were assessed using
+several statistical metrics. Thus, in terms of Sensitivity, the highest value of 0.985 was achieved
+by the DLNN-FR model, meanwhile the lowest one (0.866) was assigned to ADT-FR ensemble.
+Moreover, the specificity analysis shows that the highest value (0.991) was attributed to DLNN-WOE
+algorithm, while the lowest value (0.892) was achieved by ADT-FR. During the training procedure,
+the models achieved overall accuracies between 0.878 (ADT-FR) and 0.985 (DLNN-WOE). K-index
+shows again that the most performant model was DLNN-WOE (0.97). The Flash-Flood Potential
+Index (FFPI) values revealed that the surfaces with high and very high flash-flood susceptibility
+
+Sensors 2021, 21, 280. https://doi.org/10.3390/s21010280
+
+https://www.mdpi.com/journal/sensors
+
+Sensors 2021, 21, 280
+
+2 of 21
+
+cover between 46.57% (DLNN-FR) and 59.38% (ADT-FR) of the study zone. The use of the Receiver
+Operating Characteristic (ROC) curve for results validation highlights the fact that FFPIDLNN-WOE is
+characterized by the most precise results with an Area Under Curve of 0.96.
+Keywords: flash-flood potential index; remote sensing sensors; bivariate statistics; deep learning
+neural network; alternating decision trees; ensemble models
+
+1. Introduction
+In recent decades, climate change and its related phenomena, e.g., flash floods, have
+had significant negative effects worldwide for both human society and environment [1].
+The extreme rainfalls, extreme river discharge values, and therefore the flash-flood risk
+are characterized by a continuous increasing trend [2]. This trend is also validated by the
+huge amount of damages that flash floods generate worldwide. Therefore, an increasing
+number of studies in the literature approaching the subject of flash-flood susceptibility
+can be also observed [3–6]. Moreover, the estimation of flood risk and vulnerability
+became an essential and mandatory procedure which should be included in the Flood
+Risk Management strategy [7]. In this regard, the Geographic Informational Systems (GIS)
+and Remote Sensing (RS) techniques represent the necessary tools, which facilitate the
+spatial modelling and mapping of flash-flood susceptible areas. It is worth emphasizing
+the crucial role of Remote Sensing sensors in the observation’s campaigns conducted for
+the identification of areas already affected by flash-flood processes [8]. Thus, without
+the RS sensors, the correct inventory of the torrential areas, which favor the occurrence
+of flash flood, will be impossible. Consideration of the previously affected areas and
+their involvement as input data in more advanced techniques such as machine learning
+or bivariate statistics, is of a real help to estimate as accurate as possible the flash-flood
+susceptibility within a specific catchment [9].
+In recent years, new techniques and models have been developed by researchers
+worldwide [10–20]. During the last 6 years, several studies have been individualized
+regarding the flash-flood susceptibility investigations, which were carried out through
+the integration of GIS techniques with bivariate statistical models such as: frequency
+ratio [21], weights of evidence [22], statistical index [23], evidential belief function [24],
+certainty factor [25], or index of entropy [26]. Another category of methods successfully
+used in this type of study are those included in Multicriteria Decision Making such as:
+Technique for Order Preference by Similarity to Ideal Solution (TOPSIS) [27], Analytical
+Hierarchy Process (AHP) [28], Analytical Network Process (ANP) [29] or Vlse Kriterijuska
+Optamizacija I Komoromisno Resenje (VIKOR) [30]. Promising results in terms of flashflood susceptibility were also provided by machine learning models such as: logistic
+regression [31], naïve bayes [32], artificial neural network [33], random forest [34,35],
+support vector machine [36], neuro-fuzzy inference system [37], k-nearest neighbor [38] or
+deep learning neural network [39]. The attempts of researchers to combine models from
+the same category or from different categories to generate ensemble algorithms that are
+considered much more accurate than the stand-alone ones should also be noted [40]. In
+this regard, the following examples can be provided: Fuzzy Unordered Rules Induction
+Algorithm (FURIA) [3], Bayesian-based machine learning models [9], machine learning
+and multicriteria decision making ensembles [7], machine learning and bivariate statistics
+ensembles [41].
+Taking into account the previously presented aspects, the main purpose of the proposed research work is to estimate the susceptibility to flash floods in the basin of the
+Bâsca Chiojdului river from Romania. Estimation of flash-flood exposure will be based
+on the data collected using Remote Sensing sensors and the GIS database and their use
+in a number of four ensemble models generated by combining bivariate statistics with
+deep learning neural networks and alternating decision trees. Thus, on the one hand,
+
+Sensors 2021, 21, 280
+
+3 of 21
+
+the Frequency Ratio and Weights of Evidence bivariate statistical models will be used;
+these being combined with deep learning neural network and alternating decision trees.
+The construction of Receiver Operating Characteristic (ROC) curve and the calculation of
+several statistical metrics will ensure the validation of the results and the evaluation of the
+models’ performances. It is worthwhile to note that the present study is intended to enrich
+the scientific literature regarding the flash-flood susceptibility assessment by proposing, for
+the first time in the literature, the combination above mentioned of four machine learning
+ensemble models with the GIS and remote sensing techniques.
+2. Study Area
+The Bâsca Chiojdului river basin from Romania, on which the present research is
+focused, has a total area of 340 km2 . The basin has an elevation which varies from 242 m
+to 1463 m, and a slope angle with an average value of 12.3◦ . It should be noted that a
+percentage of 79% of the total area is characterized by slope angles higher than 7◦ [42].
+The circularity ratio, that is another important feature with a high influence on flash-flood
+susceptibility, has a value of 0.46, while the river basin concentration time is 7.27 h [21].
+The low concentration time highlights a high predisposition of the study area to the flashflood events. The forest vegetation covers a total percentage of 50%, while in terms of
+the soil component, the hydrological group B accounts for approximately 41% of the total
+research area.
+The lithology consists mainly of the sedimentary rocks included in the Paleogene
+and Cretaceous flysch. The climate is characterized by a high continentalism degree,
+and especially in the warm season, the heavy rainfalls often lead to severe flash-flood
+phenomena. Due to the geographical characteristics of the Bâsca Chiojdului river basin, the
+socio-economic elements located across its territory suffered material losses following the
+flash-flood propagation. The most important flash-flood event occurred in 1975, when the
+maximum discharge value (300 m3 /s) of the Bâsca Chiojdului river reached the historical
+maximum [42]. More information regarding the main flash floods that occurred across
+the study area, as well as the damages caused by these phenomena, can be found in the
+research works carried out by: Prăvălie and Costache [42], Costache et al. [23], Zarea and
+Gheorghe [43], Prăvălie and Costache [44].
+3. Data
+In order to carry out the present study, data consisting of torrential areas polygons
+and flash-flood predictors were gathered.
+3.1. Torrential Area Inventory and Sampling
+The inventory of surfaces previously affected by a specific process is essential for an
+accurate prediction of the areas where that phenomenon can occur in the future [45]. In the
+present research work, we consider the torrential surfaces as the spatial indicator for the
+areas with a high susceptibility for flash-flood genesis. In order to identify, as accurate as
+possible, the areas affected by torrential phenomena, analysis of the images provided by
+the Remote Sensing sensors was mandatory. This fact highlights the crucial role that this
+type of sensor has in the analysis of natural hazard susceptibility. Thus, using the Google
+Earth imagery a total area of 34 km2 was delimited. These surfaces were created by the
+accelerated surface runoff occurring on the slopes. The manner in which these surfaces are
+delineated is described in the study carried out by Costache [46]. According to Costache
+and Zaharia [8], the torrential areas are defined as the areas characterized by the unified
+presence of torrential microform of relief such as ravines and gullies, which are generated
+by surface runoff. They are located in the upper part of the river basin, where the absence
+of vegetation and the high slopes favor the production of such phenomena. In order to be
+taken into account in the present study, a sample of 481 points representing locations where
+the torrential runoff took place was extracted from the entire delimited area. Moreover,
+another sample of 481 points was placed within the study area, representing points without
+
+Sensors 2021, 21, x FOR PEER REVIEW
+
+Sensors 2021, 21, 280
+
+4 of 22
+
+4 of 21
+
+locations where the torrential runoff took place was extracted from the entire delimited
+area. Moreover, another sample of 481 points was placed within the study area, representing points without torrential processes (Figure 1). Both torrential pixels and non-torrential
+torrential processes (Figure 1). Both torrential pixels and non-torrential pixels were divided
+pixels were divided into training (70%) and validating (30%) samples. This division was
+into training (70%) and validating (30%) samples. This division was necessary in order to
+necessary in order to train the models and then to validate the results regarding the sustrain the models and then to validate the results regarding the susceptibility to flash floods.
+ceptibility to flash floods.
+
+Figure 1. Study area location.
+Figure 1. Study area location.
+
+3.2.Flash-Flood
+Flash-FloodPredictors
+Predictors
+3.2.
+Forthe
+therealization
+realizationofofthis
+thisstudy,
+study,a anumber
+numberofof1010flash-flood
+flash-floodconditioning
+conditioningfactors
+factorswere
+were
+For
+takeninto
+intoaccount.
+account. Their
+described
+in in
+thethe
+following
+lines.
+Slope
+angle
+taken
+Theirmain
+mainproperties
+propertiesare
+are
+described
+following
+lines.
+Slope
+was calculated
+usingusing
+the Digital
+Elevation
+Model
+(DEM)
+takentaken
+from from
+Shuttle
+RadarRadar
+Topoangle
+was calculated
+the Digital
+Elevation
+Model
+(DEM)
+Shuttle
+graphic Mission
+(SRTM)
+30 m30database
+andand
+processed
+in ArcGIS
+10 software.
+A high
+value
+Topographic
+Mission
+(SRTM)
+m database
+processed
+in ArcGIS
+10 software.
+A high
+value
+of slope
+angle
+influence
+a positive
+water
+runoff
+velocity,
+whilethe
+thelow
+lowvalues
+valuesof
+of slope
+angle
+will will
+influence
+in ainpositive
+water
+runoff
+velocity,
+while
+ofthe
+thesame
+sameparameter
+parameter
+will
+restrictive
+surface
+runoff
+occurrence
+Forstudy
+the
+will
+bebe
+restrictive
+forfor
+thethe
+surface
+runoff
+occurrence
+[56].[41].
+For the
+study
+the map
+of slope
+was designed
+by splitting
+its range
+of values
+intoclasses
+five
+area, area,
+the map
+of slope
+angleangle
+was designed
+by splitting
+its range
+of values
+into five
+◦ ; 3◦ –7◦ ; 7.1◦ –15◦ ; 15.1◦ –25◦ ; >25◦ (Figure 2a). Another water surface
+classes
+as follows:
+as following
+[12]:<3
+<3°;
+3°–7°; 7.1°–15°; 15.1°–25°; >25° (Figure 2a). Another water surface
+runoff
+predictor
+is
+represented
+by by
+the the
+Topographic
+Wetness
+Index
+(TWI)
+calculated
+by theby
+runoff predictor is represented
+Topographic
+Wetness
+Index
+(TWI)
+calculated
+DEM
+processing
+in
+SAGA
+GIS
+2.1.0.
+The
+algorithm
+used
+to
+calculate
+this
+index
+requires
+the DEM processing in SAGA GIS 2.1.0. The algorithm used to calculate this indexthe
+reuse
+of the
+area
+to each
+pixelto
+and
+thepixel
+tangent
+of the slope
+in
+quires
+the
+useupslope
+of the area
+upslope
+each
+andvalue
+the tangent
+valuevalue
+of therecorded
+slope value
+the
+same pixel
+[38].
+Thepixel
+generation
+of TWI
+map was
+following
+the partition
+of its
+recorded
+in the
+same
+[53]. The
+generation
+of possible
+TWI map
+was possible
+following
+the
+values
+intoof
+the
+fiveinto
+classes
+usingfive
+Natural
+Breaks
+method:
+6.11–7.78,
+7.79–10.21,
+partition
+itsnext
+values
+the next
+classes
+using
+Natural3.15–6.1,
+Breaks method:
+3.15–6.1,
+6.11–
+10.22–14.5,
+14.51–24.59
+(Figure
+2b). Topographic
+Position
+Index (TPI)
+is aIndex
+mandatory
+7.78, 7.79–10.21,
+10.22–14.5,
+14.51–24.59
+(Figure 2b).
+Topographic
+Position
+(TPI) is
+flash-flood
+predictor
+which
+should
+be
+involved
+in
+the
+susceptibility
+related
+studies
+because
+a mandatory flash-flood predictor which should be involved in the susceptibility
+related
+itsstudies
+valuesbecause
+emphasize
+the altitude
+difference
+betweendifference
+the location
+of a specific
+point of
+and
+its
+its values
+emphasize
+the altitude
+between
+the location
+a speneighboring
+area
+[47].
+This
+important
+morphometric
+indicator
+was
+achieved
+at
+a
+spatial
+cific point and its neighboring area [62]. This important morphometric indicator was
+resolution
+ofa30
+m and
+its values
+ranging
+−20 ranging
+to 20 were
+thedivided
+next
+achieved at
+spatial
+resolution
+of 30
+m andfrom
+its values
+fromdivided
+-20 to 20into
+were
+five
+classes
+using
+Natural
+Breaks
+method:
+(
+−
+20)–(
+−
+3.8),
+(
+−
+3.7)–(
+−
+1.1),
+(
+−
+1.1)–1.3,
+1.4–4.5,
+into the next five classes using Natural Breaks method: (−20)–(−3.8), (−3.7)–(−1.1), (−1.1)–1.3,
+4.6–20
+(Figure
+Profile2c).
+curvature
+is mainly used
+to delineate
+surfacesthe
+onsurfaces
+which anon
+1.4–4.5,
+4.6–202c).
+(Figure
+Profile curvature
+is mainly
+used tothe
+delineate
+accelerated
+surface
+runoff
+is
+manifested
+from
+those
+on
+which
+a
+decelerated
+surface
+runoff
+which an accelerated surface runoff is manifested from those on which a decelerated
+suroccurs
+[48].
+According
+to
+the
+literature
+[23],
+positive
+profile
+curvature
+is
+characteristic
+face runoff occurs [63]. According to the literature [38], positive profile curvature is charfor
+areas with
+a decelerated
+water runoff,
+while
+the negative
+show
+the surfaces
+acteristic
+for areas
+with a decelerated
+water
+runoff,
+while thevalues
+negative
+values
+show the
+that increase the water runoff velocity. Across the study area, the profile curvature was
+classified into the following three intervals: (−3)–0, 0.1–0.9, 1–2 (Figure 2d). The ability
+of convergence index morphometric factor consists of the differentiation of the areas
+belonging the river valleys from those which are situated along the interfluvial lines. This
+
+Sensors 2021, 21, x FOR PEER REVIEW
+
+Sensors 2021, 21, 280
+
+5 of 22
+
+of 21
+surfaces that increase the water runoff velocity. Across the study area, the profile5curvature was classified into the following three intervals: (−3)–0, 0.1–0.9, 1–2 (Figure 2d). The
+ability of convergence index morphometric factor consists of the differentiation of the areas belonging the river valleys from those which are situated along the interfluvial lines.
+index, achieved by DEM processing in SAGA GIS 2.1.0, was classified according to the
+This index, achieved by DEM processing in SAGA GIS 2.1.0, was classified according to
+literature: (−99)–(−3), (−2.9)–(−2), (−1.9)–(−1), (−0.9)–0, 0–99 (Figure 2e). Stream Power
+the literature: (−99)–(−3), (−2.9)–(−2), (−1.9)–(−1), (−0.9)–0, 0–99 (Figure 2e). Stream Power
+Index (SPI) is another morphometric factor that is generated in SAGA GIS 2.1.0 based on
+Index (SPI) is another morphometric factor that is generated in SAGA GIS 2.1.0 based on
+the values of upslope region that drains into a pixel and the tangent applied to the slope
+the values of upslope region that drains into a pixel and the tangent applied to the slope
+angle [49]. This predictor, which shows the capacity of the river for sediment transport,
+angle [64]. This predictor, which shows the capacity of the river for sediment transport,
+was mapped using the following classes values: <50, 50–500, 501–2000, 2001–5000, >5000
+was mapped
+using
+the(Figure
+following
+values:morphometric
+<50, 50–500, 501–2000,
+2001–5000,
+>5000
+(Figure
+2f). Slope
+aspect
+3a) classes
+is the seventh
+index taken
+into account
+2f). Slope
+aspectThe
+(Figure
+3a)
+is the seventh
+intorunoff
+account
+for(Figure
+the present
+research.
+slope
+orientation
+has morphometric
+a big influenceindex
+in thetaken
+surface
+for
+the
+present
+research.
+The
+slope
+orientation
+has
+a
+big
+influence
+in
+the
+surface
+runoff
+process because the humidity condition will vary due to the different quantity of solar
+process
+because
+the
+humidity
+condition
+will
+vary
+due
+to
+the
+different
+quantity
+of
+solar
+radiation [50]. The slope aspect predictor was derived from the DEM.
+radiation [65]. The slope aspect predictor was derived from the DEM.
+
+Figure 2. Flash-flood predictors: (a) Slope; (b) Topographic Wetness Index (TWI); (c) Topographic
+Figure 2. Flash-flood predictors: (a) Slope; (b) Topographic Wetness Index (TWI); (c) Topographic
+Position Index (TPI); (d) Profile curvature; (e) Convergence index; (f) Stream Power Index (SPI).
+Position Index (TPI); (d) Profile curvature; (e) Convergence index; (f) Stream Power Index (SPI).
+
+Sensors 2021, 21, 280
+
+land use layer was taken from the Corine Land Cover 2018 database. According to Figure
+3b, a number of eight land use categories were delineated within the study area perimeter.
+Hydrological soil group was considered as a flash-flood predictor in the present research
+due to its incontestable influence on vertical infiltration of water in the ground [67]. Within
+the Bâsca Chiojdului cathcment, all of the four hydrological soil groups are present (Figure
+3c). A similar contribution, as soil groups, in flash-flood genesis is held by the lithological
+groups. In the area of the Bâsca Chiojdului catchment, a total of 10 lithological groups can
+be found (Figure 3d).
+
+6 of 21
+
+Figure 3. Flash-flood predictors: (a) Aspect; (b) Land use; (c) Hydrological soil groups; (d) Lithology.
+
+Figure 3. Flash-flood predictors: (a) Aspect; (b) Land use; (c) Hydrological soil groups; (d) Lithology.
+
+Land use, which is the main interface between the torrential rainfalls and the ground
+4. Methods
+surface, has an important influence on the runoff velocity [51]. For the present study,
+The main steps of the methodological workflow are synthetically described in Figure
+the land use layer was taken from the Corine Land Cover 2018 database. According to
+4.
+Figure 3b, a number of eight land use categories were delineated within the study area
+perimeter. Hydrological soil group was considered as a flash-flood predictor in the present
+research due to its incontestable influence on vertical infiltration of water in the ground [52].
+Within the Bâsca Chiojdului cathcment, all of the four hydrological soil groups are present
+(Figure 3c). A similar contribution, as soil groups, in flash-flood genesis is held by the
+lithological groups. In the area of the Bâsca Chiojdului catchment, a total of 10 lithological
+groups can be found (Figure 3d).
+4. Methods
+Sensors 2021, 21, x FOR PEER REVIEW
+
+7 of 22
+
+The main steps of the methodological workflow are synthetically described in Figure 4.
+
+Figure4.4.Flowchart
+Flowchartofofthe
+themethodological
+methodologicalsteps
+stepsapplied
+appliedininthis
+thisresearch.
+research.
+Figure
+
+4.1. Linear Support Vector Machine (LSVM) for Feature Selection
+In a study that aims to estimate the qualitative flash-flood susceptibility, it is imperative to analyze the predictive ability of flash-flood conditioning factors in order to see if
+
+Sensors 2021, 21, 280
+
+7 of 21
+
+4.1. Linear Support Vector Machine (LSVM) for Feature Selection
+In a study that aims to estimate the qualitative flash-flood susceptibility, it is imperative
+to analyze the predictive ability of flash-flood conditioning factors in order to see if they all
+manage to contribute to some extent to the genesis of flash floods. In the present research
+paper, the evaluation of the prediction ability of flash-flood predictors was determined
+using Linear Support Vector Machine (LSVM). This method is widely used because it is
+able to remove redundant and irrelevant information from input data [53]. The following
+equation is used to compute the predictive ability through LSVM algorithm [54]:
+
+
+f ( x ) = sign C T ∗ i + j
+(1)
+where CT is equal to the inverse of weight matrix attributed to each flash-flood predictor,
+i = (i1, i2, . . . , i11) is the vector containing the ten flash-flood predictors, j is equal to the
+offset value calculated from the hyper-plane origin [5].
+This algorithm was applied with the help of Weka 9.3 software.
+4.2. Weights of Evidence (WOE)
+The bivariate statistics model represented by Weights of Evidence (WOE) is a very
+frequently used algorithm involved in the studies focused on natural hazards predisposition evaluation [25]. In this study, the WOE model is used to calculate the weight that
+each factor class/category has in relation to the genesis of the flash-flood process. In
+order to derive the WOE coefficients, first, computing the positive (W + ) and negative
+(W − ) weights is required. The positive weight highlights the association between a factor
+class/category and the torrential points, while the negative weight indicates the absence of
+this spatial association [21]. The following relations should be employed in the weights
+computation [55]:
+P{ B|S}
+W + = ln 
+(2)
+P BS
+
+P BS
+−
+W = ln 
+(3)
+P BS
+where: W + —positive weight, W − —negative weight, P—the probability, B—the presence of
+flash-flood predictor, B—the absence of flash-flood predictor, S—the presence of torrential
+pixels, S—the absence of torrential pixels.
+The final WOE coefficients can be derived using the next equation [56]:
+Wf = Wplus + Wmintotal - Wmin
+
+(4)
+
+where: Wplus—positive weight of a class factor, Wmin—negative weight of a class factor,
+Wmintotal—the total of all negative weights in a multiclass map.
+The final WOE values will be used as input data into the Deep Learning and Alternating Decision Tree models through which the flash-flood susceptibility will be determined.
+4.3. Frequency Ratio (FR)
+Frequency Ratio (FR) is the second bivariate statistical model which will be employed
+in order to prepare the input data in the Deep Learning and Alternating Decision Tree
+algorithms. The FR model consists of the calculation of the ratio between the sum of
+torrential pixels within a specific category of predictor, and the sum of torrential pixels
+within the entire study zone. The following relation can be used to estimate the FR
+coefficients [57]:
+FR =
+
+N p( LXi )
+∑im=1 N p( LXi )
+N p( Xj)
+∑nj=1 N p( Xj)
+
+(5)
+
+Sensors 2021, 21, 280
+
+8 of 21
+
+where: FR—the frequency ratio of class i of factor j; Np(LXi)—the number of pixels with
+torrentiality within class i of factor variable X; Np(Xj)—the number of pixels within factor
+variable Xj; m—the number of classes in the factor variable Xi; n—the number of factors in
+the study area.
+4.4. Deep Learning Neural Network (DLNN)
+Besides one hidden layer neural networks, the Deep Learning Neural Network
+(DLNN) is characterized by a feed-forward architecture which contains more than one
+hidden layer [58]. Due to this fact, DLNN model is considered better than the simple
+neural network in terms of complex classification problems [59]. In the DLNN structure,
+the information from the input layer will be transmitted to the hidden layers where it is
+processed and then forwarded to the output layer. Further, the backpropagation algorithm
+will be employed to send back the error from the output layer to the input layer [60]. The
+training procedure of DLNN, which is a type of fee-forward neural network, is ensured
+by the application of Rectified Linear Unit (ReLU) activation function [61]. This function,
+which is able to reduce the vanishing gradient, is expressed as follows:
+
+r(x) =
+
+|x i f x > 0
+= max(0, x )
+|0 i f x ≤ 0
+
+(6)
+
+where x is the input signal transmitted to neuron, while r is the ReLU function.
+The derivate associated to the ReLU function, which are required by the back-propagation
+algorithm, can be calculated using the following relation:
+r0 (x) =
+
+
+
+|1, x > 0
+|0, x ≤ 0
+
+(7)
+
+It should be remarked that the cross-entropy function is also involved in the training
+procedure because it helps the DLNN to achieve a higher degree of accuracy [62]. The
+cross-entropy is mathematically described using the next equation:
+E=−
+
+1 N
+M ln( P) + (1 − M ) ln(1 − P)
+N n∑
+=1
+
+(8)
+
+where N is the total number of records in training sample; M is the predictor values, while
+P is the predicted values.
+The adaptive momentum (Adam) prediction model, implied in the stochastic optimization process, is used to complete the training process of DLNN. Through the Adam
+model, the first and second moments could be computed via the exponential moving
+averages highlighted through the next relations [63]:
+m t = β 1 m t −1 + (1 − β 1 ) g t
+
+(9)
+
+vt = β 2 vt−1 + (1 − β 2 ) gt2
+
+(10)
+
+where m and v are the values of the moving averages, g represents current mini-batch
+gradient, β is new hyper-parameters computed via the algorithm.
+In order to apply the DLNN-FR and DLNN-WOE ensembles, the specific lines of code
+were written in R programming language. More specifically, the Keras and Lime package
+from R Studio were used in this regard.
+4.5. Alternating Decision Tree
+Alternating Decision Tree (ADT) model is an ensemble of the decision tree and boosting method [64]. ADT structure has a lower complexity than decision tree models such
+as Rotation Forest, Classification and Regression Tree or Random Forest [65]. ADT model
+uses a natural extension of decision tree and voted stumps and is formed by prediction
+
+Sensors 2021, 21, 280
+
+9 of 21
+
+alternate layers and nodes of decision [66]. Within the ADT algorithm, the decision nodes
+will specify the predicate condition; meanwhile the prediction nodes will be characterized
+by a single number [65].
+Let c1 be the value of a precondition, c2 the value of a base condition, and a and b the
+values of two real numbers; then a and b will be computed using the relations [67]:
+a = 0.5∗ ln
+
+W+ (c1 ∩ c2 )
+W+ (c1 ∩ c2 )
+, b = 0.5∗ ln
+W− (c1 ∩ c2 )
+W− (c1 ∩ c2 )
+
+(11)
+
+where W denotes the sum of the values from any prediction node, and the best c1 and c2
+are estimated by minimizing the Zt (c1 , c2 ), determined as follows:
+z t ( c1 c2 ) = 2
+
+q
+
+W+ (c1 ∩ c2 ) ∗ W− (c1 ∩ c2 ) +
+
+q
+
+W+ (c1 ∩ c2 ) ∗ W− (c1 ∩ c2 ) + W (c2 )
+
+(12)
+
+The ADT-FR and ADT-WOE ensembles were run and implemented in Weka software.
+4.6. Model Performance and Results Validation
+4.6.1. Statistical Measures
+At the first stage, the models’ performance assessment will consist of the computation of the next statistical metrics: specificity, sensitivity, accuracy, kappa index. The
+aforementioned indices will be computed using the next mathematical relations:
+k=
+
+po − pe
+1 − pe
+
+(13)
+
+Sensitivity =
+
+TP
+TP + FN
+
+(14)
+
+Speci f icity =
+
+TN
+FP + TN
+
+(15)
+
+TP + TN
+TP + FP + TN + FN
+
+(16)
+
+Accuracy =
+
+where TP (True Positive) and TN (True Negative) are the sum of points that will be correctly
+classified, FP (False Positive) and FN (False Negative) are the sum of points erroneously
+classified; k is kappa coefficient, po is the sum of initially established torrential pixels, and
+pe is the sum of predicted torrential pixels.
+4.6.2. ROC Curve
+The second stage of results validation implied the application of the ROC curve and
+Area Under Curve (AUC) to measure the model performance. An AUC closer to 1 will
+highlight a performant model, while the values near to 0 will indicate a weak prediction
+ability of the models [68,69]. The Success Rate will represent a first form of ROC curve
+which will be constructed with the training samples, while the Prediction Rate is the second
+variant of ROC curve which will be designed with the help of validation sample. The AUC
+values will be determined using the next formula:
+AUC =
+
+(∑ TP + ∑ TN )
+(P + N)
+
+(17)
+
+where P is the sum of points having torrential phenomena and N is the sum of nontorrential points.
+5. Results
+5.1. Feature Selection Using LSVM
+According to the results achieved through Weka software, the application of LSVM
+provided the next scores: slope (0.659), profile curvature (0.476), land use (0.429), tpi (0.394),
+
+where P is the sum of points having torrential phenomena and N is the sum of non-torrential points.
+5. Results
+Sensors 2021, 21, 280
+
+5.1. Feature Selection Using LSVM
+
+10 of 21
+
+According to the results achieved through Weka software, the application of LSVM
+provided the next scores: slope (0.659), profile curvature (0.476), land use (0.429), tpi
+twi
+(0.362),
+convergence
+index (0.338),
+hydrological
+soil group
+spi (0.253),
+lithol(0.394),
+twi (0.362),
+convergence
+index (0.338),
+hydrological
+soil (0.283),
+group (0.283),
+spi (0.253),
+ogy
+(0.231)
+and aspect
+(0.162)
+(Figure
+5). 5).
+lithology
+(0.231)
+and aspect
+(0.162)
+(Figure
+
+Figure 5.
+5. Linear
+Vector Machine
+Machine (LSVM)
+(LSVM) scores
+scores assigned
+assigned to
+to flash-flood
+flash-floodpredictors.
+predictors.
+Figure
+Linear Support
+Support Vector
+
+021, 21, x FOR PEER REVIEW
+
+5.2.
+FR and
+and WOE
+WOE Coefficients
+Coefficients
+5.2. FR
+The
+inserted
+in in
+Table
+1. The
+largest
+value
+of FR
+The values
+values of
+ofFR
+FRand
+andWOE
+WOEcoefficients
+coefficientsare
+are
+inserted
+Table
+1. The
+largest
+value
+of
+coefficients
+(7.295)
+was
+achieved
+by
+TWI
+class
+between
+14.6
+and
+24.6,
+followed
+by
+slope
+FR coefficients (7.295) was achieved by TWI class between 14.6 and 24.6, followed by slope
+◦ (3.925), SPI values lower than 50 (3.205), built-up areas land use
+class
+class between
+between 15
+15 and
+and 25
+25° (3.925),
+SPI values lower than 50 (3.205), built-up areas land use
+category
+and 1.3
+1.3 (1.695)
+In terms
+category (2.715)
+(2.715) and
+and TPI
+TPI class
+class between
+between −
+−11 and
+(1.695) (Figure
+(Figure 6).
+6). In
+terms of
+of WOE
+WOE
+weights,
+the
+highest
+score
+was
+assigned
+to
+built-up
+areas
+land
+use
+category
+(3.96),
+followed
+weights, the highest score was assigned to built-up areas land use
+category
+(3.96),
+fol12 of◦22
+by
+TWIby
+class
+14.6 and
+24.6
+(2.67),
+between
+15 and 25
+(2.48),
+values
+lowed
+TWIbetween
+class between
+14.6
+and
+24.6slope
+(2.67),class
+slope
+class between
+15 and
+25°SPI
+(2.48),
+SPI
+lower
+than
+50
+(1.88)
+and
+TPI
+class
+between
+−
+1
+and
+1.3
+(1.39).
+values lower than 50 (1.88) and TPI class between −1 and 1.3 (1.39).
+
+In order to be used as input in ADT and DLNN models, the FR and WOE values were
+normalized between 0 and 1.
+
+Figure 6. Distribution of FR and WOE coefficients within the classes of flash-flood predictors.
+Figure 6. Distribution of FR and WOE coefficients within the classes of flash-flood predictors.
+
+In order to be used as input in ADT and DLNN models, the FR and WOE values were
+5.3. Models Performance Assessment
+normalized between 0 and 1.
+The configuration, in terms of the hardware and software environments, that was
+required for the computational modelling, is presented in Table 2.
+Table 2. Hardware and software environmental configuration used for modelling.
+Configuration
+CPU
+RAM
+GPU
+Hard disk
+Operating system
+
+Parameter
+Intel(R) Core(TM) i7–7500@2.70 GHz
+16.0 GB DDR4
+NVIDIA GeForce MX330
+SSD 512 GB M.2 PCIe
+Windows 10 Pro
+
+Sensors 2021, 21, 280
+
+11 of 21
+
+Table 1. FR and WOE coefficients.
+Factor
+
+Class
+
+FR
+
+FR
+Standardized
+Coefficients
+
+WoE
+Coefficients
+
+WoE
+Standardized
+Coefficients
+
+Slope
+
+<3◦
+3.1–7◦
+7.1–15◦
+15.1–25◦
+>25◦
+
+0.000
+0.152
+0.245
+3.925
+1.125
+
+0.000
+0.039
+0.062
+1.000
+0.287
+
+0.000
+−1.100
+−1.100
+2.480
+1.720
+
+0.307
+0.000
+0.000
+1.000
+0.788
+
+TPI
+
+(−20)–(−3.8)
+(−3.7)–(−1.1)
+(−1)–1.3
+1.4–4.5
+4.6–20
+
+0.435
+1.415
+1.695
+0.000
+0.245
+
+0.257
+0.835
+1.000
+0.000
+0.145
+
+−1.740
+0.160
+1.010
+−2.100
+−2.100
+
+0.116
+0.727
+1.000
+0.000
+0.000
+
+TWI
+
+3.2–6.1
+6.2–7.8
+7.9–10.2
+10.3–14.5
+14.6–24.6
+
+1.055
+0.975
+1.025
+0.865
+7.295
+
+0.030
+0.017
+0.025
+0.000
+1.000
+
+0.160
+0.010
+0.080
+−0.170
+2.670
+
+0.116
+0.063
+0.088
+0.000
+1.000
+
+Land use
+
+Built-up areas
+Agriculture zone
+Vineyards
+Fruit trees
+Pastures
+Forests
+Transitional
+woodland-shrub
+Water bodies
+
+2.035
+2.715
+0.365
+0.245
+0.675
+0.000
+
+0.750
+1.000
+0.134
+0.090
+0.249
+0.000
+
+3.960
+1.610
+−2.190
+1.390
+−0.300
+−2.600
+
+1.000
+0.642
+0.063
+0.608
+0.351
+0.000
+
+0.965
+
+0.355
+
+0.270
+
+0.438
+
+1.485
+
+0.547
+
+0.840
+
+0.524
+
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+
+0.895
+0.000
+0.000
+1.165
+0.665
+0.245
+0.435
+0.355
+0.635
+0.815
+
+0.768
+0.000
+0.000
+1.000
+0.571
+0.210
+0.373
+0.305
+0.545
+0.700
+
+0.000
+−2.100
+−2.100
+0.450
+−0.350
+−2.100
+−1.230
+−1.770
+−0.490
+−0.070
+
+0.745
+0.000
+0.000
+0.904
+0.621
+0.000
+0.309
+0.117
+0.571
+0.720
+
+−3–0
+0.1–0.9
+1–2
+
+0.705
+1.605
+0.425
+
+0.237
+1.000
+0.000
+
+−1.370
+0.980
+−2.370
+
+0.299
+1.000
+0.000
+
+SPI
+
+<50
+50.1–500
+500.1–2000
+2000.1–5000
+>5000
+
+3.205
+1.615
+1.025
+0.835
+0.975
+
+1.000
+0.329
+0.080
+0.000
+0.059
+
+1.880
+0.870
+0.270
+−0.060
+−0.130
+
+1.000
+0.498
+0.199
+0.035
+0.000
+
+Aspect
+
+Flat surfaces
+North
+North-East
+East
+South-East
+South
+South-West
+West
+North-East
+
+3.645
+1.535
+1.095
+1.205
+1.605
+1.115
+0.785
+1.015
+1.405
+
+1.000
+0.262
+0.108
+0.147
+0.287
+0.115
+0.000
+0.080
+0.217
+
+1.560
+0.610
+0.130
+0.280
+0.690
+0.170
+−0.350
+0.040
+0.490
+
+1.000
+0.503
+0.251
+0.330
+0.545
+0.272
+0.000
+0.204
+0.440
+
+Convergence
+index
+
+0.1–99
+−0.9–0
+−1.9–−1
+−2.9–−2
+−99–−3
+
+2.515
+1.285
+0.915
+0.715
+0.985
+
+1.000
+0.317
+0.111
+0.000
+0.150
+
+1.650
+0.360
+−0.110
+−0.780
+−0.040
+
+1.000
+0.469
+0.276
+0.000
+0.305
+
+HSG
+
+A
+B
+C
+D
+
+1.325
+1.595
+0.705
+1.105
+
+0.697
+1.000
+0.000
+0.449
+
+0.360
+0.890
+−0.710
+0.090
+
+0.669
+1.000
+0.000
+0.500
+
+Lithology
+
+Profile
+curvature
+
+Sensors 2021, 21, 280
+
+12 of 21
+
+5.3. Models Performance Assessment
+The configuration, in terms of the hardware and software environments, that was
+required for the computational modelling, is presented in Table 2.
+Table 2. Hardware and software environmental configuration used for modelling.
+Configuration
+
+Parameter
+
+CPU
+RAM
+GPU
+Hard disk
+Operating system
+
+Intel(R) Core(TM) i7–7500@2.70 GHz
+16.0 GB DDR4
+NVIDIA GeForce MX330
+SSD 512 GB M.2 PCIe
+Windows 10 Pro
+
+It is mandatory that before the final mapping of flash-flood potential, the model’s
+performance must be evaluated in order to verify its reliability in the methodological
+process. Thus, in terms of the training dataset, the DLNN-WOE ensemble achieved
+the highest accuracy (0.985), followed by DLNN-FR (0.982), ADT-FR (0.923) and ADTWOE (0.92). In terms of the validating sample, the highest accuracy was achieved by
+DLNN-WOE (0.92), followed by DLNN-FR (0.903), ADT-WOE (0.896) and ADT-FR (0.878)
+(Table 3).
+Table 3. Statistical metrics used to evaluate model’s performance.
+Models
+
+TP
+
+TN
+
+FP
+
+FN
+
+Accuracy
+
+k-Index
+
+Training
+
+DLNN-FR
+DLNN-WOE
+ADT-FR
+ADT-WOE
+
+330
+334
+312
+309
+
+332
+330
+310
+311
+
+7
+3
+25
+28
+
+5
+7
+27
+26
+
+Sensitivity Specificity
+0.985
+0.979
+0.920
+0.922
+
+0.979
+0.991
+0.925
+0.917
+
+0.982
+0.985
+0.923
+0.920
+
+0.964
+0.970
+0.846
+0.840
+
+Validating
+
+DLNN-FR
+DLNN-WOE
+ADT-FR
+ADT-WOE
+
+132
+137
+129
+132
+
+128
+128
+124
+126
+
+12
+7
+15
+12
+
+16
+16
+20
+18
+
+0.892
+0.895
+0.866
+0.880
+
+0.914
+0.948
+0.892
+0.913
+
+0.903
+0.920
+0.878
+0.896
+
+0.806
+0.840
+0.757
+0.792
+
+5.4. Results of Machine Learning Ensembles
+5.4.1. DLNN-FR and DLNN-WOE Results
+The DLNN based ensembles were trained by establishing the13maximum
+number of
+of 22
+epochs to 100 (Figure 7).
+
+Sensors 2021, 21, x FOR PEER REVIEW
+
+Figure 7. DLNN based ensemble running outputs (a). Training and Validating loss of DLNN-FR;
+Figure
+7. DLNN based ensemble running outputs (a) Training and Validating loss of DLNN-FR;
+(b). Training and Validating accuracy of DLNN-FR; (c). Training and Validating loss of DLNN(b)
+Training
+and and
+Validating
+DLNN-FR; (c) Training and Validating loss of DLNN-WOE;
+WOE; (d). Training
+Validatingaccuracy
+accuracy ofofDLNN-WOE).
+(d) Training and Validating accuracy of DLNN-WOE).
+
+Figure 7 highlights the variability of loss and model accuracy according to the epochs
+number and also for both training and validating samples. Particularly, in the case of the
+DLNN-FR model, the best performances were achieved with the following model parameters: a number of two hidden layers; a maximum number of 100 hidden neurons in each
+hidden layer; a dropout rate of 0.3; a batch size value of 5 and a validation split of 0.3. The
+same number of hidden layers and neurons was used also in the case of DLNN-WOE,
+
+Sensors 2021, 21, 280
+
+13 of 21
+Figure 7. DLNN based ensemble running outputs (a). Training and Validating loss of DLNN-FR;
+(b). Training and Validating accuracy of DLNN-FR; (c). Training and Validating loss of DLNNWOE; (d). Training and Validating accuracy of DLNN-WOE).
+
+Figure77highlights
+highlightsthe
+thevariability
+variabilityofofloss
+lossand
+andmodel
+modelaccuracy
+accuracyaccording
+accordingto
+tothe
+theepochs
+epochs
+Figure
+number
+and
+also
+for
+both
+training
+and
+validating
+samples.
+Particularly,
+in
+the
+case
+of
+number and also for both training and validating samples. Particularly, in the case of the
+the
+DLNN-FR
+model,
+the
+best
+performances
+were
+achieved
+with
+the
+following
+model
+DLNN-FR model, the best performances were achieved with the following model paramparameters:
+a number
+of two hidden
+a maximum
+number
+100 hidden
+neurons
+in
+eters:
+a number
+of two hidden
+layers; layers;
+a maximum
+number
+of 100 of
+hidden
+neurons
+in each
+each
+hidden
+layer;
+a
+dropout
+rate
+of
+0.3;
+a
+batch
+size
+value
+of
+5
+and
+a
+validation
+split
+of
+0.3.
+hidden layer; a dropout rate of 0.3; a batch size value of 5 and a validation split of 0.3. The
+The same
+number
+of hidden
+layers
+neurons
+used
+also
+caseofofDLNN-WOE,
+DLNN-WOE,
+same
+number
+of hidden
+layers
+andand
+neurons
+waswas
+used
+also
+in in
+thethe
+case
+while
+the
+other
+parameters
+have
+the
+following
+value:
+a
+dropout
+rate
+of
+0.4;
+a
+batch
+while the other parameters have the following value: a dropout rate of 0.4; a batchsize
+sizeofof4
+and
+a
+validation
+rate
+of
+0.2.
+The
+architecture
+of
+the
+DLNN-based
+ensembles
+are
+represented
+4 and a validation rate of 0.2. The architecture of the DLNN-based ensembles are reprein Figure
+8.
+sented
+in Figure
+8.
+
+Sensors 2021, 21, x FOR PEER REVIEW
+
+14 of 22
+
+(0.08), SPI (0.067), convergence index (0.061) and aspect (0.029) (Figure 9). The application
+of DLNN-WOE revealed that the most important factor was slope (0.235), and is followed
+by land use (0.149), SPI (0.089), hydrological soil group (0.086), TPI (0.086), TWI (0.082),
+lithology (0.074), convergence index (0.072), profile curvature (0.064) and aspect (0.063).
+The weights of flash-flood predictors were used in ArcGIS map algebra in order to
+derive the flash-flood potential index values. All the Flash-Flood Potential Index (FFPI)
+results, with values between 0 and 1, were reclassified in five classes using Natural Breaks
+method.
+In terms
+FFPI
+DLNN-FR, the very low flash-flood potential values cover around 7.5%
+Figure
+Deep
+Learning
+Neural
+Networkarchitecture.
+architecture.
+Figure
+8.8.Deep
+Learning
+Neural
+Network
+of the study area and range between 0 and 0.42 (Figure 10a). The low flash-flood potential
+appears
+on around
+15.6%
+of Bâscasusceptibility
+Chiojdului river
+catchment
+and has
+values
+ranging
+Thenext
+next
+step in
+in the
+the flash-flood
+flash-flood
+computation
+process
+isisthe
+derivation
+of
+The
+step
+susceptibility
+computation
+process
+the
+derivation
+from
+0.43
+and
+0.55.
+It
+should
+be
+remarked
+that
+these
+values
+are
+mainly
+spread
+on
+the
+the
+flash-flood
+predictor’s
+importance.
+In
+terms
+of
+DLNN-FR,
+the
+highest
+importance
+was
+of the flash-flood predictor’s importance. In terms of DLNN-FR, the highest importance
+assigned
+tohalf
+slope
+factor
+(0.2).
+Onmedium
+the
+rank,
+land use
+(0.143),
+followed
+by profile
+southern
+the area.
+The
+flash-flood
+potential
+has
+a span
+of 30.28%
+ofby
+the
+was
+assigned
+toof
+slope
+factor
+(0.2).
+Onsecond-place
+the second-place
+rank,
+land
+use
+(0.143),
+followed
+curvature
+(0.12),
+TWI
+(0.109),
+hydrological
+soil
+group
+(0.097),
+lithology
+(0.094),
+TPI
+(0.08),
+entirecurvature
+territory (Figure
+11) and
+is characterized
+bysoil
+FFPI
+DLNN-FR
+between
+0.56 and
+0.66. These
+profile
+(0.12), TWI
+(0.109),
+hydrological
+group
+(0.097),
+lithology
+(0.094),
+TPI
+SPI
+(0.067),
+convergence
+index (0.061)
+aspectzone.
+(0.029)
+9).very
+Thehigh
+application
+of
+values
+are uniformly
+distributed
+across and
+the study
+The(Figure
+high and
+flash-flood
+DLNN-WOE
+revealed
+that the
+most
+factor
+was0.67
+slope
+(0.235),
+is followed
+DLNN-FR higher
+than
+and
+coversand
+approximately
+potential appears
+on areas
+with
+FFPIimportant
+by
+land of
+use
+SPIarea.
+(0.089),
+soil is
+group
+(0.086),
+TPIin(0.086),
+TWI (0.082),
+46.57%
+the(0.149),
+research
+Thishydrological
+potential degree
+mainly
+present
+the northern
+half of
+lithology
+(0.074), convergence
+Bâsca Chiojdului
+river basin. index (0.072), profile curvature (0.064) and aspect (0.063).
+
+Figure 9.
+9. Flash-flood
+Flash-flood predictors
+predictors importance.
+importance.
+Figure
+
+entire territory (Figure 11) and is characterized by FFPIDLNN-FR between 0.56 and 0.66. These
+values are uniformly distributed across the study zone. The high and very high flash-flood
+potential appears on areas with FFPIDLNN-FR higher than 0.67 and covers approximately
+46.57% of the research area. This potential degree is mainly present in the northern half of
+14 of 21
+Bâsca Chiojdului river basin.
+
+Sensors 2021, 21, 280
+
+The weights of flash-flood predictors were used in ArcGIS map algebra in order to
+derive the flash-flood potential index values. All the Flash-Flood Potential Index (FFPI)
+results, with values between 0 and 1, were reclassified in five classes using Natural Breaks
+method. In terms FFPIDLNN-FR , the very low flash-flood potential values cover around 7.5%
+of the study area and range between 0 and 0.42 (Figure 10a). The low flash-flood potential
+appears on around 15.6% of Bâsca Chiojdului river catchment and has values ranging from
+0.43 and 0.55. It should be remarked that these values are mainly spread on the southern
+half of the area. The medium flash-flood potential has a span of 30.28% of the entire
+territory (Figure 11) and is characterized by FFPIDLNN-FR between 0.56 and 0.66. These
+values are uniformly distributed across the study zone. The high and very high flash-flood
+potential appears on areas with FFPIDLNN-FR higher than 0.67 and covers approximately
+46.57% of the research area. This potential degree is mainly present in the northern half of
+Bâsca
+Chiojdului
+river
+basin. importance.
+Figure
+9. Flash-flood
+predictors
+
+Sensors 2021, 21, x FOR PEER REVIEW
+
+15 of 22
+
+Figure 10. Flash Flood Potential Index (a). DLNN-FR; (b). DLNN-WOE; (c). ADT-FR; (d). ADTWOE).
+
+In terms of FFPIDLNN-WOE, the very low flash-flood potential is characteristic for a percentage of 7% from the entire study perimeter, while the low values of the same indicator
+cover an area of 13.41% of the total territory. Ranging from 0.59 to 0.68 (Figure 10b), the
+medium flash-flood potential spans accross approximately 28.76% of the Bâsca Chiojdului
+river catchment. High and very high flash-flood susceptibility has values of FFPIDLNN-WOE
+higher than 0.69 and is spread over more than 50% of the research zone. It should be noted
+that the areas delineated through DLNN-WOE have a lower degree of fragmentation than
+Figure
+10.delineated
+Flash Flood
+Index (a) DLNN-FR; (b) DLNN-WOE; (c) ADT-FR; (d) ADT-WOE.
+the areas
+byPotential
+DLNN-FR.
+
+Figure 11.
+Potential
+Index
+(FFPI)
+classes
+weights.
+Figure
+11.Flash-Flood
+Flash-Flood
+Potential
+Index
+(FFPI)
+classes
+weights.
+
+5.4.2. In
+ADT-FR
+ADT-WOE Results
+termsand
+of FFPI
+, the very low flash-flood potential is characteristic for a
+DLNN-WOE
+
+A trial procedure
+in order
+to determine
+percentage
+of 7% fromwas
+theapplied
+entire study
+perimeter,
+whilethe
+thebest
+lowparameter
+values of associated
+the same indicator
+with the highest accuracy of ADT-FR and ADT-WOE for both training and validating
+samples. Thus, in terms of ADT-FR, the highest accuracies (0.923 for training and 0.878 for
+validating) were achieved after 23 iterations, while in terms of ADT-WOE the best accuracies (0.92 for training and 0.896 for validating) were determined after a number of 28
+iterations (Table 4). Once the best parameters were determined, the optimally pruned de-
+
+Sensors 2021, 21, 280
+
+15 of 21
+
+cover an area of 13.41% of the total territory. Ranging from 0.59 to 0.68 (Figure 10b), the
+medium flash-flood potential spans accross approximately 28.76% of the Bâsca Chiojdului
+river catchment. High and very high flash-flood susceptibility has values of FFPIDLNN-WOE
+higher than 0.69 and is spread over more than 50% of the research zone. It should be noted
+that the areas delineated through DLNN-WOE have a lower degree of fragmentation than
+the areas delineated by DLNN-FR.
+5.4.2. ADT-FR and ADT-WOE Results
+A trial procedure was applied in order to determine the best parameter associated with
+the highest accuracy of ADT-FR and ADT-WOE for both training and validating samples.
+Thus, in terms of ADT-FR, the highest accuracies (0.923 for training and 0.878 for validating)
+were
+achieved after 23 iterations, while in terms of ADT-WOE the best accuracies (0.92
+for22
+Sensors 2021, 21, x FOR PEER REVIEW
+16 of
+training and 0.896 for validating) were determined after a number of 28 iterations (Table 4).
+Once the best parameters were determined, the optimally pruned decision trees were
+constructed (Figure 12a,b) and the flash-flood predictors importance were calculated.
+territory and has values between 0.59 and 0.7 (Figure 10c). The high and very high flashflood4.potentials
+appear
+on areas
+with
+FFPI
+ADT-FR
+higher than 0.71 and cover approximately
+Table
+The optimal
+parameters
+of the
+ADT
+based
+ensembles.
+59.38% of the research area. In terms of FFPIADT-WOE, the very high flash-flood potential
+No. study
+of
+Validating
+covers
+6.64% of the entire
+perimeter,
+while the lowTraining
+values are spread
+over 13.87%
+Models
+Seed
+Iterations
+Accuracy
+Accuracy
+of the total territory. With values from 0.59 to 0.69 (Figure 10d), the medium flash-flood
+ADT-FR
+23 of the Bâsca Chiojdului
+6
+0.923
+0.878
+potential
+occurs over 30.34%
+river catchment.
+The high
+and very
+high
+flash-flood
+potential
+indices
+have
+values
+higher
+than
+0.7
+and
+account
+for
+almost
+50%
+ADT-WOE
+28
+8
+0.920
+0.896
+of the study zone.
+
+Figure 12. Optimally pruned Decision Tree Structure for ADT based ensembles ((a) ADT-FR and
+Figure 12. Optimally pruned Decision Tree Structure for ADT based ensembles ((a) ADT-FR and
+(b) ADT-WOE ensembles).
+(b) ADT-WOE ensembles).
+
+5.5. Results
+Validation
+Using
+ROC Curve
+Therefore,
+in terms
+of ADT-FR,
+the highest importance was assigned to slope factor
+(0.191).
+the second-place
+rank
+landprovided
+use (0.134),
+followed
+by hydrological
+group
+TheOn
+validation
+of the FFPI
+results
+by each
+ensemble
+model was soil
+carried
+out
+using the ROC curve method. Thus, in the case of the Success Rate, the highest performance was achieved by FFPIDLNN-WOE with an AUC of 0.96, being followed by FFPIDLNN-FR
+(AUC = 0.942), FFPIADT-WOE (AUC = 0.94) and FFPIADT-FR (AUC = 0.919) (Figure 13a). If we
+analyze the Prediction Rate outcomes, it can be seen that the same FFPIDLNN-WOE indicator
+
+Sensors 2021, 21, 280
+
+16 of 21
+
+(0.131), lithology (0.125), profile curvature (0.108), convergence index (0.102), TWI (0.091),
+SPI (0.07), TPI (0.034) and aspect (0.013) (Figure 9). The application of ADT-WOE revealed
+that the most important factor was slope (0.198), and is followed by land use (0.156),
+hydrological soil group (0.123), lithology (0.117), profile curvature (0.096), TWI (0.086),
+convergence index (0.075), SPI (0.066), aspect (0.051) and TWI (0.032).
+As in the case of the previous two ensembles, the FFPIADT-FR and FFPIADT-WOE were
+calculated. In terms FFPIADT-FR , the very low flash-flood potential spans around 3.26%
+of the study area and has values between 0 and 0.39 (Figure 10c). The low flash-flood
+potential is distributed on around 11.74% of the Bâsca Chiojdului river catchment and
+has values ranging from 0.4 to 0.58. The medium flash-flood potential spans 25.63% of
+the entire territory and has values between 0.59 and 0.7 (Figure 10c). The high and very
+high flash-flood potentials appear on areas with FFPIADT-FR higher than 0.71 and cover
+approximately 59.38% of the research area. In terms of FFPIADT-WOE , the very high flashflood potential covers 6.64% of the entire study perimeter, while the low values are spread
+over 13.87% of the total territory. With values from 0.59 to 0.69 (Figure 10d), the medium
+flash-flood potential occurs over 30.34% of the Bâsca Chiojdului river catchment. The high
+and very high flash-flood potential indices have values higher than 0.7 and account for
+almost 50% of the study zone.
+5.5. Results Validation Using ROC Curve
+The validation of the FFPI results provided by each ensemble model was carried
+out using the ROC curve method. Thus, in the case of the Success Rate, the highest
+performance was achieved by FFPIDLNN-WOE with an AUC of 0.96, being followed by
+FFPIDLNN-FR (AUC = 0.942), FFPIADT-WOE (AUC = 0.94) and FFPIADT-FR (AUC = 0.919)
+(Figure 13a). If we analyze the Prediction Rate outcomes, it can be seen that the same
+FFPIDLNN-WOE indicator achieved the highest performance (AUC = 0.921),17followed
+by
+Sensors 2021, 21, x FOR PEER REVIEW
+of 22
+FFPIDLNN-FR (0.92), FFPIADT-WOE (0.909) and FFPIADT-FR (AUC = 0.879).
+
+Figure 13.
+13. Receiver
+Characteristic
+(ROC)
+curvecurve
+(a). Success
+Rate; (b).
+Prediction
+Rate). Rate.
+Figure
+ReceiverOperating
+Operating
+Characteristic
+(ROC)
+(a) Success
+Rate;
+(b) Prediction
+
+6. Discussions
+With the undeniable advancement of technology, there are more and more possibilities to monitor the dangerous phenomena that occur on the Earth’s surface. In this regard,
+it is worth remembering the rapid advance of observation techniques of the terrestrial
+surface by means of remote sensing sensors—with the help of which, the surfaces affected
+
+Sensors 2021, 21, 280
+
+17 of 21
+
+6. Discussions
+With the undeniable advancement of technology, there are more and more possibilities
+to monitor the dangerous phenomena that occur on the Earth’s surface. In this regard,
+it is worth remembering the rapid advance of observation techniques of the terrestrial
+surface by means of remote sensing sensors—with the help of which, the surfaces affected
+by natural hazards can be observed.
+Thus, the present paper used images taken with the help of these sensors to identify
+the areas already affected by the torrential runoff from the Earth’s surface. It should be
+mentioned that the most accurate identification of these areas is essential in obtaining
+results with high accuracy and which can be further used by the competent authorities in
+risk assessment and in adopting the most appropriate measures to reduce future damage
+caused by these hazards. Thus, by analyzing the images provided by remote sensing
+sensors, on the river basin of the river Bâsca Chiojdului, areas affected by torrential runoff
+totaling a total area of 34 km2 , representing about 10% of the entire study area, were
+identified. Furthermore, in order to capitalize on the delimited surfaces, a sample of about
+481 was generated, taking a sample of points affected by torrential phenomena transposed
+into relief microforms such as ravines. In order to ensure the correctness of the modelling
+results, another sample of 481 points was generated from the areas where the torrential
+phenomena did not take place; the entire data set being then divided into training and
+validating data. The values of 10 flash-flood predictors were also used as input data. It
+should be noted that Remote Sensing sensors also played a crucial role in generating 8 of
+the 10 flash-flood predictors. Thus, all morphometric parameters were derived from the
+digital terrain model taken from the SRTM database, 30 m which was acquired using radar
+techniques. In addition, the land use, taken from the Corine Land Cover 2018 database,
+was generated by the supervised classification of the images provided by the Remote
+Sensing sensors.
+Data on the presence of phenomena and the values of the main predictors of flash-flood
+genesis were included in two of the state-of-the-art machine learning models represented
+by Deep Learning Neural Networks and Alternating Decision Trees. These two models are
+recommended due to the very good results they provided following their application in
+previous studies on the estimation of susceptibility to natural hazards [64,65]. For a higher
+degree of results objectivity, it was decided to process the training sample by assigning
+some coefficients using the bivariate methods statistics, Frequency Ratio and Weights of
+Evidence. This method has proven to be very useful in previous studies [31,41] where the
+initial data were processed with bivariate statistics algorithms.
+The combination of DLNN with WOE proved to be the most efficient because the
+accuracy achieved during the training process exceeded 98%, while ROC curve applied
+to the final product FFPIDLNN-WOE showed a maximum AUC of 0.96. This value of AUC
+exceeds the value obtained by Costache et al. [23], when, by applying the hybrid combination between Multilayer Perceptron (MLP) and Statistical Index, for the same study area
+and for the FFPI calculation, a maximum AUC value of 0.94 was obtained. These results
+confirm the findings from the literature according to which DLNN, whose architecture
+includes several hidden layers, is able to surpass the MLP performances whose architecture
+includes a single hidden layer [42]. Moreover, the MLP performance from the previous
+study was exceeded by the DLNN-FR ensemble model, characterized by an AUC of 0.942.
+Overall, in the Bâsca Chiojdului basin, the models showed a percentage of the high and
+very high flash-flood potential between 46.57% (DLNN-FR) and 59.38% (ADT-FR).
+7. Conclusions
+In light of the continuous increase in the flash-flood events’ frequency, the present
+research work proposed a workflow through which the areas susceptible to flash floods are
+identified based on remote sensing and GIS data included in Deep Learning and Alternating
+Decision Trees ensembles. Thus, using 418 torrential and 481 non-torrential locations along
+with 10 flash-flood predictors, the Flash-Flood Potential Index was determined across the
+
+Sensors 2021, 21, 280
+
+18 of 21
+
+Bâsca Chiojdului river basin. Using as input data the FR and WOE coefficients, the FFPI was
+computed using the following four ensembles: DLNN-FR, DLNN-WOE, ADT-FR and ADTWOE. As was expected, the slope angle and land use resulted in being the most important
+flash-flood predictors. The highest results accuracy was achieved by the DLNN-WOE
+model which is characterized by an AUC–ROC curve of 0.985. The percentage (59.38%) of
+high and very high FFPI classes was revealed by the application of ADT-FR ensemble.
+The main novelty of this study is represented by the application for the first time in the
+literature of the four ensemble models for determining flash-flood potential index values.
+This work is of real importance for the governmental authorities which can use the
+results in order to improve the measures taken to mitigate the negative effects of flash-flood
+hazards within the study area.
+Author Contributions: Conceptualization, R.C., A.A. (Alireza Arabameri) and Q.B.P.; data curation,
+R.C., A.A. (Alireza Arabameri), Q.B.P., B.T.P., M.P. and A.A. (Aman Arora); methodology, R.C., A.A.
+(Alireza Arabameri), Q.B.P., B.T.P., M.P., A.A. (Aman Arora), N.T.T.L. and I.C.; writing—original
+draft. R.C., A.A. (Alireza Arabameri), Q.B.P., B.T.P., M.P. and A.A. (Aman Arora); writing—review
+and editing, R.C., A.A. (Alireza Arabameri), Q.B.P., B.T.P., M.P., A.A. (Aman Arora), T.B., N.T.T.L.
+and I.C. All authors have read and agreed to the published version of the manuscript.
+Funding: This research was partly funded by the Austrian Science Fund (FWF) through the Doctoral
+College GIScience (DK W 1237-N23) at the University of Salzburg.
+Institutional Review Board Statement: Not applicable.
+Informed Consent Statement: Not applicable.
+Data Availability Statement: Data available on request.
+Conflicts of Interest: There is no coflict of interest.
+
+References
+1.
+2.
+3.
+4.
+5.
+6.
+7.
+8.
+
+9.
+
+10.
+11.
+12.
+13.
+14.
+
+Halkos, G.; Skouloudis, A. Investigating resilience barriers of small and medium-sized enterprises to flash floods: A quantile
+regression of determining factors. Clim. Dev. 2020, 12, 57–66. [CrossRef]
+Bezak, N.; Mikoš, M. Investigation of Trends, Temporal Changes in Intensity-Duration-Frequency (IDF) Curves and Extreme
+Rainfall Events Clustering at Regional Scale Using 5 min Rainfall Data. Water 2019, 11, 2167. [CrossRef]
+Bui, D.T.; Tsangaratos, P.; Ngo, P.-T.T.; Pham, T.D.; Pham, B.T. Flash flood susceptibility modeling using an optimized fuzzy rule
+based feature selection technique and tree based ensemble methods. Sci. Total Environ. 2019, 668, 1038–1054. [CrossRef] [PubMed]
+Cao, C.; Xu, P.; Wang, Y.; Chen, J.; Zheng, L.; Niu, C. Flash flood hazard susceptibility mapping using frequency ratio and
+statistical index methods in coalmine subsidence areas. Sustainability 2016, 8, 948. [CrossRef]
+Costache, R. Flash-Flood Potential assessment in the upper and middle sector of Prahova river catchment (Romania). A
+comparative approach between four hybrid models. Sci. Total Environ. 2019, 659, 1115–1134. [CrossRef]
+Elkhrachy, I. Flash flood hazard mapping using satellite images and GIS tools: A case study of Najran City, Kingdom of Saudi
+Arabia (KSA). Egypt. J. Remote Sens. Space Sci. 2015, 18, 261–278. [CrossRef]
+Costache, R.; Bui, D.T. Identification of areas prone to flash-flood phenomena using multiple-criteria decision-making, bivariate
+statistics, machine learning and their ensembles. Sci. Total Environ. 2020, 712, 136492. [CrossRef]
+Janizadeh, S.; Avand, M.; Jaafari, A.; Phong, T.V.; Bayat, M.; Ahmadisharaf, E.; Prakash, I.; Pham, B.T.; Lee, S. Prediction Success
+of Machine Learning Methods for Flash Flood Susceptibility Mapping in the Tafresh Watershed, Iran. Sustainability 2019, 11, 5426.
+[CrossRef]
+Hosseini, F.S.; Choubin, B.; Mosavi, A.; Nabipour, N.; Shamshirband, S.; Darabi, H.; Haghighi, A.T. Flash-flood hazard assessment
+using ensembles and Bayesian-based machine learning models: Application of the simulated annealing feature selection method.
+Sci. Total Environ. 2020, 711, 135161. [CrossRef]
+Zhu, Q. Research on Road Traffic Situation Awareness System Based on Image Big Data. IEEE Intell. Syst. 2019, 35, 18–26.
+[CrossRef]
+Fu, X.; Pace, P.; Aloi, G.; Yang, L.; Fortino, G. Topology Optimization Against Cascading Failures on Wireless Sensor Networks
+Using a Memetic Algorithm. Comput. Netw. 2020, 177, 107327. [CrossRef]
+Zhu, J.; Shi, Q.; Wu, P.; Sheng, Z.; Wang, X. Complexity analysis of prefabrication contractors’ dynamic price competition in mega
+projects with different competition strategies. Complexity 2018, 2018, 5928235. [CrossRef]
+Xiong, L.; Zhang, H.; Li, Y.; Liu, Z. Improved stability and H∞ performance for neutral systems with uncertain Markovian jump.
+Nonlinear Anal. Hybrid Systems 2016, 19, 13–25.
+Shi, K.; Wang, J.; Zhong, S.; Tang, Y.; Cheng, J. Non-fragile memory filtering of TS fuzzy delayed neural networks based on
+switched fuzzy sampled-data control. Fuzzy Sets Syst. 2020, 394, 40–64. [CrossRef]
+
+Sensors 2021, 21, 280
+
+15.
+16.
+17.
+18.
+19.
+20.
+21.
+
+22.
+
+23.
+
+24.
+
+25.
+26.
+27.
+28.
+
+29.
+30.
+
+31.
+
+32.
+
+33.
+34.
+35.
+36.
+
+37.
+
+38.
+
+19 of 21
+
+Xu, M.; Li, T.; Wang, Z.; Deng, X.; Yang, R.; Guan, Z. Reducing complexity of HEVC: A deep learning approach. IEEE Trans.
+Image Process. 2018, 27, 5044–5059. [CrossRef]
+Lv, Z.; Xiu, W. Interaction of edge-cloud computing based on SDN and NFV for next generation IoT. IEEE Internet Things J. 2019,
+7, 5706–5712. [CrossRef]
+Chen, H.; Chen, A.; Xu, L.; Xie, H.; Qiao, H.; Lin, Q.; Cai, K. A deep learning CNN architecture applied in smart near-infrared
+analysis of water pollution for agricultural irrigation resources. Agric. Water Manag. 2020, 240, 106303. [CrossRef]
+Chen, H.; Qiao, H.; Xu, L.; Feng, Q.; Cai, K. A Fuzzy Optimization Strategy for the Implementation of RBF LSSVR Model in
+Vis–NIR Analysis of Pomelo Maturity. IEEE Trans. Ind. Inform. 2019, 15, 5971–5979. [CrossRef]
+Qian, J.; Feng, S.; Li, Y.; Tao, T.; Han, J.; Chen, Q.; Zuo, C. Single-shot absolute 3D shape measurement with deep-learning-based
+color fringe projection profilometry. Opt. Lett. 2020, 45, 1842–1845. [CrossRef] [PubMed]
+Zhang, S.; Pak, R.Y.; Zhang, J. Vertical time-harmonic coupling vibration of an impermeable, rigid, circular plate resting on a
+finite, poroelastic soil layer. Acta Geotech. 2020, 1–25.
+Costache, R.; Zaharia, L. Flash-flood potential assessment and mapping by integrating the weights-of-evidence and frequency
+ratio statistical methods in GIS environment–case study: Bâsca Chiojdului River catchment (Romania). J. Earth Syst. Sci. 2017,
+126, 59. [CrossRef]
+Khosravi, K.; Nohani, E.; Maroufinia, E.; Pourghasemi, H.R. A GIS-based flood susceptibility assessment and its mapping in Iran:
+A comparison between frequency ratio and weights-of-evidence bivariate statistical models with multi-criteria decision-making
+technique. Nat. Hazards 2016, 83, 947–987. [CrossRef]
+Costache, R.; Hong, H.; Pham, Q.B. Comparative assessment of the flash-flood potential within small mountain catchments
+using bivariate statistics and their novel hybrid integration with machine learning models. Sci. Total Environ. 2020, 711, 134514.
+[CrossRef]
+Tien Bui, D.; Khosravi, K.; Shahabi, H.; Daggupati, P.; Adamowski, J.F.; Melesse, A.M.; Thai Pham, B.; Pourghasemi, H.R.;
+Mahmoudi, M.; Bahrami, S. Flood spatial modeling in northern Iran using remote sensing and gis: A comparison between
+evidential belief functions and its ensemble with a multivariate logistic regression model. Remote Sens. 2019, 11, 1589. [CrossRef]
+Razandi, Y.; Pourghasemi, H.R.; Neisani, N.S.; Rahmati, O. Application of analytical hierarchy process, frequency ratio, and
+certainty factor models for groundwater potential mapping using GIS. Earth Sci. Inform. 2015, 8, 867–883. [CrossRef]
+Siahkamari, S.; Haghizadeh, A.; Zeinivand, H.; Tahmasebipour, N.; Rahmati, O. Spatial prediction of flood-susceptible areas
+using frequency ratio and maximum entropy models. Geocarto Int. 2018, 33, 927–941. [CrossRef]
+Yang, W.; Xu, K.; Lian, J.; Ma, C.; Bin, L. Integrated flood vulnerability assessment approach based on TOPSIS and Shannon
+entropy methods. Ecol. Indic. 2018, 89, 269–280. [CrossRef]
+Razavi Termeh, S.V.; Pourghasemi, H.R.; Alidadganfard, F. Flood Inundation Susceptibility Mapping using Analytical Hierarchy
+Process (AHP) and TOPSIS Decision Making Methods and Weight of Evidence Statistical Model (Case Study: Jahrom Township,
+Fars Province). J. Watershed Manag. Res. 2018, 9, 67–81. [CrossRef]
+Dano, U.L.; Balogun, A.-L.; Matori, A.-N.; Wan Yusouf, K.; Abubakar, I.R.; Said Mohamed, M.A.; Aina, Y.A.; Pradhan, B. Flood
+susceptibility mapping using GIS-based analytic network process: A case study of Perlis, Malaysia. Water 2019, 11, 615. [CrossRef]
+Khosravi, K.; Shahabi, H.; Pham, B.T.; Adamowski, J.; Shirzadi, A.; Pradhan, B.; Dou, J.; Ly, H.-B.; Gróf, G.; Ho, H.L. A comparative
+assessment of flood susceptibility modeling using Multi-Criteria Decision-Making Analysis and Machine Learning Methods.
+J. Hydrol. 2019, 573, 311–323. [CrossRef]
+Ali, S.A.; Parvin, F.; Pham, Q.B.; Vojtek, M.; Vojteková, J.; Costache, R.; Linh, N.T.T.; Nguyen, H.Q.; Ahmad, A.; Ghorbani, M.A.
+GIS-based comparative assessment of flood susceptibility mapping using hybrid multi-criteria decision-making approach, naïve
+Bayes tree, bivariate statistics and logistic regression: A case of Topl’a basin, Slovakia. Ecol. Indic. 2020, 117, 106620. [CrossRef]
+Chen, W.; Li, Y.; Xue, W.; Shahabi, H.; Li, S.; Hong, H.; Wang, X.; Bian, H.; Zhang, S.; Pradhan, B. Modeling flood susceptibility
+using data-driven approaches of naïve bayes tree, alternating decision tree, and random forest methods. Sci. Total Environ. 2020,
+701, 134979. [CrossRef]
+Chapi, K.; Singh, V.P.; Shirzadi, A.; Shahabi, H.; Bui, D.T.; Pham, B.T.; Khosravi, K. A novel hybrid artificial intelligence approach
+for flood susceptibility assessment. Environ. Model. Softw. 2017, 95, 229–245. [CrossRef]
+Avand, M.; Janizadeh, S.; Naghibi, S.A.; Pourghasemi, H.R.; Khosrobeigi Bozchaloei, S.; Blaschke, T. A Comparative Assessment
+of Random Forest and k-Nearest Neighbor Classifiers for Gully Erosion Susceptibility Mapping. Water 2019, 11, 2076. [CrossRef]
+Pham, B.T.; Prakash, I.; Bui, D.T. Spatial prediction of landslides using a hybrid machine learning approach based on random
+subspace and classification and regression trees. Geomorphology 2018, 303, 256–270. [CrossRef]
+Choubin, B.; Moradi, E.; Golshan, M.; Adamowski, J.; Sajedi-Hosseini, F.; Mosavi, A. An Ensemble prediction of flood susceptibility using multivariate discriminant analysis, classification and regression trees, and support vector machines. Sci. Total Environ.
+2019, 651, 2087–2096. [CrossRef] [PubMed]
+Wang, Y.; Hong, H.; Chen, W.; Li, S.; Panahi, M.; Khosravi, K.; Shirzadi, A.; Shahabi, H.; Panahi, S.; Costache, R. Flood
+susceptibility mapping in Dingnan County (China) using adaptive neuro-fuzzy inference system with biogeography based
+optimization and imperialistic competitive algorithm. J. Environ. Manag. 2019, 247, 712–729. [CrossRef] [PubMed]
+Costache, R.; Pham, Q.B.; Sharifi, E.; Linh, N.T.T.; Abba, S.; Vojtek, M.; Vojteková, J.; Nhi, P.T.T.; Khoi, D.N. Flash-Flood
+Susceptibility Assessment Using Multi-Criteria Decision Making and Machine Learning Supported by Remote Sensing and GIS
+Techniques. Remote Sens. 2020, 12, 106. [CrossRef]
+
+Sensors 2021, 21, 280
+
+39.
+
+40.
+41.
+42.
+
+43.
+44.
+45.
+46.
+47.
+48.
+
+49.
+50.
+51.
+
+52.
+53.
+54.
+55.
+56.
+57.
+58.
+59.
+60.
+61.
+62.
+
+63.
+64.
+65.
+66.
+67.
+
+20 of 21
+
+Bui, D.T.; Hoang, N.-D.; Martínez-Álvarez, F.; Ngo, P.-T.T.; Hoa, P.V.; Pham, T.D.; Samui, P.; Costache, R. A novel deep
+learning neural network approach for predicting flash flood susceptibility: A case study at a high frequency tropical storm area.
+Sci. Total Environ. 2020, 701, 134413.
+Arabameri, A.; Saha, S.; Chen, W.; Roy, J.; Pradhan, B.; Bui, D.T. Flash flood susceptibility modelling using functional tree and
+hybrid ensemble techniques. J. Hydrol. 2020, 587, 125007. [CrossRef]
+Tehrany, M.S.; Pradhan, B.; Jebur, M.N. Flood susceptibility mapping using a novel ensemble weights-of-evidence and support
+vector machine models in GIS. J. Hydrol. 2014, 512, 332–343. [CrossRef]
+Prăvălie, R.; Costache, R. The analysis of the susceptibility of the flash-floods’ genesis in the area of the hydrographical basin
+of Bāsca Chiojdului river/Analiza susceptibilitatii genezei viiturilor ı̄n aria bazinului hidrografic al rāului Bāsca Chiojdului.
+Forum Geogr. 2014, 13, 39–49. [CrossRef]
+Zarea, R.; Gheorghe, M. Dangerous hydrological phenomena on the Hydrographic Basin Bâsca Chiojdului. In Buletinul Institutului
+Politehnic Din Iaşi; Universitatea Tehnică “Gheorghe Asachi” din Iaşi Tomul LVI (LX), Fasc: Ias, i, Romania, 2010; pp. 37–48.
+Prăvălie, R.; Costache, R. Assessment of socioeconomic vulnerability to floods in the Bâsca Chiojdului catchment area. Rom. Rev.
+Reg. Stud. 2014, 10, 2.
+Chen, W.; Li, W.; Chai, H.; Hou, E.; Li, X.; Ding, X. GIS-based landslide susceptibility mapping using analytical hierarchy process
+(AHP) and certainty factor (CF) models for the Baozhong region of Baoji City, China. Environ. Earth Sci. 2016, 75, 63. [CrossRef]
+Costache, R. Flash-flood Potential Index mapping using weights of evidence, decision Trees models and their novel hybrid
+integration. Stoch. Environ. Res. Risk Assess. 2019, 33, 1375–1402. [CrossRef]
+Skentos, A. Topographic Position Index based landform analysis of Messaria (Ikaria Island, Greece). Acta Geobalcanica 2018, 4,
+7–15. [CrossRef]
+Bui, D.T.; Pradhan, B.; Revhaug, I.; Tran, C.T. A comparative assessment between the application of fuzzy unordered rules
+induction algorithm and J48 decision tree models in spatial prediction of shallow landslides at Lang Son City, Vietnam. In Remote
+Sensing Applications in Environmental Research; Springer: Berlin/Heidelberg, Germany, 2014; pp. 87–111.
+De Rosa, P.; Fredduzzi, A.; Cencetti, C. Stream Power Determination in GIS: An Index to Evaluate the Most’Sensitive’Points of a
+River. Water 2019, 11, 1145. [CrossRef]
+Corrao, M.V.; Link, T.E.; Heinse, R.; Eitel, J.U. Modeling of terracette-hillslope soil moisture as a function of aspect, slope and
+vegetation in a semi-arid environment. Earth Surf. Process. Landf. 2017, 42, 1560–1572. [CrossRef]
+Zhang, K.; Ruben, G.B.; Li, X.; Li, Z.; Yu, Z.; Xia, J.; Dong, Z. A comprehensive assessment framework for quantifying climatic and
+anthropogenic contributions to streamflow changes: A case study in a typical semi-arid North China basin. Environ. Model. Softw.
+2020, 104704. [CrossRef]
+Zhang, K.; Wang, Q.; Chao, L.; Ye, J.; Li, Z.; Yu, Z.; Yang, T.; Ju, Q. Ground Observation-based Analysis of Soil Moisture
+Spatiotemporal Variability Across A Humid to Semi-Humid Transitional Zone in China. J. Hydrol. 2019, 574, 903–914. [CrossRef]
+Singh, C.; Walia, E.; Kaur, K.P. Enhancing color image retrieval performance with feature fusion and non-linear support vector
+machine classifier. Optik 2018, 158, 127–141. [CrossRef]
+Lin, S.-W.; Lee, Z.-J.; Chen, S.-C.; Tseng, T.-Y. Parameter determination of support vector machine and feature selection using
+simulated annealing approach. Appl. Soft Comput. 2008, 8, 1505–1512. [CrossRef]
+Lee, S.; Kim, Y.-S.; Oh, H.-J. Application of a weights-of-evidence method and GIS to regional groundwater productivity potential
+mapping. J. Environ. Manag. 2012, 96, 91–105. [CrossRef]
+Van Westen, C. Statistical Landslide Hazards Analysis, ILWIS 2.1 for Windows Application Guide; International Institute for Aerospace
+Survey and Earth Sciences (ITC) Publication: Enschede, The Netherlands, 1997.
+Lee, S.; Pradhan, B. Landslide hazard mapping at Selangor, Malaysia using frequency ratio and logistic regression models.
+Landslides 2007, 4, 33–41. [CrossRef]
+Nielsen, M.A. Neural Networks and Deep Learning; Determination Press: San Francisco, CA, USA, 2015; Volume 25.
+Schmidhuber, J. Deep learning in neural networks: An overview. Neural Netw. 2015, 61, 85–117. [CrossRef]
+Agarap, A.F. Deep learning using rectified linear units (relu). arXiv 2018, arXiv:180308375.
+Bui, Q.-T.; Nguyen, Q.-H.; Nguyen, X.L.; Pham, V.D.; Nguyen, H.D.; Pham, V.-M. Verification of novel integrations of swarm
+intelligence algorithms into deep learning neural network for flood susceptibility mapping. J. Hydrol. 2020, 581, 124379. [CrossRef]
+Huang, Z.; Li, J.; Weng, C.; Lee, C.-H. Beyond Cross-Entropy: Towards Better Frame-Level Objective Functions for Deep Neural
+Network Training in Automatic Speech Recognition. In Proceedings of the INTERSPEECH—15th Annual Conference of the
+International Speech Communication Association, Singapore, 14–18 September 2014.
+Goodfellow, I.; Bengio, Y.; Courville, A. Deep Learning; MIT Press: Cambridge, MA, USA, 2016; ISBN 0-262-33737-1.
+Wu, Y.; Ke, Y.; Chen, Z.; Liang, S.; Zhao, H.; Hong, H. Application of alternating decision tree with AdaBoost and bagging
+ensembles for landslide susceptibility mapping. Catena 2020, 187, 104396. [CrossRef]
+Hong, H.; Pradhan, B.; Xu, C.; Bui, D.T. Spatial prediction of landslide hazard at the Yihuang area (China) using two-class kernel
+logistic regression, alternating decision tree and support vector machines. Catena 2015, 133, 266–281. [CrossRef]
+Freund, Y.; Mason, L. The Alternating Decision Tree Learning Algorithm. ICML 1999, 99, 124–133.
+Khosravi, K.; Pham, B.T.; Chapi, K.; Shirzadi, A.; Shahabi, H.; Revhaug, I.; Prakash, I.; Bui, D.T. A comparative assessment of
+decision trees algorithms for flash flood susceptibility modeling at Haraz watershed, northern Iran. Sci. Total Environ. 2018, 627,
+744–755. [CrossRef] [PubMed]
+
+Sensors 2021, 21, 280
+
+68.
+
+69.
+
+21 of 21
+
+Sahana, M.; Pham, B.T.; Shukla, M.; Costache, R.; Thu, D.X.; Chakrabortty, R.; Satyam, N.; Nguyen, H.D.; Phong, T.V.; Le, H.V.
+Rainfall Induced Landslide Susceptibility Mapping Using Novel Hybrid Soft Computing Methods Based on Multi-layer Perceptron Neural Network Classifier. Geocarto Int. 2020, 1–25. [CrossRef]
+Wang, S.; Zhang, K.; van Beek, L.P.; Tian, X.; Bogaard, T.A. Physically-based landslide prediction over a large region: Scaling
+low-resolution hydrological model results for high-resolution slope stability assessment. Environ. Model. Softw. 2020, 124, 104607.
+[CrossRef]
+
+

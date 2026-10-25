@@ -1,0 +1,2636 @@
+Geocarto International
+
+ISSN: 1010-6049 (Print) 1752-0762 (Online) Journal homepage: www.tandfonline.com/journals/tgei20
+
+GIS-based ﬂood vulnerability mapping in a
+tropical river basin using analytical hierarchy
+process (AHP) and machine learning approach
+Pooja G. Nair, Ravindra S. Medhe, Sandipan Das, Uday Chatterjee,
+Dharmaveer Singh, T. P. Singh & Anitabha Ghosh
+To cite this article: Pooja G. Nair, Ravindra S. Medhe, Sandipan Das, Uday Chatterjee,
+Dharmaveer Singh, T. P. Singh & Anitabha Ghosh (2025) GIS-based ﬂood vulnerability mapping
+in a tropical river basin using analytical hierarchy process (AHP) and machine learning
+approach, Geocarto International, 40:1, 2551261, DOI: 10.1080/10106049.2025.2551261
+To link to this article: https://doi.org/10.1080/10106049.2025.2551261
+
+© 2025 The Author(s). Published by Informa
+UK Limited, trading as Taylor & Francis
+Group
+Published online: 27 Aug 2025.
+
+Submit your article to this journal
+
+Article views: 3378
+
+View related articles
+
+View Crossmark data
+
+Citing articles: 8 View citing articles
+
+Full Terms & Conditions of access and use can be found at
+https://www.tandfonline.com/action/journalInformation?journalCode=tgei20
+
+GEOCARTO INTERNATIONAL
+2025, VOL. 40, NO. 1, 2551261
+https://doi.org/10.1080/10106049.2025.2551261
+
+GIS-based flood vulnerability mapping in a tropical river
+basin using analytical hierarchy process (AHP) and
+machine learning approach
+Pooja G. Naira, Ravindra S. Medheb, Sandipan Dasa, Uday Chatterjeec
+Dharmaveer Singha, T. P. Singha and Anitabha Ghoshd
+
+,
+
+a
+
+Symbiosis Institute of Geoinformatics, Symbiosis International (Deemed University), Pune,
+Maharashtra, India; bDepartment of Geography, Savitribai Phule Pune University, Pune, India;
+c
+Department of Geography, Bhatter College, Dantan, Vidyasagar University, Paschim
+Medinipur, West Bengal, India; dCoastal Environmental Studies Research Centre, Egra S.S.B. College
+affiliated by Vidyasagar University, Kharagpur, West Bengal, India
+
+ABSTRACT
+
+ARTICLE HISTORY
+
+Floods have become a significant global concern in recent times
+due to their devastating impact to infrastructure and society. The
+key flood-conditioning factors such as rainfall, elevation, slope,
+drainage density, distance from the river, TWI, soil type, and LULC
+were assigned weightage using the AHP method. Several machine
+learning models were employed to examine the relationship
+between flood occurrences and susceptibility. The flood risk zones
+were classified into five categories: very high (4%), high (14%),
+moderate (52%), low (16%), and very low (14%). The AUC-ROC
+results demonstrated high accuracy across different models: AHP
+(0.825), Random Subspace (0.974), Bagging (0.985), Radial Basis
+Function (0.937), Artificial Neural Network (0.953), M5P (0.946),
+Additive Regression (0.960), Random Forest (0.932), and Support
+Vector Machine (0.882). The findings of this study will assist rele­
+vant authorities in formulating flood mitigation strategies and
+supporting Sustainable Development Goals (SDGs).
+
+Received 27 May 2025
+Accepted 11 August 2025
+KEYWORDS
+
+Flood; remote sensing;
+multi-criteria analysis;
+machine learning; AHP
+
+GRAPHICAL ABSTRACT
+
+CONTACT Sandipan Das
+sandipan@sig.ac.in; sandipanraj2002@gmail.com.
+This article has been corrected with minor changes. These changes do not impact the academic content of the
+article.
+� 2025 The Author(s). Published by Informa UK Limited, trading as Taylor & Francis Group
+This is an Open Access article distributed under the terms of the Creative Commons Attribution License (http://creativecommons.org/
+licenses/by/4.0/), which permits unrestricted use, distribution, and reproduction in any medium, provided the original work is
+properly cited. The terms on which this article has been published allow the posting of the Accepted Manuscript in a repository by
+the author(s) or with their consent.
+
+2
+
+P. G. NAIR ET AL.
+
+1. Introduction
+Floods are among the most frequent and devastating natural disasters worldwide,
+causing immense damage to infrastructure, ecosystems, and human life (Aydin and
+Iban 2023). Floods have several positive effects on the environment, although at
+smaller scales. These include providing water and nutrients to riparian corridors,
+removing contaminants from flood plain areas, replenishing the groundwater table,
+and improving soil fertility (Johansen et al. 2015). Exceeding the flood tolerance limit
+will result in significant repercussions for human life, agricultural practices, residen­
+tial areas, properties, roadways, and natural ecosystems (Dutta and Deka 2024). A
+stream or water body is usually considered flooded when its flow exceeds the capacity
+of the river banks and fills the nearby low-land regions, causing significant socioeco­
+nomic and environmental impacts. Urban expansion, uncontrolled, and natural fac­
+tors like rainfall, deforestation, land-use patterns, and silt accumulation have
+increased vulnerability to flood damage and casualties in regions (Debnath et al.
+2024). Flood is considered one of the most devastating disasters due to its recurrence,
+and its causes must be identified (Ke et al. 2020).
+Accurate flood susceptibility mapping (FSM) is crucial for effective flood risk man­
+agement, mitigation, and disaster preparedness (Tehrany et al. 2014; Rubinato et al.
+2019; Rodriguez et al. 2021; Rosenzweig et al. 2021). Floods can be significantly
+reduced via careful analysis of their spatially characteristics. Dams and non-structural
+interventions, such as public awareness campaigns, legislative instruments, forecasts,
+early notice systems, and rescue support, can mitigate the adverse effects of flood dis­
+asters on people and assets (B€
+uchele et al. 2006; Campbell et al. 2016; Mangukiya and
+Sharma 2022; Nsangou et al. 2022). GIS and remote sensing techniques are crucial
+for visualizing and mitigating flood-prone regions (Safaripour et al. 2012; Rahmati
+et al. 2016; Samanta et al. 2018; Siahkamari et al. 2018; Vaishnavi et al. 2020). They
+immediately help the decision-making process by enabling real-time forecasting, risk
+management, and management of land use and land cover (Khoirunisa et al. 2021;
+Ahire et al. 2022). Many researchers from all around the globe have utilized a wide
+variety of techniques in order to map flood hazards, including; Multi-Criteria
+Decision-Making (MCDM) (Asiri et al. 2024; Zewdu et al. 2024), Analytic Hierarchy
+Process (AHP) (Islam et al. 2021; Mitra et al. 2022; Senan et al. 2023; Aloui et al.
+2024; Dutta and Deka 2024), Analytical Network Process (ANP) (Solaimani et al.
+2023; Shah and Pan 2024), Complex Proportional Assessment (COPRAS) (Gholami
+et al. 2025; Tavosi et al. 2025), Criteria Importance Through Inter-criteria Correlation
+(CRITIC) (Rai et al. 2024), Decision-Making Trial and Evaluation Laboratory
+(DEMATEL) (Efraimidou and Spiliotis 2024; Jain et al. 2024), Evaluation Based on
+Distance from Average Solution (EDAS) (Shah and Pan 2024; Sarkar and Gayen
+2025), Fuzzy Analytic Hierarchy Process (F-AHP) (Solaimani et al. 2023; Kumar and
+Jha 2024), Preference Ranking Organization METHod for Enrichment Evaluation
+(PROMETHEE) (Plataridis and Mallios 2024), Simple Additive Weighting (SAW)
+(Abassi et al. 2024; Tavosi et al. 2025), Technique for Order of Preference by
+Similarity to Ideal Solution (TOPSIS) (Mahmoodi et al. 2024; Plataridis and Mallios
+2024), VlseKriterijumska Optimizacija I Kompromisno Resenje (VIKOR) (Hamidifar
+et al. 2024; Jain et al. 2024), Weighted Overlay Analysis (WOA) (Koralay and Kara
+
+GEOCARTO INTERNATIONAL
+
+3
+
+2024; Mondal et al. 2024), Weighting Factor (WF) (Saha et al. 2024). Bivariate statis­
+tical models including; Certainty Factor (CF) (Chowdhury 2024), Evidential Belief
+Function (EBF) (Eghbali et al. 2024; Mandal et al. 2025), Frequency Ratio (FR)
+(Elghouat et al. 2024; Ghobadi and Ahmadipari 2024), Index of Entropy (IoE)
+(Costache et al. 2024; Osman and Das 2024), Shannon Entropy (Chetia and Paul
+2024; Sharma et al. 2024), Statistical Index (SI) (Diaconu et al. 2024; Pawar 2024),
+Weights of Evidence (WoE) (B€
+uchele et al. 2006; Islam et al. 2021; Behera et al. 2023;
+Mansour et al. 2024; Muthu and Ramamoorthy 2024), and Fuzzy Logic (Nguyen
+2022).
+Around the world, many techniques have been used to determine risk areas and
+flood threats including analytical hierarchy process (AHP) (Das 2018; Khan et al.
+2025), Artificial Neural Network (ANN) (Islam et al. 2021; Ha et al. 2022), hydro­
+logical and hydrodynamic models (Islam et al. 2021; Abassi et al. 2024; Kumar et al.
+2024), Multi-Criteria Decision Analysis (MCDA) (Gigovi�c et al. 2017) and machine
+learning approaches (Feloni et al. 2020). Multi-criteria decision analysis (MCDA) is
+widely used method for flood-hazard zonation (Abdelkarim, et al. 2020, Vignesh,
+et al. 2021). The Analytic Hierarchy Process (AHP), developed by Saaty in 1980, is
+the most widely used approach among multi-criteria decision-making methodologies
+(MCDM). The Analytic Hierarchy Process (AHP) is a versatile mathematical model
+that takes into account the priorities of individuals or groups and assesses both quan­
+titative and qualitative factors in decision-making situations (Bansal et al. 2022). The
+AHP environment analyzes multi-criteria layers to create a hierarchical structure that
+provides rankings and weights, with input from users and experts (Hussain et al.
+2021; 2023). The seamless incorporation of Multiple Criteria Decision Analysis
+(MCDA) into Geographic Information Systems (GIS), along with the uniformity in
+evaluation, significantly enhances the decision-making process and has demonstrated
+considerable success in several research studies (Ogden et al. 2011; Patel et al. 2015;
+Costache 2019; Nigusse and Adhanom 2019; Souissi et al. 2020; Luu et al. 2021;
+Aydin and Iban 2023; Dahri et al. 2022; Gharakhanlou and Perez 2023; Moradian
+et al. 2024).
+This study aims to apply the Analytic Hierarchy Process (AHP), Machine Learning
+(ML), Remote Sensing (RS), and Geographic Information System (GIS) techniques to
+assess the flood susceptibility and risk in the Periyar river basin, located in Kerala,
+India. It is the longest perineal river in Kerala, with a considerable discharge poten­
+tial, principal source of drinking water, and energy production site. There has been a
+dramatic change in the amount of rainfall received and the frequency of flooding in
+Kerala since 2015. The catastrophic floods in 2018 and 2019 proved that low-lying,
+densely populated areas were the hardest hit. In view of the increased frequency of
+floods in the Periyar river basin, it is imperative to conduct a comprehensive flood
+study in order to identify the areas that are most susceptible to flooding. We have uti­
+lized eight criteria viz., rainfall, slope, elevation, LULC, distance from river, topographic
+wetness index, drainage density, and soil texture pertaining to elevation and other
+terrain-related characteristics for preparing the flood susceptibility map of the region.
+With the advancement of geospatial technologies and computational models,
+Machine Learning (ML) has emerged as a powerful tool for predicting flood-prone
+
+4
+
+P. G. NAIR ET AL.
+
+areas. The integration of RS and GIS with ML techniques enhances the accuracy and
+efficiency of flood susceptibility assessments (Al-Aizari et al. 2022; Ullah et al. 2022;
+Hussain et al. 2023; Al-Aizari et al. 2024; Rahman et al. 2024; Hussain et al. 2025).
+Flood susceptibility maps of the area are generated with eight sophisticated machine
+learning algorithms; Random Sub Space (Luu et al. 2021; Li and Hong 2023; Riazi
+et al. 2023; Dutta and Deka 2024), Bagging (Pham et al. 2021; Ha et al. 2022; Pal and
+Singha 2022; Shen et al. 2023), Radial Basis Functions (Pham et al. 2021; Nguyen
+2022; Luu et al. 2023; Moradian et al. 2024), Artificial Neural Network (Khoirunisa
+et al. 2021; Dahri et al. 2022; Rudra and Sarkar 2023; Sharma et al. 2024), M5P
+(Talukdar et al. 2020; Rahman et al. 2021; Yukseler et al. 2023; Rostami et al. 2025),
+Additive Regression (Pal and Singha 2022), Random Forest (Aydin and Iban 2023;
+Sarkar et al. 2022; Gharakhanlou and Perez 2023; Debnath et al. 2024), Support
+Vector Machine (Saravanan and Abijith 2022; Mehravar et al. 2023; Halder et al.
+2024; Hassan et al. 2025).
+The present study also utilized Google Earth Engine (GEE) to map the flood event
+of 2018 using data from the Sentinel 1 Synthetic Aperture Radar (SAR) images.
+Google Earth Engine (GEE) is a cutting-edge geospatial platform that enhances satel­
+lite image processing by providing free satellite data, over 40 years of Earth’s surface
+observations, and continuous updates on radar data quality and quantity (Otsu 1979;
+Helmrich et al. 2021; Debnath et al. 2023; Demissie et al. 2024). The pre-flood and
+post-flood scenarios of the 2018 flood were retrieved using the Google Earth Engine
+platform. The algorithm developed by Hassan et al. (2025) was utilized to determine
+the threshold for the flood pixel in the region under study. This allows us to examine
+how much water has been dispersed to metropolitan regions and how it has affected
+human life. Mapping flood-prone regions will aid urban planners, governments, and
+communities in establishing mitigation methods, and assisting local, national, and
+international organizations in reducing flood disaster risk. Flood risk management
+(FRM) is essential for sustainable development as floods can cause extensive damage
+to lives, property, infrastructure and ecosystems.
+Although numerous studies have applied either Analytical Hierarchy Process
+(AHP) or individual Machine Learning (ML) algorithms for flood susceptibility map­
+ping, limited research exists that integrates expert-based AHP with a comparative
+ensemble of multiple advanced ML models within a unified geospatial framework.
+Moreover, few studies have comprehensively evaluated flood vulnerability using a
+robust combination of eight critical flood conditioning parameters—rainfall, elevation,
+slope, drainage density, distance from river, topographic wetness index (TWI), soil
+type, and land use/land cover (LULC)—specifically for flood-prone and ecologically
+sensitive basins like the Periyar River Basin in Kerala, which face recurrent and inten­
+sifying flood events. This study addresses this gap by combining AHP with eight
+machine learning models (Random Sub Space, Bagging, Radial Basis Function,
+Artificial Neural Network, M5P, Additive Regression, Random Forest, and Support
+Vector Machine), integrated with GIS and RS techniques, to provide a novel, datainformed, and expert-driven approach for high-precision flood susceptibility mapping.
+Moreover, few studies utilize robust flood conditioning parameters in combination
+with cloud-based geospatial platforms like Google Earth Engine (GEE) for pre and
+
+GEOCARTO INTERNATIONAL
+
+5
+
+post-flood analysis using high-resolution SAR imagery. This hybrid methodology
+enhances both the reliability and practical applicability of flood risk assessment for
+sustainable disaster management and planning.
+Several Sustainable Development Goals (SDGs) outlined by the United Nations
+directly or indirectly support flood risk reduction and management efforts. Flood sus­
+ceptibility mapping plays a crucial role in achieving several targets of the United
+Nations Sustainable Development Goals (SDGs), particularly SDG 6 (Clean Water
+and Sanitation), SDG 9 (Industry, Innovation and Infrastructure), SDG 11
+(Sustainable Cities and Communities), SDG 13 (Climate Action), SDG 14 (Life Below
+Water), and SDG 15 (Life on Land). SDG 6 promotes resilient water infrastructure
+and effective management of water-related ecosystems, which can be supported by
+identifying flood-prone zones for improved drainage and water resource planning.
+SDG 9 emphasizes the development of reliable infrastructure and the use of innova­
+tive technologies—such as integration of RS and GIS with knowledge based AHP and
+machine learning algorithms—for disaster-resilient development. SDG 11 advocates
+for inclusive, safe, and resilient human settlements; flood risk maps are essential tools
+for urban planning, zoning, and community safety. SDG 13 calls for urgent action to
+combat climate change and its impacts; mapping flood susceptibility enables climate
+adaptation by identifying high-risk areas vulnerable to extreme rainfall and hydro­
+logical events. SDG 14 and SDG 15, focusing on the conservation of aquatic and ter­
+restrial ecosystems, respectively, are supported by flood mapping that informs
+sustainable watershed management, helps prevent habitat degradation, and guides
+land-use decisions to reduce environmental vulnerability. Thus, the integration of
+geospatial tools, AHP, and machine learning algorithms in this study not only enhan­
+ces flood risk assessment in the Periyar River Basin but also contributes directly to
+sustainable development and climate resilience at the regional scale (Binns 2022;
+Elsharqawy et al. 2022; Dolatshahi and Kerachian 2023; Oneto and Canepa 2023;
+Chaudhary et al. 2024; Janizadeh et al. 2024; Leeonis et al. 2024; Nguyen et al. 2024;
+Wu et al. 2024; Yilmaz 2025; Zhou et al. 2024; Abijith et al. 2025; Akhter et al. 2025;
+Ibrahim et al. 2025; Joe et al. 2025; Mhangara et al. 2025; Rahman et al. 2025). Flood
+risk management aligns with multiple SDGs by promoting resilience, sustainability,
+and disaster preparedness. These approaches enable policymakers and stakeholders to
+make informed decisions, reducing flood-related vulnerabilities ensuring long-term
+long-term environmental and economic sustainability.
+
+2. Study area
+The Periyar river is one of the longest rivers in Kerala state lies between longitudes
+of 90� 160 4500 N and latitudes of 100� 260 4500 N and 76� 070 2800 E and 77� 0160 3000 E. It
+begins from the Sivangiri peaks of ‘Sundarmala’, flows through the centre of Kerala,
+and empties into the Arabian Sea near Cochin. The whole length of the river is
+300 km, of which 244 km flowing through Kerala and the rest through the neighbour­
+ing state of Tamil Nadu. The overall river catchment area is 6350 sq. km, while
+Kerala’s is 5398 sq. km. The centre portion of the river is located in the districts of
+Idukki and Ernakulam, with a tiny portion passing through steep slopes and gorges
+
+6
+
+P. G. NAIR ET AL.
+
+Figure 1. Location map of study area: (a) India, (b) Kerala, and (c) Periyar river basin.
+
+in the district of Thrissur. Based on Figure 1, the basin has an inverted ‘L’ form and
+a dendritic pattern with maximal width in the centre. The upper stream of the
+Periyar river basin in the district of Idukki receives an average annual rainfall of
+3,677 mm, while the lower stream in the district of Ernakulam receives 3,099 mm.
+This region’s highest temperature ranges from 24 to 32.10 � C, while the minimum
+temperature is from 23 to 26 � C (Figure 2). The river basin features seventeen dams,
+the greatest of which is the Idukki reservoir, which has three dams, Idukki,
+Cheruthonni, and Idamalayar, for managing water in the reservoir and producing
+hydroelectricity. Figure 1 depicts the Periyar river basin and its drainage network.
+
+3. Materials and methods
+Identifying flood-triggering factors is critical to generating flood hazard maps and
+depends on the study area’s geographical characteristics and data availability (Debnath
+et al. 2023). Rainfall, slope, elevation, LULC, distance from river, topographic wetness
+index, drainage density, and soil texture are the eight criteria that have been chosen for
+this study. These factors were chosen after conducting a comprehensive literature ana­
+lysis (Ogden et al. 2011; Gharakhanlou and Perez 2023; Moradian et al. 2024) and
+mostly owing to data availability. Thematic layers were generated by integrating
+meteorological data, conventional maps, and remote sensing imagery from various
+organizations and portals. The Digital Elevation Model (DEM) obtained by NASA’s
+Shuttle Radar Topographic Mission (SRTM) has a resolution of 30 meters and was
+acquired from the USGS Earth Explorer portal (https://earthexplorer.usgs.gov).
+
+GEOCARTO INTERNATIONAL
+
+7
+
+Figure 2. Climatic chart showing the rainfall, maximum and minimum temperature.
+Table 1. Sources of data.
+Data
+SRTM Dem (2014)
+
+LULC (2021)
+Soil (2003)
+Rainfall (2015,
+2018,2021)
+
+Description
+SRTM1N09E076V3
+SRTM1N09E077V3
+SRTM1N10E076V3
+SRTM1N10E077V3
+Esri Land cover-Sentinel 2
+FAO World soil shapefile
+
+Scale or resolution
+1-ARC
+
+Source
+https://earthexplorer.usgs.gov/
+
+10 m
+1:5000000
+
+GPM (IMERG)
+
+Spatial
+resolution-0.1
+
+https://livingatlas.arcgis.com/landcover/
+https://www.fao.org/soils-portal/datahub/soil-maps-and-databases/
+faounesco-soil-map-of-the-world/en/
+https://giovanni.gsfc.nasa.gov/giovanni/
+
+The drainage density, slope, topographic wetness index (TWI) and elevation maps were
+generated in ArcGIS Pro using the SRTM DEM. The line density tool in ArcGIS is uti­
+lized in the process of generating the drainage density map. The slope is calculated
+from the Digital Elevation Model (DEM) data by utilizing the spatial analyst tool in
+ArcGIS. The rainfall map is prepared by utilizing IMERG, a NASA Level 3 GPM-Era
+global precipitation product, accessed from the Giovanni portal (https://disc.gsfc.nasa.
+gov/datasets/GPM_3IMERGM_06/summary?keywords=%22IMERG%20final%22). We
+prepared the soil map for the research area using the Food and Agriculture
+Organization’s (FAO) World Soil Data (Table 1). Using the Sentinel 2 FCC satellite
+image from the study area, the land use/land cover map was generated using the ran­
+dom forest-supervised classification technique. The schematic diagram provides a
+detailed explanation of the approach used in the present research (Figure 3).
+3.1. Multi-criteria decision analysis and analytical hierarchy process (AHP)
+method
+The analytical hierarchy process (AHP) is a flexible and well-organized method for
+analyzing intricate decision scenarios that involve multiple aspects (Saaty 1987; Li and
+
+8
+
+P. G. NAIR ET AL.
+
+Figure 3. Methodology of the study.
+Table 2. Saaty’s nine-point scale for analytical Hierarchy
+Process (AHP) preference (Saaty 1980).
+Rank
+1
+2
+3
+4
+5
+6
+7
+8
+9
+
+Scale
+Equally important
+Very strong to extremely
+Moderately important
+Strongly to very strongly
+Strongly important
+Moderately to strongly
+Very Strongly important
+Equally to moderately
+Extremely preferred
+
+Hong 2023). The MCDA technique is widely utilized for flood susceptibility mapping
+due to its global significance and relevance in current matters. The Multi-Criteria
+Decision Analysis approach, namely the Analytic Hierarchy Process (AHP), was used
+to allocate the rank for categories in a layer and the weights for individual compo­
+nents through pair-wise comparison matrix (Saaty 1980; Stefanidis and Stathis 2013).
+The flood susceptibility map of the region was generated by standardizing the weights
+and ratings assigned to the various flood conditioning factors. Each criterion is
+assigned a numerical value on a scale of 1 to 9, based on its importance, in square
+matrices (Table 2). Subsequently, the AHP method proposed by Saaty (1980) is
+employed to build pairwise comparison matrices for each thematic layer and subclass (Ahire et al. 2022; Behera et al. 2023). The weights are then normalized using
+the eigenvector technique. In order to evaluate the relative importance of various the­
+matic layers and their specific categories, the consistency ratio (CR) was calculated
+based on the method proposed by Saaty (1987, 1980) and Li and Hong (2023).
+
+GEOCARTO INTERNATIONAL
+
+9
+
+3.2. Calculation of weightage using the AHP method
+The Analytical Hierarchy Process (AHP) was developed by T. LSaaty in the late
+1970s and is currently the most widely used model for ranking choice alternatives in
+the field of Multi Criteria Decision Analysis (MCDA) (Li and Hong 2023). It is an
+efficient method for solving complicated problems, and it is typically applied by rank­
+ing or weighting the components and their categories (Mokhtari et al. 2023). Because
+of its significance and applicability to current problems, the MCDA technique is
+widely employed in the mapping of flood vulnerability. Therefore, the AHP approach
+has been used in this study to integrate the chosen theme layers of flood vulnerability.
+Each layer’s weight is proportional to the impact it has on the vulnerability mapping
+preparation. Using pair-wise comparison matrices, AHP compares the relative weight
+of each class within the same thematic layer as well as between thematic layers (Saaty
+1980). Thus, the relative importance of each layer has been established by utilizing
+Saaty’s preference scale, which ranges from 1 to 9 (Table 3), in conjunction with litera­
+ture review, field knowledge, and studies conducted in comparable geographical
+regions.
+In order to evaluate the pair-wise comparison of each parameter and its subcatego­
+ries, the consistency ratio (CR) was applied. The CR should be less than 10% in order
+for matrix comparisons to be consistent and the AHP results to be acceptable.
+According to the aforementioned computation, the CR is 4.4, or 4%, which is less
+than 10%. The following equation is used to determine the
+CR ¼ CI=RI
+
+(1)
+
+CI ¼ ðmax − nÞ=ðn − 1Þ
+
+(2)
+
+where max is the maximum eigenvalues, n is the number of key variables, RI is the
+random inconsistency index, CR is the consistency ratio, and CI is the consistency
+index (Saaty and Vargas 1993).
+3.3. Machine learning models
+3.3.1. Random subspace (RSS)
+Random Subspace (RSS) is an ensemble learning method that enhances flood suscep­
+tibility prediction by training multiple models on randomly selected input features
+Table 3. Confusion matrix.
+Criteria
+TWI
+Elevation
+Slope
+Precipitation
+Distance from River
+LULC
+Drainage Density
+Soil
+
+TWI
+1
+1/3
+1/3
+1
+1
+1/5
+1
+1/3
+
+Elevation
+3
+1
+1/3
+1
+1
+1/3
+3
+1/3
+
+Slope
+3
+3
+1
+1
+5
+1/3
+3
+1/3
+
+Precipitation
+1
+1
+1
+1
+1
+1/5
+1
+1/3
+
+Distance
+from river
+1
+1
+1/5
+1
+1
+1/7
+1
+1/5
+
+LULU
+5
+3
+5
+5
+7
+1
+7
+1
+
+Drainage
+density
+1
+1/3
+1/3
+1
+1
+1/7
+1
+1/7
+
+Soil
+3
+3
+3
+3
+5
+1
+7
+1
+
+10
+
+P. G. NAIR ET AL.
+
+(Luu et al. 2021). It reduces overfitting, making it suitable for complex flood-prone
+regions (Li and Hong 2023; Riazi, et al. 2023). RSS can be combined with classifiers
+for improved performance and is effective in handling imbalanced datasets (Dutta
+and Deka 2024). Given dataset D ¼ fðxi , yi ÞgN
+i¼1 with M features, RSS randomly
+selects m features ðm > dÞ and trains a base classifier ht ðxÞ:
+ht ðxÞ ¼ fðxt1 , xt2 , � � � , xtn Þ
+
+(3)
+
+where xtj are the randomly selected features. The final flood susceptibility prediction
+is obtained by aggregating the outputs of T base models using,
+^y ¼
+
+T
+1X
+ht ðxÞ
+T t¼1
+
+(4)
+
+where ht ðxÞ is the classifier trained on a subset of features, and T is the number of
+base classifiers. For regression, or majority voting for classification,
+^y ¼ modeðh1 ðxÞ, h2 ðxÞ, :::, hT ðxÞÞ
+
+(5)
+
+where ht ðxÞ is the model’s prediction for each sample.
+3.3.2. Bagging
+Bagging (Bootstrap Aggregating) is an ensemble learning technique that enhances
+flood susceptibility predictions by combining multiple models trained on different
+data subsets (Pham et al. 2021). It generates multiple datasets, reducing variance and
+overfitting, especially in high-variance models like Decision Trees (Ha et al. 2022; Pal
+and Singha 2022). Bagging improves accuracy and robustness, especially in complex
+flood-prone areas. It is computationally efficient, efficient, and works well with imbal­
+anced datasets (Shen et al. 2023). Given dataset D ¼ fðxi , yi ÞgN
+i¼1 Bagging generates T
+bootstrap samples Dt from D and trains a base model ht ðxÞ on each sample. The final
+prediction is given by, For regression,
+^y ¼
+
+T
+1X
+ht ðxÞ
+T t¼1
+
+(6)
+
+For classification,
+^y ¼ modeðh1 ðxÞ, h2 ðxÞ, :::, hT ðxÞÞ
+
+(7)
+
+where ht ðxÞ is the model’s prediction for each sample.
+3.3.3. Radial basis function (RBF)
+The Radial Basis Function (RBF) is a machine learning model used for flood suscepti­
+bility mapping, capturing complex spatial patterns (Pham et al. 2021). It is sensitive
+to local variations in flood-prone areas and is highly adaptive, ensuring smooth
+
+GEOCARTO INTERNATIONAL
+
+11
+
+interpolation of flood hazard levels (Nguyen 2022; Luu et al. 2023). Hyperparameter
+tuning, such as adjusting the spread parameter, is crucial for improving model accur­
+acy (Moradian et al. 2024). The Radial Basis Function is defined as,
+�
+
+kx − ci k2
+/ðxÞ ¼ exp −
+2r2
+
+�
+(8)
+
+where x is the input feature vector, c is the centre of the RBF neuron, r is the spread
+parameter, controlling the function’s sensitivity, kx − ci k is the Euclidean distance
+between the input and the centre. The final flood susceptibility prediction is given by:
+n
+X
+
+yðxÞ ¼
+
+w/ðxi Þ þ b
+
+(9)
+
+i¼1
+
+where wi are the weights, and b is the bias term.
+3.3.4. Artificial neural networks (ANN)
+Artificial Neural Networks (ANN) are machine learning models that mimic the human
+brain’s structure for flood susceptibility prediction (Khoirunisa et al. 2021). They con­
+sist of an input, hidden, and output layer, processing information using weighted con­
+nections (Dahri et al. 2022; Rudra and Sarkar 2023). ANN is robust against noisy or
+missing data, suitable for flood-prone areas, and requires hyperparameter tuning for
+optimal performance (Sharma et al. 2024). The output of an ANN neuron is given by,
+!
+
+n
+X
+
+y¼f
+
+w i xi þ b
+
+(10)
+
+i¼1
+
+where xi are input flood-related features, wi are weights assigned to each feature, b is
+the bias term, fðxÞ is the activation function, such as, Sigmoid function for classifica­
+tion,
+1
+1 − e -x
+
+(11)
+
+f ðxÞ ¼ maxð0, xÞ
+
+(12)
+
+f ðxÞ ¼
+or, ReLU function for regression,
+
+This allows ANN to model flood susceptibility efficiently.
+3.3.5. M5P
+M5P is a hybrid machine learning model that uses decision trees and linear regres­
+sion models to improve flood susceptibility prediction (Talukdar et al. 2020). It
+divides study areas into flood-prone and non-flood-prone regions, estimating numer­
+ical flood susceptibility using linear regression models (Rahman et al. 2021;
+Elsharqawy et al. 2022). M5P reduces overfitting and provides interpretable linear
+
+12
+
+P. G. NAIR ET AL.
+
+equations for flood-prone areas, adapting to diverse environmental conditions (Rostami
+et al. 2025). M5P follows two main steps; (a) Decision Tree Splitting: The dataset is
+recursively partitioned based on flood-related attributes X, using variance reduction,
+� �
+X �Sj �
+�
+�
+DS ¼ Sparent −
+(13)
+�Sparent � Sj
+j
+where S is the variance of flood susceptibility values. (b) Linear Regression at Leaf
+Nodes: Once a terminal node is reached, a linear regression model is fitted,
+y ¼ a0 þ a1 x1 þ a2 x2 þ � � � þ an xn
+
+(14)
+
+where y is the flood susceptibility score, and ai are regression coefficients for input
+variables xi :
+3.3.6. Additive regression (AR)
+Additive Regression is an ensemble learning method that enhances flood susceptibility
+predictions by refining errors from previous models (Janizadeh et al. 2021). It focuses
+on difficult-to-predict flood-prone areas and reduces bias and variance risk. It per­
+forms well with spatially complex flood data and can be combined with decision trees
+or neural networks for enhanced flood prediction (Pal and Singha 2022). Given data­
+set D ¼ fðxi , yi ÞgN
+i¼1 ; Additive Regression models the target variable as,
+M
+X
+
+f ðxÞ ¼ f 0 ðxÞ þ
+
+km hm ðxÞ
+
+(15)
+
+m¼1
+
+where f 0 ðxÞ is the initial model, hm ðxÞ is the weak regressor at iteration m; km is the
+learning rate, M is the total number of weak regressors. Each new model hm ðxÞ is
+trained to minimize the residual error of the previous step,
+rm ¼ y − f m−1 ðxÞ
+
+(16)
+
+where rm represents the residual error.
+3.3.7. Random forest (RF)
+Random Forest (RF) is an ensemble learning algorithm that uses multiple decision
+trees to improve flood susceptibility prediction (Aydin and Iban 2023). It uses feature
+bagging, robust against overfitting, and can handle high-dimensional datasets (Sarkar
+et al. 2022; Gharakhanlou and Perez 2023). RF is suitable for complex, heterogeneous
+flood-prone regions and is computationally efficient due to its parallel processing cap­
+ability (Debnath et al. 2024). Given dataset D ¼ fðxi , yi ÞgN
+i¼1 ; RF constructs multiple
+decision trees ht ðxÞ and the final prediction is obtained by:
+^y ¼
+
+T
+1X
+ht ðxÞ
+T t¼1
+
+(17)
+
+GEOCARTO INTERNATIONAL
+
+13
+
+where ht ðxÞ is the prediction of the t-th decision tree, T is the total number of trees.
+For classification, majority voting is used. For regression, predictions are averaged.
+^y ¼ modeðh1 ðxÞ, h2 ðxÞ, :::, hT ðxÞÞ
+
+(18)
+
+where ht ðxÞ is the model’s prediction for each sample.
+3.3.8. Support vector machine (SVM)
+Support Vector Machine (SVM) is a powerful supervised learning algorithm used for
+flood susceptibility mapping, classifying flood-prone and non-flood-prone areas
+(Saravanan and Abijith 2022). It handles high-dimensional flood datasets and incor­
+porates parameters (Mehravar et al. 2023; Halder et al. 2024). Common kernels
+include RBF, Polynomial, and Sigmoid. SVM performs well with limited training
+samples and is resistant to overfitting (Hassan et al. 2025). Hyperparameter tuning
+improves classification accuracy. The decision function of SVM is given by,
+n
+X
+
+f ðxÞ ¼
+
+ai yi Kðxi , xÞ þ b
+
+(19)
+
+i¼1
+
+where ai are the Lagrange multipliers, yi are the class labels (flooded/non-flooded),
+Kðxi , xÞ is the kernel function, b is the bias term. The optimal hyperplane satisfies:
+wT x þ b ¼ 0
+
+(20)
+
+where w is the weight vector, and x represents the feature space.
+3.4. Flood inventory mapping using machine learning model
+This study explores the use of historical records and remote sensing techniques in
+developing flood inventory maps. Data from the State Disaster Management
+Authority (SDMA) serves as the primary source for compiling information on past
+flood events. The flood inventory map is integrated with the study area map, as illus­
+trated in Figures 6 and 7. For further analysis, the dataset is divided into two subsets:
+70% for testing (68 flood points) and 30% for validation (30 flood points). Flood
+presence is represented by a binary classification, where 1 indicates flood sites and 0
+represents non-flood sites. To minimize bias, previous studies recommend maintain­
+ing an equal number of flood and non-flood points. In line with this approach, 98
+non-flood sites were selected through a random process and categorized into two
+groups: 70% (68 points) for testing and 30% (30 points) for validation. The depend­
+ent variable in this study includes 98 flood locations (value ¼ 1) and 98 non-flood
+locations (value ¼ 0). The machine learning models applied to these datasets were
+tested and validated using the 30 flood and 30 non-flood validation points, ensuring
+a balanced evaluation of flood susceptibility predictions.
+
+14
+
+P. G. NAIR ET AL.
+
+3.5. Procedure for assessing multicollinearity in the selected flood influencing
+factor
+Multicollinearity represents to a state or situation in regression analysis where two or
+more predictor variables are highly correlated, meaning that one can be linearly pre­
+dicted from the others with a substantial degree of accuracy (Costache and Zaharia
+2017). This condition can cause problems in the estimation of regression coefficients
+and make it difficult to assess the effect of individual predictors (Gorelick et al.
+2017). There are several methods to detect multicollinearity, including; correlation
+matrix, variance inflation factor (VIF), tolerance, eigenvalues and condition index,
+etc. (Dano et al. 2019). Multicollinearity increases the standard errors of the regres­
+sion coefficients, which can make the coefficients statistically insignificant even if
+they are important (Arabameri et al. 2020). The regression coefficients become highly
+sensitive to changes in the model. Even slight alterations in the data could result in
+significant changes in the calculated coefficients (Arora et al. 2021). It becomes diffi­
+cult to determine the individual effect of each predictor due to their high intercorrel­
+ation. If certain predictors are highly correlated, consider removing one of them from
+the model (Mitra et al. 2022). Tolerance (TOL) and Variance Inflation Factor (VIF)
+are closely related concepts used to assess multicollinearity in multiple regression
+models (Ghosh et al. 2023). This study utilised Tolerance and VIF to evaluate the
+level of multicollinearity among the 8 identified factors that impact flooding.
+Tolerance and VIF, and both can be calculated as follows.
+Ti ¼ 1 − R2i :
+
+(21)
+
+1
+:
+Ti
+
+(22)
+
+VIFi ¼
+
+where ‘Ti is the tolerance for the ith predictor variable. R2i is the coefficient of deter­
+mination when the ith variable is regressed against all the other predictor variables,
+and VIFi is the VIF for the ith predictor variable’. High tolerance values (close to 1)
+indicate that a predictor variable is not affected by multicollinearity and has little
+variance explained by other predictors. Conversely, low tolerance values suggest that
+a variable is highly influenced by multicollinearity. A high VIF (typically greater than
+10) suggests strong multicollinearity, while a low VIF indicates that a predictor vari­
+able is not highly correlated with others in the model (Debnath et al. 2023).
+3.6. Model validation metrics
+For flood susceptibility mapping with different machine learning models these metrics
+(Kappa, MAE, RMSE, RAE, Precision, Recall, F1-Measure, MCC, ROC Area, and
+PRC Area) assess model accuracy, reliability, and predictive performance (Debnath
+et al. 2024; Demissie et al. 2024; Halder et al. 2024; Prakash et al. 2024; Saleh et al.
+2024; Singha et al. 2024; Tran et al. 2024). Cohen’s Kappa measures the agreement
+between observed and predicted classifications, adjusting for chance agreement. It is
+given by,
+
+GEOCARTO INTERNATIONAL
+
+j¼
+
+p0 − pe
+1 − pe
+
+15
+
+(23)
+
+where p0 is the observed agreement (accuracy), pe is the expected agreement by
+chance. A j value of 1 indicates perfect agreement, while 0 means no better than ran­
+dom guessing. RMSE measures the square root of the average squared differences
+between predictions and actual values. MAE measures the average magnitude of
+errors between predictions and actual values. RAE is the ratio of the total absolute
+error to the total absolute error of a simple predictor.
+sffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffi
+n
+1X
+RMSE ¼
+ðy − ^y i Þ2
+n i¼1 i
+MAE ¼
+
+n �
+�
+1X
+�ðy − ^y Þ2 �
+i
+i
+n i¼1
+
+�
+Pn ��
+y i�
+i¼1 y i − ^
+�
+RAE ¼ Pn ��
+�
+i¼1 y i − y i
+
+(24)
+
+(25)
+
+(26)
+
+where yi is actual value. ^y i is predicted value. y i is mean of actual values. n is number
+of observations. Precision measures the proportion of true positives out of all pre­
+dicted positives. Recall measures the proportion of true positives correctly identified.
+The F1-Measure is the harmonic mean of Precision and Recall. MCC is a balanced
+measure for binary classification, even with imbalanced classes.
+TP
+TP þ FP
+
+(27)
+
+TP
+TP þ FN
+
+(28)
+
+Precision � Recall
+Precision þ Recall
+
+(30)
+
+Precision ¼
+
+Recall ¼
+
+F1-Measure ¼ 2 �
+
+ðTP � TNÞ − ðFP � FNÞ
+MCC ¼ pffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffi
+ðTP þ FPÞðTP þ FNÞðTN þ FPÞðTN þ FNÞ
+
+(31)
+
+where TP is True Positives, TN is True Negatives, FP is False Positives, FN is False
+Negatives. The Receiver Operating Characteristic (ROC) Curve plots the
+Y ¼ sensitivity against the X ¼ 1-specificity at different classification thresholds. The
+Area Under the Curve (AUC-ROC) measures the classifier’s ability to distinguish
+between classes. ROC-AUC range between 0 to 1. These classes are defined as fol­
+lows; 1.0 (perfect classifier), 0.9–1.0 (excellent), 0.8–0.9 (good), 0.7–0.8 (fair), 0.6–0.7
+(poor), 0.5–0.6 (week), < 0.5 (worse than random).
+
+16
+
+P. G. NAIR ET AL.
+
+�
+X ¼ 1-specificity ¼ 1 −
+
+�
+FP
+ðFP þ TNÞ
+
+�
+TP
+Y ¼ sensitivity ¼
+ðTP þ FNÞ
+
+(32)
+
+�
+
+(33)
+
+The Precision-Recall Curve (PRC) is used for imbalanced datasets, as it focuses on
+positive class predictions. It plots Y ¼ Precision against X ¼ Recall at different classifi­
+cation thresholds. The Area Under the PR Curve (AUC-PRC) is a key evaluation
+metric. PRC-AUC range between 0 to 1. These classes are defined as follows; 1.0
+(perfect classifier), 0.9–1.0 (excellent), 0.8–0.9 (good), 0.7–0.8 (fair), 0.6–0.7 (poor),
+0.5–0.6 (week), < 0.5 (worse than random).
+�
+�
+TP
+X ¼ Recall ¼
+:
+(34)
+ðTP þ FNÞ
+�
+
+TP
+Y ¼ Precision ¼
+ðTP þ FPÞ
+
+�
+(35)
+
+4. Results
+The primary thematic layers were integrated employing spatial analysis and AHP
+technique to generate weighted thematic layers. The following are the primary condi­
+tioning factors that are included: 4.1. Rainfall map
+Rainfall is the predominant hydrological factor commonly utilized in flood research
+studies. Areas that receive more rainfall than the average amount per year are more
+prone to flooding. Therefore, high levels of rainfall serve as an indicator of significant
+vulnerability to flooding (Ghosh et al. 2023). As the major area of the study falls in
+the Western Ghats, the average rainfall in Kerala ranges from around 1500 mm to
+3000 mm, whereas our study area receives moderate to high precipitation. The rainfall
+distribution show that the western portion of the area receives high precipitation,
+while the intensity decreases as we move down the basin. This region’s monthly
+cumulative precipitation has been catagorized into five classes: very low (866.9 to
+1260.41 mm), low (1260.41 to 1601.50 mm), moderate (1601.51 to 1942.60 mm), high
+(1942.60 to 2277.13 mm) and very high (2277.14 to 2539.52 mm) (Figure 4(a)).
+4.2. Drainage density
+Drainage density is used to quantify stream spacing. Increased drainage density will
+dramatically increase the likelihood of flooding in a region (Halder et al. 2024). The
+drainage density is inversely proportional to the permeability of the land. Drainage
+density is influenced by various elements, including vegetation, geology, slope angle,
+
+GEOCARTO INTERNATIONAL
+
+17
+
+and soil type. The drainage density of the Periyar River basin is divided into five classes
+such as: very low (7.22–30.86 km/km2), low (30.86–42.51 km/km2), moderate (42.23–
+52.23 km/km2), high (52.23–62.91 km/km2), and very high (62.92–89.79 km/km2)
+(Figure 4(b)). The majority of the region has a moderate to low drainage density.
+4.3. Slope
+The slope has a crucial role in hydrology, influencing surface runoff and flooding.
+Steeper slopes typically drain rained water faster and due to less infiltration, resulting
+
+Figure 4. Flood conditioning parameters: (a) rainfall map, (b) drainage density, (c) slope, (d) eleva­
+tion map of Periyar river basin, (e) TWI, (f) distance to the river, (g) soil type, (h) LULC map of
+Periyar river basin.
+
+18
+
+P. G. NAIR ET AL.
+
+Figure 4. (Continued).
+
+in a greater quantity of runoff (Donchyts et al. 2016). Less infiltration results in
+increased runoff, which enables more water to reach the lowlands. The steeper the
+slope, the less likely it is that flooding will occur, as there will be more surface drain­
+age. In low-lying areas with gentler slopes, water runoff diminishes and the risk of
+flooding increases if there is no infiltration. The Periyar river basin is divided into
+five slope classes: very gentle (0.01–3.59), gentle (3.59–10.04), moderate (10.04–21.61),
+steep (21.61–42.37), and very steep (42.37–79.63) (Figure 4(c)). The eastern region
+has steeper slope values. In the western portion of the basin, namely the Ernakulam
+district, the slope is gentle.
+
+GEOCARTO INTERNATIONAL
+
+19
+
+4.4. Elevation
+Heavy rainfall induces rapid water flow from higher-elevation places to low-lying or
+flat areas, which increases the chance of flooding in locations that are either flat or
+lower in elevation (Ke et al. 2020). The study region’s elevation map is displayed in
+Figure 4(d). The western portion of the study area has low elevation. The elevation of
+the research area ranges between 0 to 2609.2 m. The elevation map was categorized
+into five classes, such as: 1.70–343.86 m, 343.87–816.85 m, 816.86–1219.39 m,
+1219.40–1692.37 m, and 1692.38–2567.90 m.
+4.5. Topographic wetness index (TWI)
+The topographic wetness index (TWI) is a crucial factor in flood occurrence as it
+enables the spatial visualization of variations in basin moisture. As the index value
+increases, the amount of water accumulated also increases; conversely, as the index
+value decreases, the amount of accumulation decreases (Ghosh et al. 2023). The
+Topographic Wetness Index (TWI) of the study area (Figure 4(e)) exhibits values
+ranging from 2.92 to 33.83. The TWI map was classified into five distinct classes:
+2.92–6.69, 6.70–9.83, 9.84–14.23, 14.24–19.25, and 19.26–33.83, representing increas­
+ing levels of potential soil moisture and surface saturation. The Topographic Wetness
+Index (TWI) exhibits a direct correlation with floods. Consequently, greater TWI val­
+ues are assigned higher ratings, while lower TWI values are assigned lower ratings. It
+is evident from Figure 4(e) that the western region has a higher moisture index. The
+positive area comprises the wet areas, while the negative section has substantially
+moisture deficient.
+4.6. Distance to the river
+Flooding is more common in the locations that are nearest to rivers, namely in the
+active floodplain zones, compared to those that are farthest away from rivers. It is
+vital to determine the distance from the river in order to determine which surround­
+ing areas are at risk of flooding (Mitra et al. 2022). The multiple buffer approach is
+used to locate distance from the river. The distance to the river parameter is catego­
+rized into five subcategories viz. <500 m, 501–1000 m, 1001–1500 m, 1501–2000 m,
+and >2000 m (Figure 4(f)). Typically, riverine regions are more susceptible to flood­
+ing. Therefore, areas <500 m will be ranked higher, as this region will be the first to
+experience flooding.
+4.7. Soil
+Soil types play a crucial role in determining the process of rainfall-runoff. The charac­
+teristics of the soil immediately restrict the movement of water into the ground,
+which in turn controls the process of rainfall turning into surface runoff. The soil
+data of the Periyar river basin is obtained from the Food and Agriculture
+Organization (FAO) soil map portal (https://www.fao.org/soils-portal/data-hub/soilmaps-and-databases/en/). There are three FAO soil classes reclassified and weight
+
+20
+
+P. G. NAIR ET AL.
+
+have been assigned ranged from 1 to 7 based on soil texture, soil permeability, soil
+depth in association with its presence in hilly, moderate, or low-lying terrain
+(Figure 4(g)).
+4.8. Land use and land cover (LULC)
+The capacity of different land cover types to either absorb rainfall or aid its penetra­
+tion into the soil varies. Natural vegetation, such grasslands or forests, has the ability
+to absorb rainfall and encourage penetration, which reduces the amount of surface
+runoff (Ghosh et al. 2023). On the other hand, metropolitan areas or surfaces that
+don’t allow water to pass through easily have limited ability to absorb water. This
+results in more runoff on the surface and faster flow of water towards streams and
+rivers, which increases the chances of flooding. The Sentinel-2, 2021 satellite data was
+used to prepare a LULC map of the Periyar river basin. As study area lies in the
+Western Ghats, the majority of the basin, i.e. 64% is under vegetation, as depicted in
+the map (Figure 4(h)). The vegetative area is found majority in the eastern part of
+the basin. The majority of the highlands are located in the eastern portion of the
+basin, while the western portion comprises of urban/built-up areas. Built-up and
+rangeland cover 15% of the total area, with 3% of water bodies and crops. Built-up is
+mainly seen in the western part of the basin, i.e. in the low-lying regions of the basin.
+4.9. Multicollinearity analysis to examine the relationship between the flood
+influencing factors and flood susceptibility mapping
+In order to assess the presence of multicollinearity and choose variables for regression
+analysis, the Variance Inflation Factor (VIF) is employed. Nevertheless, VIF alone
+does not ascertain the variables that have an impact on the dependent variable. In
+order to assess the level of multicollinearity in the susceptibility and vulnerability
+modelling and to determine the significance of the selected flood-controlling varia­
+bles, both the Variance Inflation Factor (VIF) and Tolerance (TOL) value multicolli­
+nearity measures were derived. A collinearity issue is typically detected when the
+Variance Inflation Factor (VIF) exceeds 10 and the Tolerance (TOL) value is below
+0.1. The VIF and tolerance values for all conditioning factors in this investigation
+range from 10 to 0.01 (Table 4), showing that none of the 8 selected flood condition­
+ing factors exhibit multicollinearity. The results indicate that elevation has the greatest
+Variance Inflation Factor (VIF) value of 2.085 and the lowest Tolerance (TOL) value
+of 0.480.
+4.10. Flood susceptibility mapping using AHP method
+The flood susceptibility map was generated using the weighted overlay method in
+ArcGIS platform after weights are assigned using AHP (Table 5). The flood risk map
+is divided into five risk categories: very low (14%), low (16%), moderate (52%), high
+(14%), and very high risk (4%) (Figure 5). The extremely high-risk flood zone is
+located in the western portion of the basin. The majority of the built-up areas are in
+
+GEOCARTO INTERNATIONAL
+
+21
+
+Table 4. Multicollinearity test (Tolerance and VIF values) of the food conditioning factors.
+Collinearity statistics
+
+Parameters
+
+Elevation
+
+Slope
+
+TWI
+
+DD
+
+DfR
+
+Rainfall
+
+Soil
+
+LULC
+
+Tolerance
+VIF
+
+0.48
+2.085
+
+0.822
+1.216
+
+0.978
+1.023
+
+0.732
+1.367
+
+0.793
+1.26
+
+0.77
+1.298
+
+0.798
+1.253
+
+0.969
+1.032
+
+Susceptibility
+class ratings
+
+Weight
+(%)
+
+1
+3
+5
+7
+9
+1
+3
+5
+7
+9
+9
+7
+5
+3
+1
+1
+3
+5
+7
+9
+9
+7
+5
+3
+1
+9
+8
+7
+6
+5
+3
+1
+1
+3
+5
+7
+9
+1–7
+
+18.7
+
+Table 5. Parameters used, their classification criteria and their weights using AHP.
+Flood causative factors
+
+Unit
+
+TWI
+
+Level
+
+Elevation
+
+m
+
+Slope
+
+Degree
+
+Precipitation
+
+mm
+
+Distance from River
+
+m
+
+LULC
+
+Km
+
+Drainage density
+
+Km2
+
+Soil
+
+Unitless
+
+Susceptibility
+class ranges
+2.92–6.69
+6.70–9.83
+9.84–14.23
+14.24–19.25
+19.26–33.83
+1692.38–2567.90
+1219.40–1692.37
+816.86–1219.39
+343.87–816.85
+1.70–343.86
+− 3.59
+3.59–10.04
+10.04–21.61
+21.61–42.37
+42.37–79.63
+866.84–1,260.41
+1,260.41–1,601.50
+1,601.50–1,942.60
+1,942.60–2,277.13
+2,277.14–2,539.52
+<500
+501–1000
+1001–1500
+1501–2000
+>2000
+Water
+Built Area
+Bare Ground
+Rangeland
+Flooded Vegetation
+Crops
+Vegetation
+62.92–89.79
+52.23–62.91
+42.23–52.23
+30.86–42.51
+7.22–30.86
+As layers defined (Figure 9)
+
+Ratings
+Very Low
+Low
+Medium
+High
+Very High
+Very Low
+Low
+Medium
+High
+Very High
+Very High
+High
+Medium
+Low
+Very Low
+Very Low
+Low
+Medium
+High
+Very High
+Very High
+High
+Medium
+Low
+Very Low
+Very High
+Medium
+Very Low
+Very High
+High
+Medium
+Low
+Very Low
+Very Low- Very High
+
+12.2
+
+7.7
+14.7
+
+19.4
+
+3.07
+
+21.39
+
+3.8
+
+low-lying western areas; hence, the impact of the flood is particularly severe. As we
+approach the middle of the basin, we can observe a reduction in the severity of the
+risk zone, which is located in mountainous terrain. The flood risk is low to extremely
+low risk in the eastern portion of the basin.
+Based on the flood hazard map, the western section of the basin, which is home to
+most of the urban population and important transportation infrastructure, is classified
+as having a high risk of flooding. The recent proliferation of building development in
+high flood risk zones has significantly reduced the infiltration of water into the earth
+and amplified water runoff, hence exacerbating the occurrence of floods. Based on the
+findings, the regions of Kothamangalam, Muvattupuzha, Kunnathunad, Aluva taluka,
+
+22
+
+P. G. NAIR ET AL.
+
+Figure 5. Flood susceptibility map of Periyar river basin using AHP method.
+
+Perumbavoor, Karukutty, Eloor, Angamaly, Kalady, Malayattoor, Kothamangalam,
+Muvattupuzha, Piravam, Koothattukulam, Malayattoor, Parakadavu, Keezhmadu,
+Chowara, Chengamanad, Aluva, Angamaly, Nedumbassery, Mattur, Kalady
+Choornikkara, etc. are classified as very high to high-risk zones. The findings suggest
+that Aluva, Paravoor, Kodungalloor, Perumbavoor, and Kothamangalam taluk in the
+Ernakulam district, which are highly developed urban areas in central Kerala, are under
+the high to extremely high flood risk zones. Based on the past flood records of Kerala,
+particularly in Aluva, these areas are prone to frequent floods. The built-up area com­
+prises 15% of the entire basin. The proportion of built-up areas within each risk zone
+include 15.31% under ‘very high-risk zones’, 42.15% as the ‘high-risk zones’, 31.87% as
+the ‘moderate risk Zones’, 8.65% as the ‘low-risk zones’ and 1.96% as ‘very low-risk
+zones’. The majority of the built-up regions lie in the very-high to moderate risk zones
+(Figures 6 and 7). In order to minimize the adverse effects of flooding, it is imperative
+to use strategic strategies for planned building in these regions. To mitigate additional
+susceptibility, it is imperative to eliminate encroachments, especially those in close
+proximity to the river banks. By adopting these measures, the population and infra­
+structure in high-risk areas can be safeguarded and the potential damage from inunda­
+tion can be substantially reduced, thereby ensuring their safety and protection.
+4.11. Flood susceptibility mapping using machine learning approach
+Flood susceptibility maps of the are developed using eight advanced machine learning
+models; Random Sub Space, Bagging, Radial Basis Functions, Artificial Neural
+
+GEOCARTO INTERNATIONAL
+
+23
+
+Figure 6. Pre and post flood scenario of 2018 of Periyar river basin.
+
+Network, M5P, Additive Regression, Random Forest and Support Vector Machine.
+These machine learning models are implemented inside RS and GIS context. The
+final map is categorized into five distinct classifications, namely very low, low, moder­
+ate, high, and very high susceptibility to floods. As seen in Figures 8 and 9, the maps
+illustrate that the regions exhibiting significant sensitivity are mostly localized within
+the region and along the course of the River. Furthermore, it is evident that the catego­
+ries with a significantly high susceptibility include a substantial quantity of training
+data points that were derived from the affected areas during the occurrence of the
+flood. This empirical evidence serves to validate the robust performance of the model.
+For Random Sub Space shows, very low 2472.92 sq. km (38.93), low 1425.30 sq. km
+(22.44%), moderate 1171.09 sq. km (18.44%), high 577.73 sq. km (9.09%) and very
+high 705.36 sq. km (11.10%) flood susceptibility (Figure 10). For Bagging shows, very
+low 1415.30 sq. km (22.28%) low 1996.78 sq. km (31.43) moderate 1208.10 sq. km
+(19.02) high 984.57 sq. km (15.50%), and very high 747.65 sq. km (11.77%) flood sus­
+ceptibility (Figure 10). For Radial Basis Functions shows, very low 1403.50 sq. km
+(22.09%), low 2086.97 sq. km (32.85%), moderate 1414.83 sq. km (22.27%), high
+835.96 sq. km (13.16%), and very high 611.15 sq. km (9.62%) flood susceptibility
+(Figure 10). For Artificial Neural Network shows, very low 2204.05 sq. km (34.70%),
+low 1366.51 sq. km (21.51%), moderate 1008.37 sq. km (15.87%), high 991.26 sq. km
+(15.60%), and very high 782.22 sq. km (12.31%) flood susceptibility (Figure 10). For
+M5P shows, very low 1165.90 sq. km (18.35%), low 2728.58 sq. km (42.95%), moder­
+ate 1678.79 sq. km (26.43%), high 412.53 sq. km (6.49%), and very high 366.60 sq. km
+(5.77%) flood susceptibility (Figure 10). For Additive Regression shows, very low
+813.29 sq. km (12.80%), low 2090.37 sq. km (32.91%), moderate 1697.44 sq. km
+(26.72%), high 1107.60 sq. km (17.44%), and very high 643.70 sq. km (10.13%) flood
+
+24
+
+P. G. NAIR ET AL.
+
+Figure 7. The built-up region under water pre and post flood scenario of 2018.
+
+susceptibility (Figure 10). For Random Forest shows, very low 2514.55 sq. km (39.58%),
+low 1255.18 sq. km (19.76%), moderate 873.14 sq. km (13.75%), high 917.46 sq. km
+(14.44%), and very high 792.07 sq. km (12.47%) flood susceptibility (Figure 10). For
+Support Vector Machine shows, very low 2454.18 sq. km (38.63%), low 1267.68 sq. km
+(19.96%), moderate 1479.39 sq. km (23.29%), high 487.87 sq. km (7.68%), and very high
+663.29 sq. km (10.44%) flood susceptibility (Figure 10) (Table 6).
+4.12. Model validation
+The main characteristic of any proposed model is its capacity to accurately corres­
+pond with reality and generate meaningful results (Aydin and Iban 2023). It is
+
+GEOCARTO INTERNATIONAL
+
+25
+
+Figure 8. Flood susceptibility map. (a) Random Sub space, (b) bagging, (c) M5P, (d) additive
+regression.
+
+imperative to assess the success rate of the AHP flood susceptibility mapping so that
+it can be validated. The compilation of the historic flood zones was based on data
+obtained from the Kerala state disaster management portal, as well as pre- and postflood Sentinel-1 images. The validation approach involved the acquisition of two SAR
+images with VV polarization: one taken before the actual flood event (10 August
+2018) and another taken after the flood event (23 August 2018) using Google Earth
+Engine (GEE) cloud platform. The flooded zone or sites are determined by analyzing
+both SAR images using the image ratio approach, with a threshold value of 1.2. By
+utilizing GEE to retrieve data before and after the flood, it was determined that the
+2018 flood caused significant damage to the northwestern section of the basin
+
+26
+
+P. G. NAIR ET AL.
+
+Figure 9. Flood susceptibility map. (e) Radial basis functions, (f) artificial neural network, (g) ran­
+dom forest, (h) Support vector machine.
+
+(Figures 6 and 7). The acquired results are consistent with the findings of previous
+studies conducted by Jacinth Jennifer et al. in 2022 and Parthasarathy et al. in 2021.
+These results have been verified by comparing them with the maps released by the
+Kerala State Disaster Management Authority. Using the AUC-ROC method, this
+study also intends to verify the efficacy and performance of the AHP model. To val­
+idate the flood susceptibility map for the AHP model, we plotted the area under the
+curve - receiver operating characteristics (AUC-ROC) against the flooded sites. A
+total of 98 flooded spots were considered in the districts of Ernakulam, Idukki, and
+Thrissur with their flood water level as given by the KSDMA data. The AUC value
+obtained in this study is 82.5%, indicating a very accurate spatial mapping model for
+
+GEOCARTO INTERNATIONAL
+
+27
+
+Figure 10. Spatial distribution of flood susceptibility using machine learning models.
+
+flood susceptibility investigations (Figure 11). This indicates that the implemented
+flood susceptibility method is highly effective in precisely predicting the probability of
+a region being inundated.
+Based on the validation metrics (Kappa, MAE, RMSE, RAE, Precision, Recall,
+F1-Measure, MCC, ROC Area, and PRC Area), a comprehensive analysis of the eight
+machine learning models have been shown in Table 7. For Random Sub Space model,
+Kappa (0.780) shows strong agreement with actual labels. MAE (0.214), RMSE
+(0.274), RAE (0.429) shows moderate error rates. Precision (0.920), Recall (0.860), F1Measure (0.889), shows high precision and recall with balanced performance. MCC
+(0.782) shows strong correlation between predicted and actual labels. For Bagging
+model, Kappa (0.857) shows very strong agreement. MAE (0.200), RMSE (0.259),
+RAE (0.400) shows slightly better than Random Sub Space. Precision (0.926), Recall
+(0.935), F1-Measure (0.930) shows excellent detection ability. MCC (0.857) shows
+strong and reliable predictions. For Radial Basis Functions model, Kappa (0.737)
+shows moderate agreement. MAE (0.232), RMSE (0.315), RAE (0.465) shows higher
+errors than previous models. Precision (0.906), Recall (0.828), F1-Measure (0.865)
+shows good, but recall is slightly lower. MCC (0.740) shows decent correlation, but
+weaker than Bagging. For Artificial Neural Network model, Kappa (0.857) shows
+excellent agreement. MAE (0.191), RMSE (0.305), RAE (0.382) shows lower MAE but
+higher RMSE than Bagging. Precision (0.976), Recall (0.882), F1-Measure (0.927)
+shows high precision but slightly lower recall. MCC (0.862) shows best performance
+among models. For M5P model, Kappa (0.714) shows moderate agreement. MAE
+(0.231), RMSE (0.314), RAE (0.462) shows similar performance Radial Basis
+Functions. Precision (0.860), Recall (0.860), F1-Measure (0.860) shows balanced, but
+lower than ANN. MCC (0.714) shows moderate predictive power. For Additive
+Regression model, Kappa (0.769) shows strong agreement between predicted and
+
+Area
+in sq. km
+
+2472.92
+1425.30
+1171.09
+577.73
+705.36
+6352.40
+
+Model
+Susceptibility
+Level
+
+Very Low
+Low
+Moderate
+High
+Very High
+Area
+
+38.93
+22.44
+18.44
+9.09
+11.10
+100.00
+
+Area
+in %
+
+Random
+sub space
+
+1415.30
+1996.78
+1208.10
+984.57
+747.65
+6352.40
+
+Area
+in sq. km
+22.28
+31.43
+19.02
+15.50
+11.77
+100.00
+
+Area
+in %
+
+Bagging
+
+1403.50
+2086.97
+1414.83
+835.96
+611.15
+6352.40
+
+Area
+in sq. km
+22.09
+32.85
+22.27
+13.16
+9.62
+100.00
+
+Area
+in %
+
+Radial
+basis functions
+
+Table 6. Spatial distribution of flood susceptibility models.
+
+2204.05
+1366.51
+1008.37
+991.26
+782.22
+6352.40
+
+Area
+in sq. km
+34.70
+21.51
+15.87
+15.60
+12.31
+100.00
+
+Area
+in %
+
+Artificial neural
+network
+
+1165.90
+2728.58
+1678.79
+412.53
+366.60
+6352.40
+
+Area
+in sq. km
+
+M5P
+
+18.35
+42.95
+26.43
+6.49
+5.77
+100.00
+
+Area
+in %
+813.29
+2090.37
+1697.44
+1107.60
+643.70
+6352.40
+
+Area
+in sq. km
+
+12.80
+32.91
+26.72
+17.44
+10.13
+100.00
+
+Area
+in %
+
+Additive
+regression
+
+2514.55
+1255.18
+873.14
+917.46
+792.07
+6352.40
+
+Area
+in sq. km
+
+39.58
+19.76
+13.75
+14.44
+12.47
+100.00
+
+Area
+in %
+
+Random
+forest
+
+2454.18
+1267.68
+1479.39
+487.87
+663.29
+6352.40
+
+Area
+in sq. km
+
+38.63
+19.96
+23.29
+7.68
+10.44
+100.00
+
+Area
+in %
+
+Support vector
+machine
+
+28
+P. G. NAIR ET AL.
+
+GEOCARTO INTERNATIONAL
+
+29
+
+Figure 11. ROC curve for validation of predicted map using AHP method.
+Table 7. Evaluation of flood susceptibility models using validation dataset.
+Model
+
+Kappa
+
+MAE
+
+RMSE
+
+RAE
+
+Precision Recall F1-measure
+
+MCC
+
+Random sub space
+Bagging
+Radial basis functions
+Artificial neural network
+M5P
+Additive REGRESSION
+Random Forest
+Support vector machine
+
+0.780
+0.857
+0.737
+0.857
+0.714
+0.769
+0.682
+0.548
+
+0.214
+0.200
+0.232
+0.191
+0.231
+0.226
+0.183
+0.278
+
+0.274
+0.259
+0.315
+0.305
+0.314
+0.299
+0.298
+0.390
+
+0.429
+0.400
+0.465
+0.382
+0.462
+0.452
+0.366
+0.556
+
+0.920
+0.926
+0.906
+0.976
+0.860
+0.900
+0.864
+0.745
+
+0.782
+0.857
+0.740
+0.862
+0.714
+0.770
+0.683
+0.554
+
+0.860
+0.935
+0.828
+0.882
+0.860
+0.871
+0.817
+0.849
+
+0.889
+0.930
+0.865
+0.927
+0.860
+0.885
+0.840
+0.794
+
+ROC area PRC area
+0.974
+0.985
+0.937
+0.953
+0.946
+0.960
+0.932
+0.882
+
+0.979
+0.987
+0.953
+0.967
+0.953
+0.964
+0.950
+0.886
+
+actual values. MAE (0.226), RMSE (0.299), RAE (0.452) shows moderate error rates.
+Precision (0.900), Recall (0.871), F1-Measure (0.885) shows good balance of precision
+and recall. MCC (0.770) shows strong correlation, indicating reliable predictions. For
+Random Forest model, Kappa (0.682) shows Moderate agreement. MAE (0.183),
+RMSE (0.298), RAE (0.366) shows lowest MAE but RMSE is like Additive Regression.
+Precision (0.864), Recall (0.817), F1-Measure (0.840) shows slightly weaker recall than
+Additive Regression. MCC (0.683) shows moderate correlation. For Support Vector
+Machine model, Kappa (0.548) shows Weakest agreement among the models. MAE
+(0.278), RMSE (0.390), RAE (0.556) shows highest errors, indicating weaker perform­
+ance. Precision (0.745), Recall (0.849), F1-Measure (0.794) shows good recall, but pre­
+cision is lower. MCC (0.554) shows weakest correlation among the models.
+When validating a machine learning model, ROC-AUC and PRC-AUC are used to
+measure classification performance (Figures 12 and 13). For Random Sub Space
+model, ROC Area (0.974), PRC Area (0.979) shows excellent classification capability.
+For Bagging model, ROC Area (0.985), PRC Area (0.987) shows almost perfect classi­
+fication. For Radial Basis Functions model, ROC Area (0.937), PRC Area (0.953)
+shows slightly lower than previous models. For Artificial Neural Network model,
+ROC Area (0.953), PRC Area (0.967) shows strong performance. For M5P model,
+
+30
+
+P. G. NAIR ET AL.
+
+Figure 12. Validation of the of flood susceptibility machine learning models using ROC curves.
+
+Figure 13. Validation of the flood susceptibility machine learning models using PRC curve.
+
+ROC Area (0.946), PRC Area (0.953) shows good classification performance. For
+Additive Regression model, ROC Area (0.960), PRC Area (0.964) shows excellent
+classification performance. For Random Forest model, ROC Area (0.932), PRC Area
+(0.950) shows good classification capability. For Support Vector Machine model,
+ROC Area (0.882), PRC Area (0.886) shows decent but lower than other models.
+
+GEOCARTO INTERNATIONAL
+
+31
+
+In this study, we found that Bagging is the best overall model due to high reliabil­
+ity, accuracy, and minimal errors. Artificial Neural Network is the second-best model,
+slightly lower recall but outstanding precision. Random Sub Space good balance
+between precision and recall, but slightly weaker than Artificial Neural Network.
+Additive Regression well-performing model, but not as strong as Bagging or Artificial
+Neural Network. Radial Basis Functions performs well but has higher errors and
+weaker recall. Random Forest performs well but has lower recall and MCC than
+Additive Regression. M5P performs moderately well but weaker than Additive
+Regression. Support Vector Machine is the weakest model for this dataset, due to
+higher errors and lower precision.
+
+5. Discussion
+The flood susceptibility analysis of the Periyar River basin was conducted using a
+knowledge-based MCDA-AHP technique combined with multiple Machine Learning
+models, integrated within RS and GIS environment. This approach assessed flood sus­
+ceptibility by considering key flood conditioning factors that contribute to flood gen­
+eration, including, elevation, slope, TWI, drainage density, rainfall, distance from the
+river, soil type, and LULC. The study aligns with SDG 6 (Clean Water and
+Sanitation) by assessing flood risks that can impact water quality and sanitation infra­
+structure, helping to protect freshwater sources from contamination. Various works
+have been done previously in the Periyar River basin to estimate its river water dis­
+charge, flood susceptibility and flood risk mapping. The previous works are; Kumar
+and Jayarajan (2021) utilize SAR data and Landsat imagery, combined with GIS, can
+be effectively used to map, monitor, and assess floodwater distribution in the floodprone regions of the lower Periyar River basin. Kumar et al. (2023) developed hybrid
+model by coupling SWAT (1D river flow models) with iRIC (2D floodplain flow
+models) to show flood conditions and to evaluate the flood-prone areas. Aneesh and
+Thomas (2024) utilizing advanced modelling techniques, particularly HEC-RAS for
+estimating region’s susceptibility to devastating floods. Sreelakshmi et al. (2021) has
+selected 10 flood conditioning parameters and applied Weighted Overlay Analysis for
+estimating flood risk assessment. Geetha and Madhu (2024) has selected 10 flood
+conditioning parameters and applied different machine learning algorithms for flood
+susceptibility model; LR (Logistic Regression), SVM (Support Vector Machine), NB
+(Naïve Bayes), RF (Random Forest), AdaBoost (Adaptive Boosting), GB (Gradient
+Boosting), XGBoost (Extreme Gradient Boosting) to evaluate flood susceptibility in
+Periyar River basin. AUC-ROC Curve values are LR (0.90), SVM (0.88), NB (0.90),
+RF (0.94), AdaBoost (0.87), GB (0.92), and XGBoost (0.92). In this work knowledgebased MCDA-AHP and Machine Learning Models have been used to estimate flood
+susceptibility mapping. AUC-ROC Curve values of various models are AHP (0.825),
+Random Sub Space (0.974), Bagging (0.985), Radial Basis Functions (0.937), Artificial
+Neural Network (0.953), M5P (0.946), Additive Regression (0.960), Random Forest
+(0.932), and Support Vector Machine (0.882) shows much higher accuracy than that
+of previous work. Various model validation metrices (Kappa, MAE, RMSE, RAE,
+Precision, Recall, F1-Measure, MCC, and PRC Area) have been used to investigate
+
+32
+
+P. G. NAIR ET AL.
+
+model accuracy. PRC curve has been shown which add novelty of the work. Gain
+Ratio Attribute (feature importance) of the machine learning models shows that these
+parameters have influenced most in obtaining the flood susceptibility mapping; LULC
+(0.235), Soil (0.158), Rainfall (0.134), Drainage density (0.134), TWI (0.131),
+Elevation (0.127), Slope (0.125), and Distance to drainage (0.101).
+The model validation results of these integrated RS and GIS combined AHP and
+ML methodologies differ from the other previous similar methodological studies,
+achieve significant accuracy for flood susceptibility prediction (AHP, ROC-AUC >
+0.825), like, Mitra et al. (2022) (AHP, ROC-AUC ¼ 0.728), Ghosh et al. (2023)
+(AHP, ROC-AUC ¼ 0.749), Saikia et al. (2024) (AHP, ROC-AUC ¼ 0.697), Varma
+et al. (2025) (AHP, ROC-AUC ¼ 0.668). It’s also achieved significant accuracy for
+flood susceptibility prediction model validation results from the other previous differ­
+ent methodological studies (Machine Learning Algorithms, ROC-AUC > 0.950), like,
+Janizadeh et al. (2021) (Bayesian Additive Regression Tree, ROC-AUC ¼ 0.860), AlAreeq et al. (2023) (Light Gradient Boosting, ROC-AUC ¼ 0.945), Abba et al. (2024)
+(Long Short-Term Memory, ROC-AUC ¼ 0.863), Al-Kindi and Alabri (2024)
+(CatBoost, ROC-AUC ¼ 0.910), (Support Vector Machine, ROC-AUC ¼ 0.854),
+Prince et al. (2024) (Maximum Entropy Model, ROC-AUC ¼ 0.910), Singha et al.
+(2024) (Random Forest, ROC-AUC ¼ 0.847), Ahmad et al. (2025) (Extreme Gradient
+Boosting, ROC-AUC ¼ 0.893), Kundu and Mondal (2025) (Logistic Regression,
+ROC-AUC ¼ 0.894).
+The integration of Remote Sensing (RS), Geographic Information Systems (GIS),
+Multi-Criteria Decision Analysis using the Analytic Hierarchy Process (MCDA-AHP),
+and advanced Machine Learning (ML) techniques presents an innovative and robust
+methodology for flood susceptibility zonation. This comprehensive approach aligns
+strongly with SDG 11 (Sustainable Cities and Communities) by offering data-driven
+insights for urban planning, infrastructure development, and disaster resilience. By
+combining expert-based decision-making frameworks with automated predictive algo­
+rithms, the model enhances the accuracy and adaptability of flood risk assessment in
+complex environments such as the Periyar River Basin. The study further supports
+SDG 13 (Climate Action) by improving climate resilience and disaster preparedness
+through scientifically grounded modelling and real-time analytics. It empowers poli­
+cymakers and planners with spatially explicit flood risk information, enabling the for­
+mulation of proactive strategies, including zoning regulations, land-use planning,
+early warning systems, and resource allocation mechanisms. These strategies are vital
+for minimizing the socio-economic impacts of flood events and enhancing emergency
+preparedness. In addition, the methodology contributes to SDG 15 (Life on Land) by
+facilitating sustainable land management, reducing soil erosion, and protecting terres­
+trial ecosystems from flood-induced degradation. It also aligns with SDG 6 (Clean
+Water and Sanitation) by supporting flood-resilient water infrastructure and protect­
+ing water quality through informed watershed and drainage planning. Moreover, the
+integration of geospatial technologies and innovative computational models directly
+addresses SDG 9 (Industry, Innovation, and Infrastructure) by promoting the use of
+advanced, resilient infrastructure planning tools and fostering technological innov­
+ation in environmental risk assessment. The approach also indirectly supports SDG
+
+GEOCARTO INTERNATIONAL
+
+33
+
+Figure 14. Conceptual framework illustrating the linkage between flood susceptibility mapping
+and relevant sustainable development goals (SDGs).
+
+14 (Life Below Water) by mitigating flood-related runoff and pollution risks to down­
+stream aquatic ecosystems and wetlands. Overall, this research provides a scientifically
+rigorous and practically applicable flood risk assessment framework that advances
+sustainable development, disaster risk reduction, and environmental conservation
+objectives in vulnerable and ecologically sensitive regions (Figure 14).
+The integration of the Analytical Hierarchy Process (AHP) and Machine Learning
+(ML) techniques offers a complementary approach for flood susceptibility mapping,
+combining expert knowledge with data-driven prediction. AHP is advantageous due
+to its structured decision-making framework, which allows for the incorporation of
+both quantitative and qualitative criteria based on expert judgment. It is particularly
+useful in data-scarce environments and ensures transparency and consistency in
+assigning weights to multiple flood conditioning factors. However, AHP is subjective
+in nature, relying heavily on expert opinions, which can introduce bias and reduce
+repeatability. Additionally, the method may oversimplify complex hydrological inter­
+actions due to its linear hierarchical structure. On the other hand, Machine Learning
+algorithms offer high accuracy, automation, and adaptability, capable of capturing
+non-linear relationships among multiple variables through training on large datasets.
+ML models such as Random Forest, Support Vector Machine, and Artificial Neural
+Networks can handle high-dimensional data efficiently and generate predictive sus­
+ceptibility maps with minimal human intervention. Nevertheless, their effectiveness is
+contingent upon data availability and quality, and they often lack interpretability,
+making it challenging to understand the rationale behind model decisions. By inte­
+grating AHP with ML techniques, this study harnesses the strengths of both
+approaches—AHP for expert-informed factor prioritization and ML for robust spatial
+
+34
+
+P. G. NAIR ET AL.
+
+prediction—to produce a reliable and comprehensive flood susceptibility mapping
+framework for the Periyar River Basin.
+The flood susceptibility maps generated in this study have significant practical
+value for disaster risk management, urban planning, and policy formulation. Local
+authorities and disaster management agencies can use these maps as strategic plan­
+ning tools to identify high-risk zones and prioritize them for targeted flood mitigation
+interventions. For instance, areas categorized as highly susceptible—such as parts of
+Aluva, Paravoor, Kodungalloor, Perumbavoor, and Kothamangalam—can be ear­
+marked for the construction of flood protection infrastructure, including embank­
+ments, retention basins, and improved drainage systems. These maps also support
+risk-sensitive land-use planning by guiding zoning regulations that restrict construc­
+tion in flood-prone areas, thus reducing future exposure. Moreover, emergency
+response planning can be significantly enhanced, as the maps allow decision-makers
+to identify suitable locations for flood shelters, relief distribution centres, and evacu­
+ation routes in advance. In rural and agricultural zones, the susceptibility analysis can
+help in crop insurance planning and seasonal advisory services, reducing economic
+losses for farmers. Additionally, public awareness programs can be more effectively
+targeted to vulnerable communities identified through the mapping. Ultimately, these
+spatially explicit flood maps provide the basis for an integrated flood risk manage­
+ment strategy that supports climate resilience, sustainable development, and align­
+ment with national and international disaster risk reduction frameworks.
+
+6. Conclusion
+In this study, knowledge-driven Analytical Hierarchy Process (AHP) and data-driven
+Machine Learning (ML) techniques were integrated with Remote Sensing (RS) envi­
+ronment and Geographic Information System (GIS) tools to develop a comprehensive
+flood susceptibility mapping framework for the Periyar River Basin. Eight key flood
+conditioning parameters—rainfall, elevation, slope, drainage density, distance from
+the river, topographic wetness index (TWI), soil type, and land use/land cover
+(LULC)—were analyzed to identify areas at varying degrees of flood vulnerability.
+The resulting flood susceptibility map revealed that approximately 971.64 sq. km
+(18% of the basin), primarily located in the western part of the study area, is highly
+prone to flooding. These high-risk zones are characterized by steep terrain, dense
+drainage networks, and the confluence of several tributaries into the main river. Lowlying and densely populated regions, especially in the talukas of Aluva, Paravoor,
+Kodungalloor, Perumbavoor, and Kothamangalam in Ernakulam district, as well as
+Irrinjalakuda in Thrissur district, are most severely affected.
+The predictive accuracy of the models was evaluated using the Area Under the
+Curve–Receiver Operating Characteristic (AUC-ROC) method. The results confirmed
+the robustness of the approach, with AUC values of 0.825 for AHP, and high predict­
+ive accuracies for all ML models; Random Sub Space (0.974), Bagging (0.985), Radial
+Basis Function (0.937), Artificial Neural Network (0.953), M5P (0.946), Additive
+Regression (0.960), Random Forest (0.932), and Support Vector Machine (0.882).
+
+GEOCARTO INTERNATIONAL
+
+35
+
+These findings validate the reliability of the integrated methodology in accurately
+delineating flood-prone zones.
+To reduce flood risk and enhance resilience, the study recommends a combination of
+structural and non-structural mitigation measures in high-risk zones. These include
+restricting unregulated urban development, improving access to flood shelters and emer­
+gency medical services, implementing sustainable floodplain management practices, pro­
+moting flood insurance schemes, and launching targeted public awareness programs. In
+urban areas, building approvals in flood-prone zones should be subject to strict flood
+protection criteria. Conversely, low-risk areas identified through susceptibility mapping
+can serve as strategic locations for flood relief camps and emergency response centres.
+This research strongly supports and contributes to the achievement of several
+United Nations Sustainable Development Goals (SDGs). It aligns with SDG 6 (Clean
+Water and Sanitation) by promoting improved flood-resilient water infrastructure
+and watershed management. It addresses SDG 9 (Industry, Innovation, and
+Infrastructure) through the application of advanced geospatial technologies and pre­
+dictive modelling for resilient infrastructure planning. The findings directly contribute
+to SDG 11 (Sustainable Cities and Communities) by supporting evidence-based urban
+planning, disaster preparedness, and risk-sensitive land-use policies. Through climateinformed modelling, the study also reinforces SDG 13 (Climate Action) by enhancing
+adaptive capacity and disaster risk reduction. By identifying zones that threaten
+downstream ecosystems through runoff and pollution, it indirectly supports SDG 14
+(Life Below Water). Finally, the study advances SDG 15 (Life on Land) by advocating
+sustainable land use, preventing soil erosion, and protecting natural habitats from
+flood-induced degradation.
+The flood susceptibility maps developed in this research are critical tools for disas­
+ter preparedness, emergency response planning, and sustainable development. They
+provide actionable insights for local governments, urban planners, and disaster man­
+agement authorities, enabling informed decision-making and resource allocation. By
+integrating expert knowledge and machine learning capabilities, this study offers a
+replicable and scalable framework for flood risk assessment in other vulnerable river
+basins across India and beyond, significantly contributing to future climate resilience
+and sustainable hazard management.
+
+Acknowledgments
+The authors thankful to the United States Geological Survey (USGS), Food and Agriculture
+Organization of the United Nations, and Giovanni online data system of NASA GES DISC for
+providing the essential information needed for the research. We extend our heartfelt gratitude and
+appreciation to the anonymous reviewers and editors for their time and valuable suggestions.
+
+Author contributions
+PGN, RSM: Conceptualization, Data curation, Methodology, Visualization, Writing – original
+draft. DS: Visualization, Investigation, Writing – review and editing. UC: Data curation,
+Formal analysis. SD: Supervision, Methodology, Visualization, Validation, Project administra­
+tion. TPS: Writing – review and editing. AG: Methodology, Investigation, Validation, Writing
+– original draft.
+
+36
+
+P. G. NAIR ET AL.
+
+Disclosure statement
+No potential conflict of interest was reported by the authors.
+
+Funding
+No specific grant from funding agencies like public, commercial, or not-for-profit sectors are
+provided for this research.
+
+ORCID
+Uday Chatterjee
+
+http://orcid.org/0000-0001-9933-8324
+
+Data availability statement
+The datasets used and examined in this study can be obtained from the corresponding author
+upon request.
+
+References
+Abassi ME, Ousmana H, Saouita J, El-Hmaidi A, Iallamen Z, Jaddi H, Aouragh MH, Boufala
+M, Kasse Z, Ouali AE, et al. 2024. The combination of Multi-Criteria Decision-Making
+(MCDM) and morphometric parameters for prioritizing the erodibility of sub-watersheds in
+the Ouljet Es Soltane basin (North of Morocco). Heliyon. 10(19):e38228. doi: 10.1016/j.heli­
+yon.2024.e38228.
+Abba SI, Al-Areeq AM, Ghaleb M, Kawara AQ, Razavi-Termeh SV. 2024. Flood subsidence
+susceptibility mapping using persistent scatterer SAR interferometry technique coupled with
+novel metaheuristic approaches from Jeddah, Saudi Arabia. Neural Comput Appl. 36(26):
+15961–15980. doi: 10.1007/s00521-024-09909-2.
+Abdelkarim A, Al-Alola SS, Alogayell HM, Mohamed SA, Alkadi II, Ismail IY. 2020.
+Integration of GIS-based multicriteria decision analysis and analytic hierarchy process to
+assess flood hazard on the Al-shamal train pathway in Al-Qurayyat region, Kingdom of
+Saudi Arabia. Water. 12(6):1702. doi: 10.3390/w12061702.
+Abijith D, Saravanan S, Parthasarathy KSS, Reddy NM, Niraimathi J, Bindajam AA, Mallick J,
+Alharbi MM, Abdo HG. 2025. Assessing the impact of climate and land use change on flood
+vulnerability: a machine learning approach in coastal region of Tamil Nadu, India. Geosci
+Lett. 12(1):1–26. doi: 10.1186/s40562-025-00377-7.
+Ahire V, Behera D, Saxena M, Patil S, Endait M, Poduri H. 2022. Potential landfill site suit­
+ability study for environmental sustainability using GIS-based multi-criteria techniques for
+Nashik and environs. Environ Earth Sci. 81(6):1–15. doi: 10.1007/s12665-022-10295-y.
+Ahmad I, Farooq R, Ashraf M, Waseem M, Shangguan D. 2025. Improving flood hazard suscep­
+tibility assessment by integrating hydrodynamic modeling with remote sensing and ensemble
+machine learning. Nat Hazards. 121(7):7839–7868. doi: 10.1007/s11069-025-07109-2.
+Akhter S, Rahman MM, Monir MM. 2025. Flood susceptibility analysis to sustainable development
+using MCDA and support vector machine models by GIS in the selected area of the Teesta
+River floodplain, Bangladesh. HydroResearch. 8:127–138. doi: 10.1016/j.hydres.2024.10.004.
+Al-Aizari AR, Al-Masnay YA, Aydda A, Zhang J, Ullah K, Islam ARMT, Habib T, Kaku DU,
+Nizeyimana JC, Al-Shaibah B, et al. 2022. Assessment analysis of flood susceptibility in trop­
+ical desert area: a case study of Yemen. Remote Sens. 14(16):4050. doi: 10.3390/rs14164050.
+Al-Aizari AR, Alzahrani H, AlThuwaynee OF, Al-Masnay YA, Ullah K, Park H, Al-Areeq NM,
+Rahman M, Hazaea BY, Liu X. 2024. Uncertainty reduction in flood susceptibility mapping
+
+GEOCARTO INTERNATIONAL
+
+37
+
+using random forest and eXtreme gradient boosting algorithms in two tropical desert cities,
+Shibam and Marib, Yemen. Remote Sens. 16(2):336. doi: 10.3390/rs16020336.
+Al-Areeq AM, Abba SI, Halder B, Ahmadianfar I, Heddam S, Demir V, Kilinc HC, Farooque AA,
+Tan ML, Yaseen ZM. 2023. Flood subsidence susceptibility mapping using elastic-net classifier:
+new approach. Water Resour Manag. 37(13):4985–5006. doi: 10.1007/s11269-023-03591-0.
+Al-Kindi KM, Alabri Z. 2024. Investigating the role of the key conditioning factors in flood
+susceptibility mapping through machine learning approaches. Earth Syst Environ. 8(1):
+63–81. doi: 10.1007/s41748-023-00369-7.
+Aloui S, Zghibi A, Mazzoni A, Elomri A, Al-Ansari T. 2024. Identifying suitable zones for
+integrated aquifer recharge and flood control in arid Qatar using GIS-based multi-criteria
+decision-making. Groundw Sustain Dev. 25:101137. doi: 10.1016/j.gsd.2024.101137.
+Arabameri A, Saha S, Mukherjee K, Blaschke T, Chen W, Ngo PTT, Band SS. 2020. Modeling
+spatial flood using novel ensemble artificial intelligence approaches in Northern Iran.
+Remote Sens. 12(20):3423. doi: 10.3390/rs12203423.
+Arora A, Arabameri A, Pandey M, Siddiqui MA, Shukla U, Bui DT, Mishra VN, Bhardwaj A.
+2021. Optimization of state-of-the-art fuzzy-metaheuristic ANFIS-based machine learning
+models for flood susceptibility prediction mapping in the Middle Ganga Plain, India. Sci
+Total Environ. 750:141565. doi: 10.1016/j.scitotenv.2020.141565.
+Asiri MM, Aldehim G, Alruwais N, Allafi R, Alzahrani I, Nouri AM, Assiri M, Ahmed NA.
+2024. Coastal Flood risk assessment using ensemble multi-criteria decision-making with
+machine learning approaches. Environ Res. 245:118042. doi: 10.1016/j.envres.2023.118042.
+Aydin HE, Iban MC. 2023. Predicting and analyzing flood susceptibility using boosting-based
+ensemble machine learning algorithms with SHapley Additive explanations. Nat Hazards.
+116(3):2957–2991. doi: 10.1007/s11069-022-05793-y.
+Bansal N, Mukherjee M, Gairola A. 2022. Evaluating urban flood hazard index (UFHI) of
+Dehradun city using GIS and multi-criteria decision analysis. Model Earth Syst Environ.
+8(3):4051–4064. doi: 10.1007/s40808-021-01348-5.
+Behera Dhiroj, Nehra A, Kumar R, Modi M, Singh S. 2023. Assessment of site suitability of
+wastelands for solar power plants installation in Rangareddy District, Telangana, India. In
+Ecological footprints of climate change: adaptive approaches and sustainability (pp. 559576). Cham: Springer International Publishing. doi: 10.1007/978-3-031-15501-7_22.
+Binns AD. 2022. Sustainable development and flood risk management. J Flood Risk Manag.
+15(2):e12807. doi: 10.1111/jfr3.12807.
+B€
+uchele B, Kreibich H, Kron A, Thieken A, Ihringer J, Oberle P, Merz B, Nestmann F. 2006.
+Flood-risk mapping: contributions towards an enhanced assessment of extreme events and
+associated risks. Nat Hazards Earth Syst Sci. 6(4):485–503. doi: 10.5194/nhess-6-485-2006.
+Aneesh PC, Thomas RM. 2024. Hydraulic modeling of the Periyar River using HEC-RAS:
+unraveling flow dynamics. Water Sci Technol. 89(10):2676–2684. doi: 10.2166/wst.2024.138.
+Campbell BM, Vermeulen SJ, Aggarwal PK, Corner-Dolloff C, Girvetz E, Loboguerrero AM,
+Ramirez-Villegas J, Rosenstock T, Sebastian L, Thornton PK, et al. 2016. Reducing risks to food
+security from climate change. Global Food Secur. 11:34–43. doi: 10.1016/j.gfs.2016.06.002.
+Chaudhary U, Shah MaR, Shakya BM, Aryal A. 2024. Flood susceptibility and risk mapping of
+Kathmandu Valley Watershed, Nepal. Sustainability. 16(16):7101. doi: 10.3390/su16167101.
+Chetia L, Paul SK. 2024. Spatial assessment of flood susceptibility in Assam, India: a compara­
+tive study of frequency ratio and Shannon’s entropy models. J Indian Soc Remote Sens.
+52(2):343–358. doi: 10.1007/s12524-023-01798-7.
+Chowdhury MS. 2024. Flash flood susceptibility mapping of North-east depression of
+Bangladesh using different GIS based bivariate statistical models. Watershed Ecol Environ.
+6:26–40. doi: 10.1016/j.wsee.2023.12.002.
+Costache R. 2019. Flash-flood potential index mapping using weights of evidence, decision tree
+models and their novel hybrid integration. Stoch Environ Res Risk Assess. 33(7):1375–1402.
+doi: 10.1007/s00477-019-01689-9.
+Costache R, Pal SC, Pande CB, Islam ARMT, Alshehri F, Abdo HG. 2024. Flood mapping
+based on novel ensemble modeling involving the deep learning, Harris Hawk optimization
+
+38
+
+P. G. NAIR ET AL.
+
+algorithm and stacking based machine learning. Appl Water Sci. 14(4):1–23. doi: 10.1007/
+s13201-024-02131-4.
+Costache R, Zaharia L. 2017. Flash-food potential assessment and mapping by integrating the
+weights-of-evidence and frequency ratio statistical methods in GIS environment—case study:
+B^asca Chiojdului River Catchment (Romania). J Earth Syst Sci. 126(4):1–19. doi: 10.1007/
+s12040-017-0828-9.
+Dahri N, Yousfi R, Bouamrane A, Abida H, Pham QB, Derdous O. 2022. Comparison of ana­
+lytic network process and artificial neural network models for flash flood susceptibility
+assessment. J Afr Earth Sci. 193:104576. doi: 10.1016/j.jafrearsci.2022.104576.
+Dano U, Balogun A-L, Matori A-N, Wan Yusouf K, Abubakar I, Said Mohamed M, Aina Y,
+Pradhan B. 2019. Flood susceptibility mapping using GIS-based analytic network process: a
+case study of Perlis, Malaysia. Water. 11(3):615. doi: 10.3390/w11030615.
+Das S. 2018. Geographic information system and AHP-based food hazard zonation of Vaitarna
+Basin, Maharashtra, India. Arab J Geosci. 11(19):1. doi: 10.1007/s12517-018-3933-4.
+Debnath J, Debbarma J, Debnath A, Meraj G, Chand K, Singh SK, Kanga S, Kumar P,
+Sahariah D, Saikia A. 2024. Flood susceptibility assessment of the Agartala Urban
+Watershed, India, using Machine Learning Algorithm. Environ Monit Assess. 196(2):110.
+doi: 10.1007/s10661-023-12240-3.
+Debnath J, Sahariah D, Nath N, Saikia A, Lahon D, Islam MN, Hashimoto S, Meraj G, Kumar
+P, Singh SK, et al. 2023. Modelling on assessment of flood risk susceptibility at the Jia
+Bharali River basin in Eastern Himalayas by integrating multicollinearity tests and geospatial
+techniques. Model Earth Syst Environ. 10(2):2393–2419. doi: 10.1007/s40808-023-01912-1.
+Demissie Z, Rimal P, Seyoum WM, Dutta A, Rimmington G. 2024. Flood susceptibility map­
+ping: integrating machine learning and GIS for enhanced risk assessment. Appl Comput
+Geosci. 23:100183. doi: 10.1016/j.acags.2024.100183.
+Diaconu DC, Costache R, Islam ARMT, Pandey M, Pal SC, Mishra AP, Pande CB. 2024.
+Developing flood mapping procedure through optimized machine learning techniques. Case
+study: Prahova river basin, Romania. J Hydrol Regional Stud. 54:101892. doi: 10.1016/j.ejrh.
+2024.101892.
+Dolatshahi M, Kerachian R. 2023. A resilience-based robustness evaluation framework for sus­
+tainable urban flood management under uncertainty. Environ Sci Pollut Res Int. 30(60):
+126195–126213. doi: 10.1007/s11356-023-30804-1.
+Donchyts G, Schellekens J, Winsemius H, Eisemann E, Van de Giesen N. 2016. A 30 m reso­
+lution surface water mask including estimation of positional and thematic differences using
+Landsat 8, SRTM and OpenStreetMap: a case study in the Murray-Darling Basin, Australia.
+Remote Sens. 8(5):386. doi: 10.3390/rs8050386.
+Dutta P, Deka S. 2024. A novel approach to flood risk assessment: synergizing with geospatial
+based MCDM-AHP model, multicollinearity, and sensitivity analysis in the Lower
+Brahmaputra Floodplain, Assam. J Cleaner Prod. 467:142985. doi: 10.1016/j.jclepro.2024.
+142985.
+Efraimidou E, Spiliotis M. 2024. A GIS-based flood risk assessment using the decision-making
+trial and evaluation laboratory approach at a regional scale. Environ Process. 11(1):1–39.
+doi: 10.1007/s40710-024-00683-w.
+Eghbali M, Azarakhshi M, Khalaj MR. 2024. Determining land subsidence potential using the
+evidential belief function model: a case study for the Bardaskan Aquifer, Iran. Nat Resour
+Model. 37(3):1–21. doi: 10.1111/nrm.12397.
+Elghouat A, Algouti A, Algouti A, Baid S, Ezzahzi S, Kabili S, Agli S. 2024. Integrated
+approaches for flash flood susceptibility mapping: spatial modeling and comparative analysis
+of statistical and machine learning models. A case study of the Rheraya watershed,
+Morocco. J Water Clim Change. 15(8):3624–3646. doi: 10.2166/wcc.2024.726.
+Elsharqawy HR, Elbarmelgy MM, Elmalt AE. 2022. Evolutionary urban resilience as an incre­
+mental approach to sustainability: a multifunctional pluvial flood and wastewater risk reduc­
+tion framework. J Eng Appl Sci. 69(1):80. doi: 10.1186/s44147-022-00136-x.
+
+GEOCARTO INTERNATIONAL
+
+39
+
+Feloni E, Mousadis I, Baltas E. 2020. Flood vulnerability assessment using a GIS-based multicriteria approach: the case of Attica region. J Flood Risk Manag. 13(S1):e12563. doi: 10.
+1111/jfr3.12563.
+Geetha P, Madhu D. 2024. Flood Susceptibility Map of Periyar River Basin using geo-spatial
+technology and machine learning approach. Remote Sens Earth Syst Sci. 8(1):1–21. doi: 10.
+1007/s41976-024-00101-7.
+Gharakhanlou NM, Perez L. 2023. Flood susceptible prediction through the use of geospatial
+variables and machine learning methods. J Hydrol. 617:129121. doi: 10.1016/j.jhydrol.2023.
+129121.
+Ghobadi M, Ahmadipari M. 2024. Enhancing flood susceptibility modeling: a hybrid deep
+neural network with statistical learning algorithms for predicting flood prone areas. Water
+Resour Manag. 38(8):2687–2710. doi: 10.1007/s11269-024-03770-7.
+Gholami H, Mohammadifar A, Golzari S, Torkamandi R, Moayedi E, Reshkooeiyeh MZ, Song
+Y, Zeeden C. 2025. Mapping flood risk using a workflow including deep learning and
+MCDM – application to southern Iran. Urban Clim. 59:102272. doi: 10.1016/j.uclim.2024.
+102272.
+Ghosh A, Chatterjee U, Pal SC, Islam ARMT, Alam E, Islam MK. 2023. Flood hazard mapping
+using GIS-based statistical model in vulnerable riparian regions of sub-tropical environment.
+Geocarto Int. 38(1):1–45. doi: 10.1080/10106049.2023.2285355.
+Gigovi�c L, Pamu�car D, Baji�c Z, Drobnjak S. 2017. Application of GIS interval rough AHP
+methodology for flood hazard mapping in urban areas. Water. 9(6):1–26. doi: 10.3390/
+w9060360.
+Gorelick N, Hancher M, Dixon M, Ilyushchenko S, Thau D, Moore R. 2017. Google earth
+engine: planetary-scale geospatial analysis for everyone. Remote Sens Environ. 202:18–27.
+doi: 10.1016/j.rse.2017.06.031.
+Ha M, Vu P, Nguyen H, Hoang T, Dang D, Dinh T, Şerban G, Rus I, Bret, can P. 2022.
+Machine learning and remote sensing application for extreme climate evaluation: example
+of flood susceptibility in the Hue Province, central Vietnam region. Water. 14(10):1617. doi:
+10.3390/w14101617.
+Halder K, Ghosh A, Srivastava AK, Pal SC, Chatterjee U, Bisai D, Ewert F, Gaiser T, Islam
+ARMT, Alam E, et al. 2024. SAR-driven flood inventory and multi-factor ensemble suscepti­
+bility modelling using machine learning frameworks. Geomatics Nat Hazards Risk. 15(1):1–
+43 doi: 10.1080/19475705.2024.2409202.
+Hamidifar H, Yaghoubi F, Rowinski PM. 2024. Using multi-criteria decision-making methods
+in prioritizing structural flood control solutions: a case study from Iran. J Flood Risk
+Manage. 17(3):1–17. doi: 10.1111/jfr3.12991.
+Hassan AN, Igmoullan B, Namous M. 2025. Machine learning-based optimization of flood sus­
+ceptibility mapping in semi-arid zone. DYSONA – Appl. Sci. 6(1):145–159. doi: 10.30493/
+das.2024.483211.
+Helmrich AM, Ruddell BL, Bessem K, Chester MV, Chohan N, Doerry E, Eppinger J, Garcia
+M, Goodall JL, Lowry C, et al. 2021. Opportunities for crowdsourcing in urban flood moni­
+toring. Environ Model Softw. 143:105124. doi: 10.1016/j.envsoft.2021.105124.
+Hussain M, Tayyab M, Ullah K, Ullah S, Rahman ZU, Zhang J, Al-Shaibah B. 2023.
+Development of a new integrated flood resilience model using machine learning with GISbased multi-criteria decision analysis. Urban Clim. 50:101589. doi: 10.1016/j.uclim.2023.
+101589.
+Hussain M, Tayyab M, Zhang J, Shah AA, Ullah K, Mehmood U, Al-Shaibah B. 2021. GISbased multi-criteria approach for flood vulnerability assessment and mapping in District
+Shangla, Khyber Pakhtunkhwa, Pakistan. Sustainability. 13(6):3126. doi: 10.3390/su13063126.
+Hussain M, Ullah K, Tayyab M, Ullah S, Shah AA, Zhang J, Tong Z, Liu X, Rahman ZU.
+2025. Z. U. (2025). Data-driven multi-hazard susceptibility and community perceptions
+assessment using a mixed-methods approach. J Environ Manag. 388:126009. doi: 10.1016/j.
+jenvman.2025.126009.
+
+40
+
+P. G. NAIR ET AL.
+
+Ibrahim M, Huo A, Ullah W, Ullah S, Xuantao Z. 2025. An integrated approach to flood risk
+assessment using multi-criteria decision analysis and geographic information system. A case
+study from a flood-prone region of Pakistan. Front Environ Sci. 12:1–16. doi: 10.3389/fenvs.
+2024.1476761.
+Islam ARMT, Talukdar S, Mahato S, Kundu S, Eibek KU, Pham QB, Kuriqi A, Linh NTT.
+2021. Flood susceptibility modelling using advanced ensemble machine learning models.
+Geosci Front. 12(3):101075. doi: 10.1016/j.gsf.2020.09.006.
+Jain J, Mu~
+noz-Arriola F, Garg D, Khare D. 2024. Assessing urban community resilience to
+flood using a hybrid Multi-Criteria Decision-Making approach: a case of Guwahati City,
+Assam, India. Earth Syst Environ. 1–17. doi: 10.1007/s41748-024-00534-6.
+Janizadeh S, Kim D, Jun C, Bateni SM, Pandey M, Mishra VN. 2024. Impact of climate change
+on future flood susceptibility projections under shared socioeconomic pathway scenarios in
+South Asia using artificial intelligence algorithms. J Environ Manag. 366:121764. doi: 10.
+1016/j.jenvman.2024.121764.
+Janizadeh S, Vafakhah M, Kapelan Z, Dinan NM. 2021. Novel Bayesian additive regression
+tree methodology for flood susceptibility modeling. Water Resour Manag. 35(13):4621–4646.
+doi: 10.1007/s11269-021-02972-7.
+Joe RJJ, Pitchaimani VS, Gobinath R, Shyamala G. 2025. Urban waterlogging vulnerability
+assess using SAR imagery and integrated terrain analysis. Discov Sustain. 6(1):1–19. doi: 10.
+1007/s43621-025-00843-4.
+Johansen K, Phinn S, Taylor M. 2015. Mapping woody vegetation clearing in Queensland,
+Australia from Landsat imagery using the Google earth engine. Remote Sens Appl Soc
+Environ. 1:36–49. doi: 10.1016/j.rsase.2015.06.002.
+Ke Q, Tian X, Bricker J, Tian Z, Guan G, Cai H, Huang X, Yang H, Liu J. 2020. Urban pluvial
+flooding prediction by machine learning approaches – a case study of Shenzhen city, China.
+Adv Water Resour. 145:103719. advwatres.2020. doi: 10.1016/j.advwatres.2020.103719.
+Khan NA, Alzahrani H, Bai S, Hussain M, Tayyab M, Ullah S, Ullah K, Khalid S. 2025. Flood
+risk assessment in the Swat river catchment through GIS-based multi-criteria decision ana­
+lysis. Front Environ Sci. 13:1–18. doi: 10.3389/fenvs.2025.1567796.
+Khoirunisa N, Ku C, Liu C. 2021. A GIS-based artificial neural network model for flood sus­
+ceptibility assessment. Int J Environ Res Public Health. 18(3):1072. doi: 10.3390/
+ijerph18031072.
+€ 2024. Assessment of flood risk in S€
+€tl€
+Koralay N, Kara O.
+o�gu
+u stream watershed of Trabzon
+province in Turkey using geographic information systems and analytic hierarchy process
+approach. Nat Hazards. 120(11):9977–10000. doi: 10.1007/s11069-024-06594-1.
+Kumar A, Jha R. 2024. Flood vulnerability mapping of the Kosi River basin using a multicriteria decision-making approach. Eng Technol Appl Sci Res. 14(5):16160–16165. doi: 10.
+48084/etasr.7770.
+Kumar A, Khosa R, Gosian AK. 2023. A framework for assessment of flood conditions using
+hydrological and hydrodynamic modeling approach. Water. 15(7):1371. doi: 10.3390/
+w15071371.
+Kumar SMS, Elpula N, Akkinepally RV. 2024. Watershed prioritization for flood risk manage­
+ment in the Pranhitha River Basin using morphometric analysis and Multi-Criteria
+Decision-Making (MCDM) approach. In: New advancements in geomorphological research:
+issues and challenges in quantitative spatial science, p. 275–287. Cham: Springer Nature
+Switzerland.
+Kumar SS, Jayarajan K. 2021. Flood mapping and vulnerability assessment using geospatial
+techniques: a case study of Lower Periyar River Basin, Kerala. In recent technologies for dis­
+aster management and risk reduction: sustainable community resilience & responses (pp.
+107-120). Cham: Springer International Publishing.
+Kundu S, Mondal TK. 2025. Flood susceptibility mapping in Indian Sundarban delta using
+multivariate statistics and machine learning algorithms in GIS. Stoch Environ Res Risk
+Assess. 39(5):2039–2062. doi: 10.1007/s00477-025-02957-7.
+
+GEOCARTO INTERNATIONAL
+
+41
+
+Leeonis AN, Ahmed MF, Halder B, Mokhtar MB, Lim CK, Juneng L, Khirotdin RPK. 2024.
+Mitigating flood risk at Shah Alam, Malaysia for sustainable development. Discov Sustain.
+5(1):1–17. doi: 10.1007/s43621-024-00504-y.
+Li Y, Hong H. 2023. Modelling flood susceptibility based on deep learning coupling with
+ensemble learning models. J Environ Manag. 325(Pt A):116450. doi: 10.1016/j.jenvman.2022.
+116450.
+Luu C, Ha H, Bui QD, Luong N, Khuc DT, Vu H, Nguyen DQ. 2023. Flash flood and land­
+slide susceptibility analysis for a mountainous roadway in Vietnam using spatial modeling.
+Quat Sci Adv. 11:100083. doi: 10.1016/j.qsa.2023.100083.
+Luu C, Pham BT, Van Phong T, Costache R, Nguyen HD, Amiri M, Bui QD, Nguyen LT,
+Van Le H, Prakash I, et al. 2021. GIS-based ensemble computational models for flood sus­
+ceptibility prediction in the Quang Binh Province, Vietnam. J Hydrol. 599:126500. doi: 10.
+1016/j.jhydrol.2021.126500.
+Mahmoodi E, Azari M, Dastorani MT, Salvati A. 2024. Comparison of hydrological modeling,
+artificial neural networks and multi-criteria decision making approaches for determining flood
+source areas. Water Resour Manag. 38(13):5343–5363. doi: 10.1007/s11269-024-03917-6.
+Mandal D, Ghosh D, Sheet S. 2025. Integration of logistic regression and evidential belief func­
+tion for flood risk assessment in the West Bengal Plain, India. Int J Energ Water Res. 9(2):
+1047–1066. doi: 10.1007/s42108-024-00311-1.
+Mangukiya NK, Sharma A. 2022. Flood risk mapping for the lower Narmada basin in India: a
+machine learning and IoT-based framework. Nat Hazards. 113(2):1285–1304. doi: 10.1007/
+s11069-022-05347-2.
+Mansour A, Mrad D, Djebbar Y. 2024. Advanced modeling for flash flood susceptibility map­
+ping using remote sensing and GIS techniques: a case study in Northeast Algeria. Environ
+Earth Sci. 83(2):60. doi: 10.1007/s12665-023-11324-0.
+Mehravar S, Razavi-Termeh SV, Moghimi A, Ranjgar B, Foroughnia F, Amani M. 2023. Flood
+susceptibility mapping using multi-temporal SAR imagery and novel integration of natureinspired algorithms into support vector regression. J Hydrol. 617:129100. doi: 10.1016/j.jhy­
+drol.2023.129100.
+Mhangara P, Gidey E, Mbazo M. 2025. Flood hazard monitoring and modeling systems for
+improving climate risk management using machine learning and geospatial models in the
+Hennops River catchment, Centurion, South Africa. Discov Sustain. 6(1):1–17. doi: 10.1007/
+s43621-024-00735-z.
+Mitra R, Saha P, Das J. 2022. Assessment of the performance of GIS-based analytical hierarch­
+ical process (AHP) approach for flood modelling in Uttar Dinajpur district of West Bengal,
+India. Geomat Nat Hazards Risk. 13(1):2183–2226. doi: 10.1080/19475705.2022.2112094.
+Mokhtari E, Mezali F, Abdelkebir B, Engel B. 2023. Flood risk assessment using analytical hier­
+archy process: a case study from the Cheliff-Ghrib watershed, Algeria. J Water Clima
+Change. 14(3):694–711. doi: 10.2166/wcc.2023.316.
+Mondal BK, Mahata S, Basu T, Das R, Patra R, Abdelrahman K, Fnais MS, Praharaj S. 2024.
+Analysis of the post-cyclonic physical flood susceptibility and changes of mangrove forest
+area using multi-criteria decision-making process and geospatial analysis in Indian
+Sundarbans. Atmosphere. 15(4):432. doi: 10.3390/atmos15040432.
+Moradian S, AghaKouchak A, Gharbia S, Broderick C, Olbert AI. 2024. Forecasting of com­
+pound ocean-fluvial floods using machine learning. J Environ Manag. 364:121295. doi: 10.
+1016/j.jenvman.2024.121295.
+Muthu K, Ramamoorthy S. 2024. Evaluation of urban flood susceptibility through integrated
+Bivariate statistics and geospatial technology. Environ Monit Assess. 196(6):526. doi: 10.
+1007/s10661-024-12676-1.
+Nguyen HD. 2022. Flood susceptibility assessment using hybrid machine learning and remote
+sensing in Quang Tri province, Vietnam. Transactions in GIS. 26(7):2776–2801. doi: 10.
+1111/tgis.12980.
+
+42
+
+P. G. NAIR ET AL.
+
+Nguyen HN, Fukuda H, Nguyen MN. 2024. Assessment of the susceptibility of urban flooding
+using GIS with an analytical hierarchy process in Hanoi, Vietnam. Sustainability. 16(10):
+3934. doi: 10.3390/su16103934.
+Nigusse AG, Adhanom OG. 2019. Flood hazard and flood risk vulnerability mapping using
+geo-spatial and MCDA around Adigrat, Tigray Region, Northern Ethiopia. MEJS. 11(1):
+90–107. doi: 10.4314/mejs.v11i1.6.
+Nsangou D, Kpoumi�e A, Mfonka Z, Ngouh AN, Fossi DH, Jourdan C, Mbele HZ,
+Mouncherou OF, Vandervaere J-P, Ndam Ngoupayou JR. 2022. Urban flood susceptibility
+modelling using AHP and GIS approach: case of the Mfoundi watershed at Yaound�e in the
+South-Cameroon plateau. Sci Afr. 15:e01043. doi: 10.1016/j.sciaf.2021.e01043.
+Ogden FL, Raj Pradhan N, Downer CW, Zahner JA. 2011. Relative importance of impervious
+area, drainage density, width function, and subsurface storm drainage on flood runoff from
+an urbanized catchment. Water Resour Res. 47(12):1–12. doi: 10.1029/2011WR010550.
+Oneto G, Canepa M. 2023. Addressing sustainable urban flood risk: reviewing the role and scope
+of theoretical models and policies. Water Policy. 25(8):797–814. doi: 10.2166/wp.2023.022.
+Osman SA, Das J. 2024. A robust ensemble of hybrid and bivariate statistical models for flood
+prediction mapping in Lower Damodar River Basin of India. Geosystems Geoenviron. 3(4):
+100312. doi: 10.1016/j.geogeo.2024.100312.
+Otsu N. 1979. A threshold selection method from gray-level histograms. IEEE Trans Syst,
+Man, Cybern. 9(1):62–66. doi: 10.1109/TSMC.1979.4310076.
+Pal S, Singha P. 2022. Analyzing sensitivity of flood susceptible model in a flood plain river
+basin. Geocarto Int. 37(24):7186–7219. doi: 10.1080/10106049.2021.1967464.
+Patel NN, Angiuli E, Gamba P, Gaughan A, Lisini G, Stevens FR, Tatem AJ, Trianni G. 2015.
+Multitemporal settlement and population mapping from landsat using Google earth engine.
+Int J Appl Earth Observ Geoinform. 35(PB):199–208. doi: 10.1016/j.jag.2014.09.005.
+Pawar U. 2024. An identification and mapping of flood susceptible areas in the Wardha Basin
+using frequency ratio and statistical index models, India. Environ Sci Pollut Res. 32(3):
+1565–1580. doi: 10.1007/s11356-024-35871-6.
+Pham BT, Jaafari A, Van Phong T, Yen HPH, Tuyen TT, Van Luong V, Nguyen HD, Van Le
+H, Foong LK. 2021. Improved flood susceptibility mapping using a best first decision tree
+integrated with ensemble learning techniques. Geosci Front. 12(3):101105. doi: 10.1016/j.gsf.
+2020.11.003.
+Plataridis K, Mallios Z. 2024. Mapping flood susceptibility with PROMETHEE multi-criteria
+analysis method. Environ Sci Pollut Res Int. 31(28):41267–41289. doi: 10.1007/s11356-02433895-6.
+Prakash AJ, Begam S, Vil�ımek V, Mudi S, Das P. 2024. Development of an automated method
+for flood inundation monitoring, flood hazard, and soil erosion susceptibility assessment
+using machine learning and AHP–MCE techniques. Geoenviron Disasters. 11(1):1–15. doi:
+10.1186/s40677-024-00275-8.
+Prince HC, Bhatt CM, Roy A, Kumari S, Raghubanshi AS, Singh RP. 2024. Entropy-Based
+modelling for flash flood hazard mapping in Uttarakhand Himalaya. J Indian Soc Remote
+Sens. 52(1):127–138. doi: 10.1007/s12524-023-01797-8.
+Rahman MC, Sarkar MaR, Kabir MJ, Rahaman MS, Biswas JC, Aziz MA, Islam MA, Mamun
+MaA, Rahman NMF, McKenzie AM. 2025. Vulnerability and adaptation in flood-prone eco­
+systems of Bangladesh: a case study of rice farming households. Discov Sustain. 6(1):1–22.
+doi: 10.1007/s43621-025-00848-z.
+Rahman M, Chen N, Elbeltagi A, Islam MM, Alam M, Pourghasemi HR, Tao W, Zhang J,
+Shufeng T, Faiz H, et al. 2021. Application of stacking hybrid machine learning algorithms
+in delineating multi-type flooding in Bangladesh. J Environ Manag. 295:113086. doi: 10.
+1016/j.jenvman.2021.113086.
+Rahman M, Shufeng T, Tumon MSH, Hossain MA, Kim H, Islam MM, Alam M, Sadiq S,
+Ningsheng C, Ullah K, et al. 2024. Multi-hazard could exacerbate in coastal Bangladesh in
+the context of climate change. J Cleaner Prod. 457:142289. doi: 10.1016/j.jclepro.2024.
+142289.
+
+GEOCARTO INTERNATIONAL
+
+43
+
+Rahmati O, Zeinivand H, Besharat M. 2016. Flood hazard zoning in Yasooj region, Iran, using
+GIS and multi-criteria decision analysis. Geomatics Nat Hazards Risk. 7(3):1000–1017. doi:
+10.1080/19475705.2015.1045043.
+Rai AK, Malakar S, Goswami S. 2024. Evaluating seismic risk by MCDM and machine learning
+for the eastern coast of India. Environ Monit Assess. 196(5):471. doi: 10.1007/s10661-02412615-0.
+Riazi M, Khosravi K, Shahedi K, Ahmad S, Jun C, Bateni SM, Kazakis N. 2023. Enhancing
+flood susceptibility modeling using multi-temporal SAR images, CHIRPS data, and hybrid
+machine learning algorithms. Sci Total Environ. 871:162066. doi: 10.1016/j.scitotenv.2023.
+162066.
+Rodriguez EL, Berrocal FL, Rodriguez ABM. 2021. Flood hazards in Extremadura and associ­
+ated impacts. Investigaciones Geograficas. 75:121–137. doi: 10.14198/ingeo.16990.
+Rosenzweig BR, Herreros Cantis P, Kim Y, Cohn A, Grove K, Brock J, Chang H. 2021. The value
+of urban flood modeling. Earth’s Fut. 9(1):e2020EF001739. doi: 10.1029/2020EF001739.
+Rostami AA, Sattari MT, Apaydin H, Milewski A. 2025. Modeling flood susceptibility utilizing
+advanced ensemble machine learning techniques in the Marand Plain. Geosciences. 15(3):
+110. doi: 10.3390/geosciences15030110.
+Rubinato M, Nichols A, Peng Y, Zhang J-m, Lashford C, Cai Y-p, Lin P-z, Tait S. 2019. Urban
+and river flooding: comparison of flood risk management approaches in the UK and China
+and an assessment of future knowledge needs. Water Sci Eng. 12(4):274–283. doi: 10.1016/j.
+wse.2019.12.004.
+Rudra RR, Sarkar SK. 2023. Artificial neural network for flood susceptibility mapping in
+Bangladesh. Heliyon. 9(6):e16459. doi: 10.1016/j.heliyon.2023.e16459.
+Saaty RW. 1987. The analytic hierarchy process—what it is and how it is used. Math Modell.
+9(3–5):161–176. doi: 10.1016/0270-0255(87)90473-8.
+Saaty TL. 1980. The analytic hierarchy process. New York: McGraw-Hill.
+Safaripour M, Monavari M, Zare M, Abedi Z, Gharagozlou A. 2012. Flood risk assessment
+using GIS (case study: golestan province, Iran). Polish J Environ Stud. 21(6):1817–1824.
+Saha P, Mitra R, Das J, Mandal DK. 2024. Urban flash flood prediction modelling using prob­
+abilistic and statistical approaches. Res Earth Sci. 2:100032. doi: 10.1016/j.rines.2024.100032.
+Saikia J, Saikia S, Hazarika A. 2024. An assessment of flood susceptibility using AHP and fre­
+quency ratio (FR) in the Lakhimpur district of Assam, India. Environ Dev Sustain. 1–19.
+doi: 10.1007/s10668-024-05312-y.
+Saleh RA, Al-Areeq AM, Aghbari A, Ghaleb M, Benaafi M, Al Areeq NM, Al-Ramadan BM.
+2024. A novel voting ensemble model empowered by metaheuristic feature selection for
+accurate flash flood susceptibility mapping. Geomat Nat Hazards Risk. 15(1):2360000. doi:
+10.1080/19475705.2024.2360000.
+Samanta S, Pal DK, Palsamanta B. 2018. Flood susceptibility analysis through remote sensing,
+GIS and frequency ratio model. Appl Water Sci. 8(2):66. doi: 10.1007/s13201-018-0710-1.
+Saravanan S, Abijith D. 2022. Flood susceptibility mapping of Northeast coastal districts of
+Tamil Nadu India using multi-source geospatial data and machine learning techniques.
+Geocart Int. 37(27):15252–15281. doi: 10.1080/10106049.2022.2096702.
+Sarkar P, Gayen SK. 2025. Prioritization and regionalisation of sub-watershed for flash flood
+susceptibility in the Upper Teesta River Basin, North Sikkim, India. J Indian Soc Remote
+Sens. 53(5):1627–1645. doi: 10.1007/s12524-024-02051-5.
+Sarkar SK, Ansar SB, Ekram KMM, Khan MH, Talukdar S, Naikoo MW, Islam ART, Rahman
+A, Mosavi A. 2022. Developing robust flood susceptibility model with small numbers of
+parameters in highly fertile regions of northwest bangladesh for sustainable flood and agri­
+culture management. Sustainability. 14(7):3982. doi: 10.3390/su14073982.
+Senan CPC, Ajin RS, Danumah JH, Costache R, Arabameri A, Rajaneesh A, Sajinkumar KS,
+Kuriakose SL. 2023. Flood vulnerability of a few areas in the foothills of the Western Ghats:
+a comparison of AHP and F-AHP models. Stoch Environ Res Risk Assess. 37(2):527–556.
+doi: 10.1007/s00477-022-02267-2.
+
+44
+
+P. G. NAIR ET AL.
+
+Shah AI, Pan ND. 2024. Flood susceptibility assessment of Jhelum River Basin: a comparative
+study of TOPSIS, VIKOR and EDAS methods. Geosyst Geoenviron. 3(4):100304. doi: 10.
+1016/j.geogeo.2024.100304.
+Sharma A, Nerkar S, Banyal R, Poonia M, Kadaverugu R, Damahe L, T€
+ugel F, Holzbecher E,
+Hinkelmann R. 2024. Comprehensive evaluation of machine learning algorithms for flood
+susceptibility mapping in Wardha River sub-basin, India. Acta Geophys. 73(3):2725–2748.
+doi: 10.1007/s11600-024-01471-8.
+Sharma A, Poonia M, Rai A, Biniwale RB, T€
+ugel F, Holzbecher E, Hinkelmann R. 2024. Flood
+susceptibility mapping using GIS-based frequency Ratio and Shannon’s entropy index
+bivariate statistical models: a case study of Chandrapur District, India. IJGI. 13(8):297. doi:
+10.3390/ijgi13080297.
+Shen Z, Deng H, Arabameri A, Santosh M, Vojtek M, Vojtekov�a J. 2023. Mapping potential
+inundation areas due to riverine floods using ensemble models of credal decision tree with
+bagging, dagging, decorate, multiboost, and random subspace. Adv Space Res. 72(11):4778–
+4794. doi: 10.1016/j.asr.2023.09.012.
+Siahkamari S, Haghizadeh A, Zeinivand H, Tahmasebipour N, Rahmati O. 2018. Spatial pre­
+diction of flood-susceptible areas using frequency ratio and maximum entropy models.
+Geocart Int. 33(9):927–941. doi: 10.1080/10106049.2017.1316780.
+Singha C, Rana VK, Pham QB, Nguyen DC, Łupikasza E. 2024. Integrating machine learning
+and geospatial data analysis for comprehensive flood hazard assessment. Environ Sci Pollut
+Res Int. 31(35):48497–48522. doi: 10.1007/s11356-024-34286-7.
+Solaimani K, Shokrian F, Darvishi S. 2023. An assessment of the integrated multi-criteria and
+new models efficiency in watershed flood mapping. Water Resour Manag. 37(1):403–425.
+doi: 10.1007/s11269-022-03380-1.
+Souissi D, Zouhri L, Hammami S, Msaddek MH, Zghibi A, Dlala M. 2020. GIS-based
+MCDM–AHP modeling for flood susceptibility mapping of arid areas, Southeastern Tunisia.
+Geocarto Int. 35(9):991–1017. doi: 10.1080/10106049.2019.1566405.
+Sreelakshmi AR, Satheendran SS, Latha P. 2021. Geoinformatics-based mapping and assess­
+ment of flood risk in Periyar River Basin, South India: a pairwise weighted approach. Res
+Comput Sci. 150(8):79–96.
+Stefanidis S, Stathis D. 2013. Assessment of flood hazard based on natural and anthropogenic
+factors using analytic hierarchy process (AHP). Nat Hazards. 68(2):569–585. doi: 10.1007/
+s11069-013-0639-5.
+Talukdar, S., Ghose, B., Shahfahad, N., Salam, R., Mahato, S., Pham, Q. B., Linh, N. T. T.,
+Costache, R., Avand, M. (2020). Flood susceptibility modeling in Teesta River basin,
+Bangladesh using novel ensembles of bagging algorithms. Stoch Environ Res Risk Assess,
+34(12), 2277–2300. doi: 10.1007/s00477-020-01862-5.
+Tavosi M, Vafakhah M, Sadeghi SH, Bateni SM. 2025. Sub-watershed prioritization based on
+watershed hydrological security using different multi-criteria decision-making methods.
+Water Resour Manag. 39(1):65–90. doi: 10.1007/s11269-024-03957-y.
+Tehrany MS, Lee MJ, Pradhan B, Jebur MN, Lee S. 2014. Flood susceptibility mapping using
+integrated bivariate and multivariate statistical models. Environ Earth Sci. 72(10):4001–4015.
+doi: 10.1007/s12665-014-3289-3.
+Tran VT, Nguyen HD, Ngoc DT, Quan DVV, Huan NC, Thanh PV, Van Liem N, Nguyen Q.
+2024. Flood assessment using machine learning and its implications for coastal spatial plan­
+ning in Phu Yen Province, Vietnam. J Water Clim Change. 15(8):3738–3761. doi: 10.2166/
+wcc.2024.035.
+Ullah K, Wang Y, Fang Z, Wang L, Rahman M. 2022. Multi-hazard susceptibility mapping
+based on convolutional neural networks. Geosci Front. 13(5):101425. doi: 10.1016/j.gsf.2022.
+101425.
+Vaishnavi B, Yarrakula K, Karthikeyan J. 2020. Flood inundation mapping of lower Godavari
+river basin using remote sensing and GIS. Indian J Ecol. 47(1):30–35.
+Varma AK, Dhote A, Mathew A, Naresh C, Shekar PR. 2025. Flood hazard zonation using
+remote sensing, geographic information system, and analytic hierarchy process in the
+
+GEOCARTO INTERNATIONAL
+
+45
+
+Bhagirathi River Basin, Uttarakhand, India. Res Earth Sci. 3:100105. doi: 10.1016/j.rines.
+2025.100105.
+Vignesh KS, Anandakumar I, Ranjan R, Borah D. 2021. Flood vulnerability assessment using
+an integrated approach of multi-criteria decision-making model and geospatial techniques.
+Model Earth Syst Environ. 7(2):767–781. doi: 10.1007/s40808-020-00997-2.
+Wu Y, Li J, Wu H, Duan Y, Shen H, Du S. 2024. Sustainable urban planning to control flood
+exposure in the coastal zones of China. Landsc Ecol. 39(8):141. doi: 10.1007/s10980-02401951-.
+Yilmaz MU. 2025. Enhancing sustainable flood risk management through a novel fuzzy multistakeholder framework. Water Resour Manag. 39(3):1453–1480. doi: 10.1007/s11269-02404012-6.
+Yukseler U, Toprak A, Gul E, Dursun OF. 2023. Flood hazard mapping using M5 tree algo­
+rithms and logistic regression: a case study in East Black Sea Region. Earth Sci Inform.
+16(3):2033–2047. doi: 10.1007/s12145-023-01013-8.
+Zewdu D, Krishnan CM, Raj PPN, Makadi YC, Arlikatti S. 2024. Assessing climate change
+risks using multi-criteria decision-making (MCDM) techniques in Raichur Taluk,
+Karnataka, India. Stoch Environ Res Risk Assess. 38(11):4501–4526. doi: 10.1007/s00477024-02816-x.
+Zhou K, Kong F, Yin H, Destouni G, Meadows ME, Andersson E, Chen L, Chen B, Li Z, Su J.
+2024. Urban flood risk management needs nature-based solutions: a coupled social-ecological
+system perspective. Npj Urban Sustain. 4(1):1–12. doi: 10.1038/s42949-024-00162-z.
+
+

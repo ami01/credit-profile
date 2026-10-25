@@ -677,13 +677,19 @@ def match(target, contributors, position_index, n_authors):
 # ---------------------------------------------------------------- commands
 
 def resolve_author(args):
+    """-> the author's OpenAlex records, largest first. OpenAlex sometimes splits one person into
+    several records; an ORCID iD names one person, so --orcid takes every record carrying it, and
+    --openalex takes several ids separated by commas."""
     if args.openalex:
-        a = openalex("authors/" + args.openalex.rsplit("/", 1)[-1])
+        recs = [openalex("authors/" + x.strip().rsplit("/", 1)[-1]) for x in args.openalex.split(",") if x.strip()]
     else:
-        if not bare_orcid(args.orcid): sys.exit(f"not an ORCID iD: {args.orcid}")
-        a = openalex("authors/orcid:" + bare_orcid(args.orcid))
-    if not a: sys.exit("author not found in OpenAlex")
-    return a
+        o = bare_orcid(args.orcid)
+        if not o: sys.exit(f"not an ORCID iD: {args.orcid}")
+        recs = ((openalex("authors", filter=f"orcid:{o}", **{"per-page": 25}) or {}).get("results")
+                or [openalex("authors/orcid:" + o)])
+    recs = sorted([a for a in recs if a], key=lambda a: -(a.get("works_count") or 0))
+    if not recs: sys.exit("author not found in OpenAlex")
+    return recs
 
 WORK_FIELDS = "id,doi,title,publication_year,type,authorships,ids,primary_topic,primary_location,cited_by_count,open_access"
 
@@ -748,10 +754,11 @@ def role_sources(doi, pmcid, errors=None):
             errors.append("europepmc: " + _err(e))
     return found
 
-def author_works(aid, limit):
-    """Cursor paging needs an OpenAlex API key (since 2026); without one, use page= paging
-    (OpenAlex allows it for the first 10,000 results, far more than one author has)."""
-    aid, cursor, num, n = aid.rsplit("/", 1)[-1], "*", 1, 0
+def author_works(aids, limit):
+    """Works of one or more OpenAlex author records, newest first. Cursor paging needs an OpenAlex API
+    key (since 2026); without one, use page= paging (OpenAlex allows it for the first 10,000 results)."""
+    aids = [aids] if isinstance(aids, str) else aids
+    aid, cursor, num, n = "|".join(x.rsplit("/", 1)[-1] for x in aids), "*", 1, 0
     while cursor or num:
         paging = {"cursor": cursor} if OA_KEY else {"page": num}
         page = openalex("works", filter=f"author.id:{aid}", select=WORK_FIELDS,
@@ -772,11 +779,11 @@ def cmd_search(args):
               f"{'':15}{inst[:70]}")
 
 def work_record(w, target):
-    aid = target["id"]
+    aids = set(target.get("ids") or [target["id"]])
     auths = w.get("authorships") or []
     pos_i, pos, raw = None, None, []
     for i, au in enumerate(auths):
-        if (au.get("author") or {}).get("id") == aid:
+        if (au.get("author") or {}).get("id") in aids:
             pos_i, pos = i, au.get("author_position")
             raw.append(au.get("raw_author_name") or "")
     tgt = dict(target, names=target["names"] + raw)
@@ -810,16 +817,18 @@ def work_record(w, target):
     return rec
 
 def cmd_fetch(args):
-    a = resolve_author(args)
-    target = {"id": a["id"], "orcid": bare_orcid(a.get("orcid")), "name": a["display_name"],
-              "names": [a["display_name"]] + (a.get("display_name_alternatives") or [])}
+    recs = resolve_author(args); a = recs[0]
+    names = [a["display_name"]] + [n for r in recs for n in [r["display_name"]] + (r.get("display_name_alternatives") or [])]
+    target = {"id": a["id"], "ids": [r["id"] for r in recs], "orcid": bare_orcid(a.get("orcid")), "name": a["display_name"],
+              "names": list(dict.fromkeys(names))}
     out = args.output or f"{a['id'].rsplit('/', 1)[-1]}.jsonl"
-    print(f"{a['display_name']}  {a['id']}  orcid={target['orcid'] or '-'}  "
-          f"works={a.get('works_count')}", file=sys.stderr)
+    for r in recs:
+        print(f"{r['display_name']}  {r['id']}  orcid={bare_orcid(r.get('orcid')) or '-'}  works={r.get('works_count')}", file=sys.stderr)
+    if len(recs) > 1: print(f"  {len(recs)} OpenAlex records for this person: works of all are fetched", file=sys.stderr)
     n = got = failed = 0
     with open(out, "w", encoding="utf-8") as f:
         f.write(json.dumps({"_author": target, "format": FORMATS["jsonl"]}, ensure_ascii=False) + "\n")
-        for w in author_works(a["id"], args.limit):
+        for w in author_works(target["ids"], args.limit):
             try:
                 rec = work_record(w, target)
             except Exception as e:

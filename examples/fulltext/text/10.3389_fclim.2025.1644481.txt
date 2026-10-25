@@ -1,0 +1,1017 @@
+TYPE Original Research
+PUBLISHED 03 September 2025
+DOI 10.3389/fclim.2025.1644481
+Assessing the role of precipitation
+inputs and overbank flow in
+OPEN ACCESS
+EDITED BY hydrological modeling: a case
+Matthew Collins,
+University of Exeter, United Kingdom
+study of the Irrawaddy River Basin
+REVIEWED BY
+Pabitra Gurung,
+DWB Consulting Services Ltd., Canada in Myanmar using WRF-Hydro
+Gabriel Narváez,
+Centre National de Recherches
+Météorologiques (CNRM), France
+Qi Sun 1,2*, Joël Arnault 1, Patrick Laux 1,2, Luca Glawion 1,2 and
+*CORRESPONDENCE
+Qi Sun Harald Kunstmann 1,2,3
+qi.sun@kit.edu
+1 Institute of Meteorology and Climate Research, Karlsruhe Institute of Technology, Garmisch-
+RECEIVED 10 June 2025
+Partenkirchen, Germany, 2 Institute of Geography, University of Augsburg, Augsburg, Germany,
+ACCEPTED 19 August 2025
+3 Center for Climate Resilience, University of Augsburg, Augsburg, Germany
+PUBLISHED 03 September 2025
+CITATION
+Sun Q, Arnault J, Laux P, Glawion L and Hydrological models are essential tools for water resource management and for
+Kunstmann H (2025) Assessing the role of
+mitigating extreme hydrological events risks. Although they are crucial for flood
+precipitation inputs and overbank flow in
+hydrological modeling: a case study of the forecasting, these models often exhibit substantial uncertainties, including input
+Irrawaddy River Basin in Myanmar using data uncertainties (e.g., precipitation) and structural uncertainties of the models
+WRF-Hydro.
+themselves. This study aims to explore the implications of different precipitation
+Front. Clim. 7:1644481.
+doi: 10.3389/fclim.2025.1644481 datasets and hydrological model structures on streamflow simulation, by evaluating
+the effects of multiple precipitation products and employing an enhanced model
+COPYRIGHT
+© 2025 Sun, Arnault, Laux, Glawion and version to reduce structural uncertainty. This study evaluated the hydrological
+Kunstmann. This is an open-access article applicability of three representative precipitation products—reanalysis-based
+distributed under the terms of the Creative
+(the land component of the fifth-generation European Reanalysis, ERA5-Land),
+Commons Attribution License (CC BY). The
+use, distribution or reproduction in other satellite-based (Integrated Multi-satellite Retrievals for GPM, IMERG), and machine
+forums is permitted, provided the original learning-based (the first deep learning based spatio-temporal downscaling of
+author(s) and the copyright owner(s) are
+precipitation data on a global scale, spateGAN-ERA5), using the offline version of
+credited and that the original publication in
+this journal is cited, in accordance with WRF-Hydro, a distributed hydrological model. Additionally, this study evaluated the
+accepted academic practice. No use, performance of an enhanced version of WRF-Hydro, incorporating an overbank
+distribution or reproduction is permitted
+flow module for reducing the model structural uncertainty in a large, flood-prone
+which does not comply with these terms.
+tropical river basin, Irrawaddy River Basin in Myanmar. The findings indicate that:
+(1) Simulations driven by IMERG precipitation outperformed those driven by ERA5-
+Land and spateGAN-ERA5 in terms of accuracy in streamflow, with average NSE
+values of 0.77, compared to 0.19 and 0.09, respectively; (2) The modified model with
+enabled overbank flow showed consistent improvements over the default model.
+The average NSE improved from 0.09–0.77 (default) to 0.31–0.78 (modified); (3)
+The water balance analysis reveals that incorporating the overbank flow module
+reduces surface runoff, accompanied by an increase in soil moisture storage, and
+slightly enhancing underground runoff and evapotranspiration (ET) during the
+rainy period. After the end of the rainy period, the increase soil moisture storage
+gradually contributes to an increase in surface runoff. These results highlight the
+significant impact of accurate precipitation data and the overbank flow module
+on hydrological processes, particularly in flood-prone areas, and suggest that the
+modified model and high quality precipitation data may enhance hydrological
+forecasting capabilities.
+KEYWORDS
+WRF-Hydro, precipitation, overbank flow, flood, Irrawaddy River Basin
+Frontiers in Climate 01 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+1 Introduction
+algorithms (Hussain et al., 2018; Wang et al., 2020). Previous studies
+have evaluated the performance of reanalysis-based and satellite-
+Water, as a vital natural resource, is under increasing pressure based precipitation products, including the ERA5-Land and IMERG
+globally due to rising demand and limited availability, due to datasets, as well as their impacts on hydrological simulations across
+population growth, urbanization, and climate change (Ferguson and various regions and topographies (Amorim et al., 2020; Le et al., 2020;
+Gleeson, 2012; Boretti and Rosa, 2019). These challenges underscore Wang et al., 2020; Wedajo et al., 2021; Li et al., 2025; Xie et al., 2022).
+the critical need for effective water resource management to ensure Especially, previous studies have examined the performance of
+sustainable development and resilience against water-related risks. IMERG and ERA5-Land precipitation datasets in tropical and
+Hydrological models are essential tools for predicting water monsoonal regions, providing insights into their suitability for
+availability, optimizing resource allocation, and mitigating risks hydrological modeling. For example, Le et al. (2020) compared eight
+associated with extreme hydrological events such as floods and satellite-based precipitation datasets across six river basins in Vietnam
+droughts (Rogelis and Werner, 2018; Lane et al., 2019; Melsen and (tropical monsoon climate) and found that IMERG exhibited the best
+Guse, 2019). Despite their importance, these models face significant overall performance in streamflow simulations, indicating the
+challenges due to the substantial spatial–temporal variability of robustness of its retrieval algorithm in tropical Southeast Asia. Xie
+meteorological drivers (e.g., precipitation), the complexity of surface et al. (2022) further highlighted spatial differences in precipitation
+conditions (e.g., topography, land use) and complexity of hydrological product performance across China and demonstrated that IMERG
+processes, leading to various uncertainties in model outputs (Song tends to underestimate precipitation in southern regions, while ERA5-
+et al., 2015). As summarized by previous studies (Renard et al., 2010; Land generally overestimates it. ERA5-Land performs better than
+Troin et al., 2018; Zhang et al., 2025), these uncertainties can IMERG in northern and northeastern China, whereas IMERG shows
+be broadly categorized into two main types: (1) input uncertainty, better performance in the southeast, particularly in areas with a
+which arises from measurement, sampling limitations, varying subtropical monsoon climate. Additionally, Chang et al. (2024)
+algorithms in forcing data such as precipitation; (2) model structural assessed precipitation products in southwestern China (subtropical
+uncertainty, which stems from the simplified representations of monsoon climate) and found that while ERA5-Land overestimated
+hydrological processes, as well as empirical approximations that may annual precipitation, IMERG performed better agreement with gauge-
+not fully capture the complexity of natural systems. Assessing these based data and yielded comparable or even slightly better performance
+uncertainties is crucial for improving the predictive accuracy of in streamflow prediction. These findings underscore the importance
+hydrological models and minimizing risks associated with water of evaluating the applicability of precipitation datasets under
+resources management, flood forecasting, and climate monsoonal conditions. However, hydrological assessments focusing
+adaptation planning. specifically on ERA5-Land and IMERG precipitation products within
+Precipitation is one of the most critical inputs in hydrological the Irrawaddy River Basin remain limited.
+modelling, as it significantly influences the performance of Moreover, while remote sensing provides regional to global
+hydrological models (Li et al., 2025). Rain gauge observations provide precipitation estimates but generally lacks the fine spatial resolution
+the most direct and accurate precipitation data; however, due to the compared to local radar imagery and machine learning-based
+sparse and uneven spatial distribution of observation stations, as well downscaled data. This limitation directly affects simulation of runoff
+as environmental (e.g., complex terrain and extreme events) and generation and streamflow aggregation, particularly in regions
+anthropogenic factors, data quality and stability are often affected (Li characterized by complex terrain or heterogeneous land surface
+et al., 2018b; Mtibaa and Asano, 2022). With advancements in satellite conditions (Maina et al., 2020; Shuai et al., 2022; Wetterhall et al.,
+observations and data assimilation techniques, two main types of 2011; Ficchì et al., 2016). To address this issue, merging satellite data
+precipitation products have been developed: reanalysis-based and with rain gauge or radar observations has been a commonly adopted
+satellite-based precipitation. The integration of the two types of approach to improve the spatial distribution of precipitation data
+precipitation data has markedly enhanced the applicability of (Ochoa‐Rodriguez et al., 2019; Mtibaa and Asano, 2022). However,
+hydrological models in simulating and predicting floods with by these methods can be limited by the availability and quality of ground
+allowing a spatial observation of the at global and regional scales, observations. Recently, machine learning approaches trained on high-
+compared to gauge-based data (Huffman et al., 2024; Wang et al., resolution radar imagery have been widely adopted to overcome these
+2020; Gebrechorkos et al., 2024; Li et al., 2025). The ERA5-Land limitations. Such trained downscaling models not only improve local
+precipitation dataset—an enhanced global dataset representing the precipitation estimates but also demonstrate the potential to
+land component of the fifth generation of European Reanalysis be generalized and applied across different regions. Advanced
+(ERA5-Land; Muñoz-Sabater et al., 2021; 9 km approximately)—and downscaling approaches leveraging deep neural networks have proven
+satellite-based precipitation products, such as the latest version of the to be capable of a skillful km-scale global precipitation estimates. For
+Integrated Multi-satellite Retrievals for GPM (IMERG; Huffman et al., example, spateGAN-ERA5 (Glawion et al., 2025; 2 km) is the first
+2024; 9 km approximately), are among the most widely utilized deep learning-based temporal–spatial downscaling of precipitation
+datasets in water resources research (Liu et al., 2021; Zhu et al., 2024). data on a global scale. It is developed using ERA5 reanalysis data and
+Despite their widespread application, both datasets exhibit inherent radar imagery from DWD, and used a conditional generative
+limitations that should be carefully considered in hydrological adversarial neural network (cGAN) to train the model. The
+analyses. Reanalysis-based precipitation products face challenges spateGAN-ERA5 dataset is based on machine learning algorithms
+related to data assimilation and model uncertainties (Nie and Sun, trained on radar imagery, with the underlying assumption that
+2020), while satellite-based precipitation products are influenced by rainband patterns can be learned by algorithms. However, the training
+sampling uncertainties, sensor limitations, and data processing data are limited to radar observations from Germany, which may not
+Frontiers in Climate 02 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+fully capture the spatial and temporal variability of rainband water balance components differences under various precipitation
+characteristics in other climatic regions (Glawion et al., 2025). datasets and model configurations (i.e., default vs. overbank flow-
+Currently, the validation of spateGAN-ERA5 has been conducted enabled). A distributed hydrological model—WRF-Hydro is set up for
+primarily in regions like the United States and Australia, using open- the Irrawaddy River Basin, and six simulation scenarios (3
+access radar data (Glawion et al., 2025). Despite these validations, the precipitation datasets × 2 model configurations) are designed to
+hydrological utility of spateGAN-ERA5 remains unexplored. This explore uncertainties in streamflow simulation. The results highlight
+study is the first to systematically evaluate the hydrological the sensitivity of streamflow simulations to different precipitation
+applicability of spateGAN-ERA5 in a large tropical monsoon river inputs and the inclusion of the overbank flow module, offering
+basin. Indirect evaluation of precipitation data performance through reference for hydrological modelling in similar poorly gauged, flood-
+hydrological modelling—by comparing simulated discharge with prone regions.
+independent hydrological observations—can provide more The remainder of the article is structured as follows: Section 2.1
+comprehensive and robust assessments than direct comparisons with introduces the study area and Section 2.2 describes the data used and
+sparse meteorological stations (Yang et al., 2014). Section 2.3 describes the evaluation metrics, while Section 2.4 details
+In addition to input data uncertainties, hydrological models the hydrological model and Section 2.5 introduces the overbank flow
+themselves often exhibit limitations in capturing the full complexity module. Section 3 and 5 presents the results and discussion of the
+of natural processes. For example, due to the non-consideration of study, and the conclusion in Section 5.
+overbank flow, when the river flow pushes over its banks, in the
+WRF-Hydro model, the simulated streamflow exhibit overestimated
+2 Materials and methods
+peak values (Arnault et al., 2023). Thus, an enhanced version of the
+hydrological model which incorporating the overbank flow module
+2.1 Study area
+to allow for water flow between land and river in a two-way manner,
+has demonstrated promising performance in regions such as East and
+West Africa (Arnault et al., 2023; Mortey et al., 2024; Ndiaye et al., The Irrawaddy (also known as the Ayeyarwady) River Basin,
+2024). These previous studies have primarily focused on small basins, located between 15°30′-28°50′N, 93°16′-98°42′E, is predominantly
+where precipitation is relatively uniformly distributed spatially within within Myanmar. Covering a total drainage area of about 410,000 km2
+these river basins. Despite its success in these areas, this model has yet (60% of Myanmar’s land area, Sirisena et al., 2021), the basin runs
+to be validated in other geographical contexts. The Irrawaddy River from the north to the south of the country, ultimately discharging into
+Basin experiences a typical tropical monsoon climate, strongly the Andaman Sea (Figure 1a).
+influenced by the South Asian monsoon, and exhibits substantial Land cover is dominated by forests and cropland (rain-fed) comprise
+spatial (wet and dry zone, 500 mm to 4,000 mm) and seasonal more than 65% of the basin (Figure 1b). Dense forests are mainly
+variations (rainy and dry season, nearly 90% precipitaion within rainy distributed in the northern mountainous and hilly region, while
+season) in precipitation (Chen et al., 2020). Additionally, compared to croplands are mostly located in the central dry zone and deltaic plains.
+the relatively flat terrain of and uniform land use within the small The basin features diverse topography, ranging from northern mountains
+African basins, the Irrawaddy Basin exhibits a more heterogeneous and central plateaus to the low-lying delta in the south, which contributes
+topography, including mountains and low-lying delta (from 3,500 m to substantial hydrological and climatic variability (Figure 1c).
+to 500 m above mean sea level), with dense river network and diverse The Basin experiences a tropical monsoon climate, with a rainy
+type of land use patterns, including forest areas, grasslands and season from May to October and a dry season extends from November
+cultivated lands (Pang et al., 2019). Hydrological processes here are to next year April. In addition to temporal variability, the spatial
+influenced by not only spatial variations in precipitation, but also distribution of annual precipitation is also highly uneven, ranging from
+complex terrain, and diverse land use patterns, leading to more over 4,000 mm in the northern mountainous regions to around
+complex runoff generation mechanisms. Specifically, there has been 500 mm in the central parts (Chen et al., 2020). Regarding interannual
+no comprehensive evaluation of its performance in a large river rainfall variability, Edirisinghe et al. (2023), based on CHIRPS (Climate
+basin—the Irrawaddy River Basin in Myanmar, where unique climatic, Hazards Group InfraRed Precipitation with Station Data) observations
+topographical, and land-use characteristics may present new from 1981 to 2021, reported a mean annual precipitation of
+challenges. Therefore, further validation in this region is essential to approximately 1,852 mm across the Irrawaddy Basin, with a standard
+assess the model’s robustness and adaptability to different deviation of 152 mm and a coefficient of variation (CV) of 8.23%,
+meteorological and hydrological conditions. indicating moderate interannual variability. The region is frequently
+To evaluate the uncertainties in both precipitation inputs and impacted by tropical cyclones during the monsoon season, which often
+hydrological model structure, this study compares hydrological trigger heavy rainfall and severe flooding (Besset et al., 2017). For
+simulations using multi-source precipitation datasets (reanalysis, example, on 26 September in 2024, an estimated 1 million people across
+satellite-based, and machine learning–derived) and model 70 out of the 330 townships in Myanmar were reportedly affected by
+configurations with and without the overbank flow module in a large, the flooding caused by heavy monsoon rains and remnants of Typhoon
+flood-prone tropical river basin. To achieve this goal, we conduct a Yagi (United Nations, 2024). In addition to flood disasters, this basin
+series of hydrological simulations over the poorly gauged Irrawaddy has experienced more droughts during 2000–2017 (Zhao et al., 2023).
+River Basin for the period 2010–2011. Specially, we: (1) evaluate the Under future climate scenarios, streamflow in this river basin is
+streamflow simulations using WRF-Hydro driven by three different projected to increase overall but with greater interannual variability (Xu
+precipitation products; (2) assess the influence of incorporating the et al., 2024; Luo et al., 2025). These changes are expected to intensify the
+overbank flow module on streamflow performance; (3) investigate the risks of both flooding and drought events in Irrawaddy River Basin—a
+Frontiers in Climate 03 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+FIGURE 1
+Location and basic characteristic of Irrawaddy River Basin. (a) Geographical location of Irrawaddy River Basin in Asia. (b) The distribution of land use
+types in Irrawaddy River Basin. (c) Overview of the Irrawaddy River Basin including the distribution of seven hydrological stations (red circles), and
+elevation. For the basin area information, see Table 2.
+basin with large population—where streamflow is directly related to parameter files for lake and stream networks, define nest grid cells for
+food security, life security, and sustainable water resource management. routing, and compile geographical information of lake. Additionally,
+lake data are incorporated using HydroLAKES (Messager et al., 2016),
+which provide the shoreline polygons of all global lakes. The lakes are
+2.2 Datasets
+co-registered with the global river network from HydroSHEDS database
+via their lake pour points. Land use and soil type information are
+WRF-Hydro requires static terrestrial data to describe the model obtained from the United States Geological Survey datasets (USGS) and
+domain, parameters, initial condition, such as topographic height, land the Moderate Resolution Imaging Spectroradiometer (MODIS) dataset.
+use, soil type and vegetation fraction. For high-resolution global digital Several meteorological variables are also needed to run the offline
+elevation data, this study utilizes HydroSHEDS (Hydrological data and model. These include specific humidity, air temperature, downward
+maps based on Shuttle Elevation Derivatives at multiple Scales).1 long-wave and short-wave radiation, surface pressure, near surface u and
+HydroSHEDS are primarily derived its DEM from the Shuttle Radar v wind components, the precipitation rate. The primary source of
+Topography Mission (SRTM) at a resolution of 3 arc-seconds (~90 meteorological data (except for precipitation), used in this study are from
+meters at the equator), with some custom-modifications (Lehner et al., ERA5-Land. ERA5-Land is a near-surface meteorological reanalysis
+2008). The datasets are offered in resolutions of 3, 15, and 30 arc-seconds dataset developed by the European Centre for Medium-Range Weather
+as well as 5 and 6 arc-minutes. Considering the spatial extent and Forecasts (ECMWF). It is generated by running high-resolution
+complexity of the Irrawaddy River Basin, the 3 arc-second resolution numerical simulations of the ECMWF land surface model, which is
+DEM is selected for this study. The 3 arc-seconds DEM is processed by driven by downscaled meteorological forcing from the ERA5 climate
+ArcGIS to generate accurate flow directions, delineate watersheds, reanalysis. This dataset also incorporates an elevation correction to
+extract stream and reservoir networks, produce one-dimensional improve the representation of near-surface thermodynamic variables
+(Muñoz-Sabater et al., 2021). ERA5-Land covers the period from 1950
+to near-present, with a latency of approximately 2–3 months. This dataset
+has been widely applied in hydrology, climate modeling, and land surface
+1 https://www.hydrosheds.org process studies (Higgins et al., 2023; White et al., 2023; Xie et al., 2024).
+Frontiers in Climate 04 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+Precipitation, as the most important input variable for ET product used in this study is derived from a three-temperature
+hydrological modeling, were represented using three precipitation (3 T) model and Global Land Data Assimilation System (GLDAS)
+datasets in the simulations. The first precipitation dataset employed datasets. This product, hereafter referred to as ChinaET, with daily and
+was the reanalysis-based product—ERA5-Land (Muñoz-Sabater 0.25° (Yu et al., 2022), has generally comparable performance to other
+et al., 2021). ERA5-Land provides global coverage with a spatial common ET products and better performance under extreme weather
+resolution, approximately 9 km at the equator, and a temporal conditions in croplands.
+resolution of 1 h as mentioned above. The second dataset was IMERG Soil moisture is another key state variable in hydrological
+(Huffman et al., 2024), a satellite-based precipitation product that processes. To evaluate the model performance in soil moisture, two
+combines data from multiple passive microwave sensors and infrared reference soil moisture products were used in this study. GLDAS
+observations. IMERG provides near-global coverage (60°N to 60°S) (Rodell et al., 2004), developed by National Aeronautics and Space
+with a high temporal resolution of 30 min and a spatial resolution of Administration (NASA), using land surface models and combining
+0.1° (approximately 9 km at the equator). The third dataset used was satellite- and ground-based observations, provides 0.25° soil moisture
+spateGAN-ERA5 (Glawion et al., 2025), a machine-learning based estimations for 0–10 cm soil layer. This dataset is widely used in
+data, this global precipitation dataset was developed based on ERA5 terrestrial water resources research and shows advantages in less
+reanalysis data (Hersbach et al., 2020) and trained using a conditional uncertainty and effectively capturing drought events in Central Asia
+generative adversarial neural network (cGAN), which was exclusively (Qing et al., 2022; Yu et al., 2023). Another one is from Earth System
+calibrated on gauge-adjusted and climatology-corrected weather Science Data Climate Change Initiative (ESA CCI), include ACTIVE,
+radar data provided by the German Meteorological Service (DWD). PASSIVE and COMBINED soil moisture observations (Dorigo et al.,
+spateGAN-ERA5 provides precipitation estimates at a spatial 2017). We used daily and 0.25° COMBINED product (Preimesberger
+resolution of 2 km and a temporal resolution of 10 min, which could et al., 2020) in this study, which combines soil moisture observations
+provide relatively high spatial–temporal resolution input for from multiple active and passive satellite remote sensing instruments
+hydrological modelling. The relevant information is summarized in operating in the microwave spectrum. The data generally agrees well
+Table 1. with the spatial and temporal patterns estimated by observed in-situ
+The observed streamflow data were obtained from the Global data and provides a long-term record for climate studies and various
+Runoff Data Centre (GRDC).2 There are 7 stations (HKAMTI, applications related to soil moisture dynamics (Dorigo et al., 2017;
+MAWLAIK, MONYWA, PYAY, KATHA, SAGAING, MAGWAY) Humphrey et al., 2021).
+available in study region, and all of them have relatively long period
+observation streamflow data from 1978 to 2023. The daily streamflow
+2.3 Statistical methods
+data from 2010 to 2011 are used in this study. Our study focuses on a
+two-year simulation period due to several practical considerations: (1)
+Based on literature study, the Irrawaddy Basin has a mean annual The performance of WRF-Hydro in simulating streamflow is
+precipitation of approximately 1852 mm, with a standard deviation of quantitatively evaluated through several typical statistical metrics
+152 mm and a coefficient of variation (CV) of 8.23%, indicating including correlation coefficient (CC), Nash Sutcliffe Efficiency (NSE),
+moderate interannual rainfall variability (Edirisinghe et al., 2023); (2) Root Mean Square Error (RMSE), Mean Absolute Error (MAE). They
+The spateGAN-ERA5 dataset used in our simulations has a very high are defined by Equations (1–4) respectively. The CC is a statistical
+spatial (2 km) and temporal (15 min) resolution, which demands indicator that represents the linear relationship between simulations
+substantial computational resources and storage; conducting longer- and observations, where the value lies between −1.0 to 1.0. A
+term simulations at this resolution over the extensive Irrawaddy River correlation of −1 signifies a perfect negative correlation, and a perfect
+Basin (~361,000 km2) is computationally intensive and resource- positive correlation by 1. A correlation of 0 specifies that there is no
+demanding; (3) An additional two-year simulation for 2012–2013 was relationship between the two variables. NSE is a commonly used
+performed, and the results are broadly consistent with those from 2010 metric in hydrological evaluations, which measures both the
+to 2011 (not shown). magnitude of errors and the variability of timeseries. It ranges from
+ET is a key state variable in hydrological processes. To evaluate the minus infinity to 1.0 (Nash and Sutcliffe, 1970; Liu et al., 2021). The
+model performance in ET, two reference ET products were used in closer the value is to 1, the better the model performance. If the value
+this study. The Global Land Evaporation Amsterdam Model product is 0, the model performance is just as good as yielding the mean
+(GLEAM) calculates ET from bare soil, short vegetation and observation. According to the widely cited model evaluation
+vegetation with a tall canopy, and it also considers ice and snow guidelines by Moriasi et al. (2007), hydrological model performance
+sublimation products, based on the Priestley and Taylor (PT) at the watershed scale can be considered “good” if NSE falls between
+evaporation model with a variety of satellite-sensor products to 0.65 and 0.75. RMSE is a standard way to quantify the error of a model
+estimate daily evaporation at a global scale and 0.25° spatial resolution in predicting data, with a range from 0 to ∞, and 0 means there is no
+(Martens et al., 2017; Miralles et al., 2011). Based on previous study error. MAE quantifies the average magnitude of absolute deviations
+(Jia et al., 2022; Salazar-Martínez et al., 2022), compared other remote between predicted and observed values, and the ideal value is 0 too.
+sensing-based ET products, GLEAM has the smaller bias and higher In this study, these four metrics are selected because they could assess
+correction across between latitudes 30° S and 30° N. Another global different aspects of model performance separately (bias, variance,
+correlation), compared to composite metrics. These four metrics are
+widely adopted in hydrological model evaluations (Liu et al., 2021; Xu
+et al., 2024) and enable effective comparison with existing studies in
+2 https://grdc.bafg.de similar contexts.
+Frontiers in Climate 05 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+TABLE 1 Comparison of the three precipitation datasets employed in this study: ERA5-Land, IMERG, and spateGAN-ERA5.
+Dataset Spatial resolution Temporal resolution Description Reference
+ERA5-Land ~9 km Hourly Reanalysis data Muñoz-Sabater et al. (2021)
+IMERG ~9 km 30 min Satellite data Huffman et al. (2024)
+Downscaled using GANs,
+spateGAN-ERA5 ~2 km 10 min enhancing ERA5, trained by radar Glawion et al. (2025)
+image
+The table summarizes their data sources, spatial and time resolutions.
+CC= n∑( Qobs,iQmod,i )−∑Qobs,i ∑Qmod,i   responses. The default paramters of the river channels’ geometry of
+WRF-Hydro applied in this study, since we had no detailed data on
+/
+
+
+
+  n∑Q o 2 bs,i −(∑Qobs,i )2 
+1/2
+  n∑Q m 2 od,i −(∑Qmod,i )2 
+1/2
+
+
+(1) r
+d
+i
+e
+v
+f
+e
+a
+r
+u
+c
+lt
+h
+p
+an
+ar
+n
+a
+e
+m
+l g
+e
+e
+t
+o
+er
+m
+s
+e
+a
+t
+r
+r
+e
+y
+w
+p
+i
+a
+d
+r
+e
+a
+l
+m
+y
+e
+u
+t
+s
+e
+e
+r
+d
+s i
+i
+n
+n
+t
+h
+h
+y
+is
+d
+d
+ro
+a
+l
+t
+o
+a
+g
+-s
+ic
+c
+a
+a
+l
+r c
+m
+e
+o
+ri
+d
+v
+e
+e
+l
+r
+i n
+b
+g
+a s
+a
+i
+n
+n
+d
+. Th
+are
+e
+designed to represent typical channel characteristics across various
+NSE=1−∑( Qobs,i −Qmod,i )2 /∑( Qobs,i −Qobs,i )2 (2) stream orders. Due to the lack of meteorological observation data,
+we could not conduct a calibration of the WRF-Hydro parameters,
+1/2 which might have implications for the streamflow accuracy of the
+RMSE=   ∑( Qobs,i −Qmod,i )2 /n   (3) simulations. However, since the main focus of this study is set on the
+effects introduced by different precipitation datasets and the sensitivity
+n of the overbank flow module, it is expected that the calibration does
+1
+MAE= ∑Qmod,i −Qobs,i (4) not affect our main conclusions. There is no spin-up range employed
+n
+i=1 for warming the model, since the streamflow is quite small and
+equilibrium (soil moisture) quickly reached due to the start of the
+Where Q denotes the i-th observed streamflow, Q denotes simulation during the dry season.
+obs,i mod,i
+the i-th model simulated streamflow, Q denotes the temporal
+obs,i*
+average of observed streamflow, n is the number of days.
+2.5 Two-way extension of the land-river
+water flow module
+2.4 Model
+The Irrawaddy River Basin is prone to frequent flooding, often
+WRF-Hydro (Gochis et al., 2025) is a distributed hydrological leading to overbank flow and inundation of adjacent floodplains.
+model, widely used for flash-flood prediction (Varlas et al., 2018; Although WRF-Hydro accounts for numerous hydrological processes,
+Jam-Jalloh et al., 2024), regional hydroclimate impact assessments in its default version, the surface water enters a channel once it exceeds
+(Fersch et al., 2020), seasonal forecasting of water resources (Cho and the retention depth and does not return to the land (Gochis et al.,
+Kim, 2022), and land-atmosphere coupling studies (Rummler et al., 2020). The model, however, does not include the overbank flow
+2019). The model can operate in either an offline (uncoupled) mode or process, which can lead to unrealistically high peak discharges when
+a coupled mode, where it is integrated with atmospheric or Earth compared to the gauge observation. To mitigate the problem, Arnault
+system models. The offline mode, which is the model configuration et al. (2023) incorporated overbank flow module in the WRF-Hydro
+used in this study, utilizes one-way process using a meteorological source code, which allows for water flow between land and river in a
+forcing dataset. The model can simulate and predict hydrological two-way manner. In this module, the model incorporates a new
+processes at various spatial scales (from headwater catchment to parameter—the overbank flow threshold (H ). This parameter is
+thres
+continental river basin) and temporal resolutions (from minute to used to determine whether the water head in a given channel pixel
+season). WRF-Hydro simulates key hydrological processes including exceeds the defined threshold. If the water head exceeds H , the
+thres
+surface overland flow, baseflow, subsurface flow, and channel routing. model assumes that overbank flow occurs, subsequently the water
+By incorporating both surface and subsurface hydrological originating from the upstream channel pixel is redirected to the
+components, the model enables a more physically realistic adjacent land surface. To ensure mass conservation, the upstream
+representation of the terrestrial water cycle. WRF-Hydro extends the channel flow is subsequently added to the surface water component
+traditional Noah land model by providing the framework of routing. computed by the overland flow routing module (Arnault et al., 2023).
+This routing method supports differing resolutions between the land To better illustrate this process, Supplementary Figure S1 presents a
+surface model (LSM) grid and the routing grid, enabling the use of schematic diagram of the overbank flow mechanism in a river–
+high-resolution topographic and hydrological data specifically for the floodplain system, adapted from Arnault et al. (2023) with
+routing process. In this study, the LSM resolution is 3,000 m, and the modifications. A detailed explanation of model modifications to
+routing resolution is 300 m. The high routing resolution was adopted enable the two-way extension of land-river water flow, along with the
+to better capture the dense and complex river network structure and numerical balance achieved through the overbank flow option is
+topographic variability of the Irrawaddy River Basin, which is critical provided in Arnault et al. (2023). The code is available at doi: 10.6084/
+for accurate simulation of flood propagation and localized hydrological m9.figshare.21063982. This advanced model was applied successfully
+Frontiers in Climate 06 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+in Nzoia river basin in tropical East Africa and Sissili-Kulpawn Basin, upstream to downstream (Figures 2a–g). The performance of the
+and Senegal River Basin in West Africa (Arnault et al., 2023; Mortey precipitation-driven simulations using ERA5 and SPATE is quite
+et al., 2024; Ndiaye et al., 2024). similar, as the precipitation of SPATE was downscaled based on ERA5
+and have quite high similarity in precipitation amount (Figures 3, 4).
+Although the IMERG produces relatively more accurate streamflow
+2.6 Terrestrial water balance computation
+overall, it still overestimates peak flow values—similar to the ERA5
+and SPATE, albeit to a lesser extent. This systematic overestimation
+The terrestrial water balance (TWB) can be written as follows: across all datasets may be attributed to the absence of overbank flow
+processes in the default model (Arnault et al., 2023).
+P=ET+Rs +Rg +∆S
+(5)
+3.2 Impact of overbank flow on streamflow
+simulation
+The terrestrial water balance equation describes the distribution
+of water. Precipitation (P)—the total input of water from rain, snow,
+and other sources. ET (water lost to the atmosphere through To address the overestimation of peak streamflow values,
+evaporation and plant transpiration), surface runoff (R) (water we conducted further simulations using all three datasets—SPATE,
+s
+flowing overland into streams and rivers), underground runoff (R) ERA5, and IMERG—with the overbank flow module activated. The
+g
+(groundwater contributions to flow, including baseflow), and changes corresponding simulation scenarios are denoted as SPATEOVER,
+in terrestrial water storage (ΔS). ERA5OVER, and IMERGOVER, respectively. The results of these
+different configurations are presented and compared in Figure 5 and
+Table 2 to evaluate the impact of incorporating overbank flow
+3 Results
+processes on accuracy of streamflow simulation. Simulations
+incorporating the overbank flow module yielded improved daily
+3.1 Impact of precipitation datasets on
+streamflow performance, as indicated by a higher mean CC (rrom
+streamflow simulation
+0.88 to 0.91) across the three datasets and seven stations, a reasonable
+average NSE (from 0.35 to 0.58), and reduced bias metrics, including
+To evaluate the model performance on simulating streamflow, the lower reduced average RMSE (−23.7%) and mean MAE (−23.6%).
+Irrawaddy River Basin and its seven hydrological stations (shown in Specifically, for the IMERGOVER simulation compare to IMERG,
+Figure 1) were selected. The spatial distribution of these stations mean CC increased from 0.90 to 0.93, representing a 2.2%
+provides relatively comprehensive coverage of the basin. improvement. Notably, mean NSE for the upstream and midstream
+The simulated streamflow driven by three precipitation datasets— five stations increased from 0.79 to 0.81 (2.3%). Additionally, average
+spateGAN-ERA5 (SPATE), ERA5-Land (ERA5), and IMERG— RMSE and MAE across five stations decreased by 6.4 and 5.3%,
+reasonably reproduce the observed temporal variations at all seven respectively, although the two downstream stations exhibited slight
+hydrological stations (Figure 2). The CC exceeded 0.80 across all declines in some performance metrics. Among all sites, station 3
+stations and reached up to 0.95 at some locations, indicating a strong showed a particularly pronounced improvement across all four
+agreement between simulated and observed streamflow time series metrics: CC rose from 0.93 to 0.95 (2.2%), NSE increased markedly
+(Table 2). However, the simulations based on ERA5 and SPATE tend from 0.83 to 0.97 (16.9%), while RMSE and MAE were reduced by
+to overestimate streamflow during rainy season compared to the 14.3 and 16.7%, respectively. The results indicate that incorporating
+observed data (Figure 2). In contrast, IMERG simulation shows better the overbank flow module significantly mitigates the unrealistically
+performance on daily streamflow simulation, with high mean CCs high peaks observed in the default model, thereby enhancing the
+(0.92) and satisfactory NSE values ranging from 0.69 to 0.89 realism and accuracy of the simulated streamflow. Moreover, this
+(NSE > 0.65 indicating good model performance) and low Biases, as study examines a large river basin, where module impacts varies
+reflected by lower average RMSE (2,941 m/s3) and MAE (2,280 m/s3). across the seven gauging stations. This variability can be attributed to
+Comparatively, ERA5 and SPATE demonstrated relatively lower CC differing hydrological conditions at each site. As shown in Figure 5,
+values (0.88 and 0.85, respectively), poorer NSE ranges (−0.22 to 0.58 the reduction in peak streamflow due to the inclusion of the overbank
+and −0.11 to 0.34, respectively), and higher average RMSE (5,373 m3/s flow module is more pronounced at downstream stations
+and 5,685 m3/s) and MAE (3,510 m3/s and 3,597 m3/s), highlighting (Figures 5g–i) compared to upstream stations (Figures 5a–c).
+the relatively inferior performance of these datasets in simulating daily Although overbank flow occurs in the upstream areas, the resulting
+streamflow at the basin scale (Table 2). streamflow reduction at individual upstream basins is relatively
+To better understand the differences in the simulated streamflow, limited. However, as the river traverses multiple sub-basins, the
+we further analyzed the annual precipitation and subbasin-averaged cumulative effect of overbank flow becomes increasingly significant.
+monthly precipitation (Figures 3, 4). Compared to IMERG, both This accumulation leads to a substantial attenuation of peak discharge
+ERA5 and SPATE significantly overestimate the annual mean observed at the downstream stations.
+precipitation in the river basin, with ERA5 overestimating by In addition to streamflow, the simulated soil moisture and ET
+approximately 35. 33% and SPATE by about 35. 42%. The were compared with observational products. The long-term daily
+overestimation is particularly in the northern mountainous regions mean top-layer (0–10 cm) soil moisture from WRF-Hydro
+located upstream of the basin (Figures 3, 4a,b,d). This overestimation (Figures 6c–e) exhibits relatively similar spatial distributions to those
+has a substantial impact on the larger simulated streamflow from from the observational products GLDAS and ESACCI (Figures 6a,b).
+Frontiers in Climate 07 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+FIGURE 2
+Hydrographs of simulated streamflow driven by precipitation inputs from ERA5-Land (blue), IMERG (green), spateGAN-ERA5 (orange), compared with
+observed discharge (black) at (a–g) seven stations during 2010–2011 using WRF-Hydro.
+Frontiers in Climate 08 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+TABLE 2 Quantitative analysis results of model performance for daily streamflow simulation using different precipitation datasets (ERA5, SPATE, IMERG)
+and model configurations (default and overbank options).
+Metrics Stations HKAMTI MAWLAIK MONYWA KATHA SAGAING MAGWAY PYAY
+and station 2,260,100 2,260,110 2,260,120 2,260,400 2,260,500 2,260,600 2,260,700
+code
+Drainage Basin
+Basin 1 Basin 2 Basin 3 Basin 4 Basin 5 Basin 6 Basin 7
+ID and basin area
+22,429 34,919 33,136 63,759 33,262 85,076 15,789
+(km2)
+EXPERIMENTS
+ERA5 0.91 0.90 0.91 0.90 0.81 0.86 0.86
+ERA5OVER 0.93 0.94 0.94 0.93 0.87 0.92 0.92
+IMERG 0.95 0.94 0.93 0.91 0.88 0.90 0.90
+CC
+IMERGOVER 0.96 0.95 0.95 0.93 0.92 0.93 0.92
+SPATE 0.90 0.86 0.85 0.88 0.80 0.84 0.83
+SPATEOVER 0.92 0.89 0.88 0.91 0.84 0.88 0.87
+ERA5 0.15 0.58 0.38 −0.22 0.20 0.03 0.18
+ERA5OVER 0.24 0.80 0.88 0.48 0.66 0.80 0.83
+IMERG 0.89 0.81 0.83 0.72 0.70 0.69 0.76
+NSE
+IMERGOVER 0.90 0.84 0.87 0.73 0.70 0.66 0.70
+SPATE 0.06 0.13 −0.11 0.20 0.34 −0.06 0.09
+SPATEOVER 0.00 0.34 0.15 0.42 0.53 0.31 0.44
+ERA5 1671.39 2642.18 3672.48 4350.39 5191.29 9870.31 10213.31
+ERA5OVER 1581.17 1803.83 1618.92 2847.53 3414.55 4496.87 4613.47
+RMSE IMERG 607.89 1772.30 1930.11 2091.24 3167.56 5549.19 5468.52
+(m3/s) IMERGOVER 549.94 1638.77 1654.36 2053.68 3204.13 5876.09 6173.21
+SPATE 1766.20 3779.79 4913.90 3512.74 4715.32 10373.78 10734.46
+SPATEOVER 1823.89 3298.09 4304.83 3010.15 3988.46 8352.00 8448.73
+ERA5 1008.23 1786.68 2261.09 2821.93 3424.79 6610.22 6657.78
+ERA5OVER 990.17 1353.59 1176.02 1982.23 2463.22 3492.99 3492.53
+IMERG 404.73 1393.92 1408.83 1684.03 2304.33 4603.49 4157.30
+MAE (m3/s)
+IMERGOVER 375.39 1314.19 1173.79 1690.43 2374.93 4834.82 4599.54
+SPATE 1136.04 2337.21 2912.50 2208.23 3069.23 6725.10 6789.51
+SPATEOVER 1193.72 2088.82 2619.91 1934.68 2673.39 5538.28 5427.11
+For the location of the drainage basins, see Figure 1. The bold values in indicate better simulation performance under the metric.
+In the northern region, where precipitation is higher, soil moisture also shows discrepancies in soil moisture estimates. The differences
+content is also greater, while in the central region, where precipitation between the GLDAS and ESA CCI products may result from
+is relatively lower, soil moisture is correspondingly lower. However, differences in their input data and retrieval algorithms.
+the simulations tend to overestimate top-layer soil moisture, The daily mean ET simulated by WRF-Hydro (Figures 8c–e) show
+particularly in areas with high precipitation. This is further confirmed relatively similar spatial distributions with those from the ChinaET
+by the basin-averaged soil moisture time series shown in Figure 7, and GLEAM datasets (Figures 8a,b). This is also further supported by
+where the simulations generally capture the temporal variations in soil the basin-averaged ET time series in Figure 9, where the simulations
+moisture; however, all simulations tend to overestimate soil moisture, generally capture the temporal variability of ET. During the rainy
+particularly during the rainy season. Among them, the ERA5 season, simulated ET values fall within the range of the two
+simulation exhibits a larger bias (0.025 m3/m3) compared to the observational products, with only minor discrepancies, typically
+IMERG simulation (0.020 m3/m3), which can be partly attributed to within 1 mm/day. Some differences between ChinaET and GLEAM
+the overestimation of precipitation in the ERA5-Land dataset. Despite are also observed, which may be attributed to differences in the
+the relatively accurate simulated streamflow from IMERG, the model retrieval algorithms used in these products.
+still exhibits an overestimation of soil moisture. Although there is an To further investigate the impact of incorporating the overbank
+overestimation bias in soil moisture, the temporal variation closely module on the terrestrial water balance, Figure 10 presents the key
+matches the observations, and the magnitude of the bias is relatively water balance components—including precipitation, surface runoff,
+small, making it generally acceptable. Additionally, different products changes in soil moisture storage (ΔS), ET, and underground
+Frontiers in Climate 09 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+FIGURE 3
+Annual mean precipitation (mm) distribution of datasets for 2010–2011 in the Irrawaddy River Basin: (a) ERA5-Land, (b) IMERG, and (c) spateGAN-
+ERA5. The red numbers in panel (a) indicate the basin identification numbers.
+runoff—calculated according to Equation (5), as simulated by both soil layers. The simulated changes in soil moisture for each layer are
+the default WRF-Hydro model and the enhanced version with the presented in Figure 11. With the exception of the first month, soil
+overbank flow module activated. Figures 10a–c, which represent the moisture content generally increases, which aligns with the trends
+results from the three precipitation datasets, all show that during the observed in Figure 10 in soil moisture storage changes, indicating an
+rainy season, incorporating the overbank flow module leads to a overall increase in water storage compared to the default run. During
+reduction in surface runoff (4.6%), accompanied by an increase in soil the rainy season, the first soil layer shows a more pronounced increase
+moisture storage (2.2%), along with slight increases in ET and in moisture content (0.0018 m3/m3) compared to the deeper layers
+underground runoff. The increased soil moisture storage during the (Layer 2: 0.0016, Layer 3: 0.0016, and Layer 4: 0.0014 m3/m3). This
+rainy season subsequently contributes to increased surface runoff after pattern reflects the downward infiltration of water, which subsequently
+the rainy period ends. Based on the water balance analysis, the enhances moisture levels in the underlying soil layers.
+inclusion of the overbank flow module allows a portion of river water
+to overflow onto adjacent land surfaces, when water depth exceed the
+4 Discussion
+bank depth. This process reduces surface runoff during the peak rainy
+months (e.g., from April onward). With this process, ET and soil
+moisture simultaneously slightly increasing. Some of this infiltrated Accurate precipitation data is crucial for hydrological application.
+water percolates into underground runoff. Later, as rainfall decreases In this study, we investigated the effects of different precipitation
+in October, the increased soil moisture from previous overbank events inputs on simulated streamflow for a distributed hydrological model,
+contributes to increased surface runoff compared to the default applied to the Irrawaddy River Basin, a flood-prone region.
+simulation. These are further confirmed by Figures 6f–h, 8f–h in Specifically, we compared the results from three representative
+increased soil moisture and ET along the bank compared to the precipitation products—IMERG (satellite-based), ERA5-Land
+default simulation. (reanalysis-based), and spateGAN-ERA5 (machine learning-based
+After examining the variations in different water components, dataset). We found that simulated streamflow driven by ERA5-Land
+we further investigated the changes in soil moisture across different and spateGAN-ERA5 precipitation shows significant overestimation
+Frontiers in Climate 10 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+FIGURE 4
+Monthly Precipitation Time Series from three precipitation datasets for (a–g) seven sub-basins in the Irrawaddy River Basin from 2010 to 2011, (h) the
+basin number.
+compared to observed streamflow, primarily due to its overestimation observational data in this region, along with topographic impacts,
+of precipitation. A similar wet bias in ERA5-Land data has also been may also contribute to this issue. The obvious overestimation need
+observed in other wetter and more complex terrain regions, such as caution when applying ERA5-Land in hydrological applications in
+Turkey, the Qilian Mountains, parts of Southeast Asia such as these regions. The pronounced overestimation in the northern
+Indonesia, as well as neighboring areas such as China and Nepal mountainous regions, which are located upstream of the river, has a
+(Amjad et al., 2020; Jiang et al., 2021; Li et al., 2025; Guo et al., 2024; considerable impact not only on upstream flow but also on midstream
+Jiang et al., 2021; Chang et al., 2024; Xie et al., 2022; Linarka et al., and downstream streamflow simulations—areas that has large
+2025; Khadka et al., 2022) and IMERG performs better compared to populations and agricultural production. This study further
+ERA5-Land over subregions of subtropical and tropical monsoon underscores the importance of the accurate of precipitation input for
+climate (Tang et al., 2020; Chang et al., 2024). The overestimation of data-scare regions.
+ERA5-Land may related to the model physics schemes (eg., Besides, spateGAN-ERA5, which is based on ERA5 data and
+microphysics and cumulus parameterization) and the data utilizes a machine learning method along with radar information to
+assimilation techniques (Jiang et al., 2021). Additionally, the lack of downscale reanalysis data, offers relatively higher spatial–temporal
+Frontiers in Climate 11 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+FIGURE 5
+Hydrographs of simulated streamflow using the default model (solid blue lines) driven by three precipitation datasets—SPATE (first column), ERA5
+(second column), and IMERG (third column), along with overbank flow represented by red dashed lines, are compared against observed streamflow
+(black) at (a–u) seven stations with WRF-Hydro during 2010–2011.
+Frontiers in Climate 12 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+FIGURE 6
+Spatial patterns of daily average surface (0–10 cm) soil moisture in the Irrawaddy River Basin during 2010–2011 (a,b) from the reference product
+GLDAS and ESA CCI; (c–e) simulated soil moisture from WRF-Hydro with the overbank flow module enabled, driven by ERA5, IMERG, and SPATE
+precipitation datasets; (f–h) the differences between simulations with and without the overbank flow module (overbank run minus default run).
+Frontiers in Climate 13 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+FIGURE 7
+Comparison of observed and simulated time series of basin-averaged top-layer (0–10 cm) soil moisture in the Irrawaddy River Basin from 2010 to
+2011.
+resolution compared to ERA5. In our study, the results indicate that (10-min interval) downscaling. The machine-learning model learns
+the downscaling process causes only minor changes in precipitation the spatial distribution of precipitation bands from radar imagery, and
+amount, resulting in similar simulated streamflow between the two the convective downscaling process may enhance the estimation of
+datasets. However, spateGAN-ERA5 exhibits notable differences in convective precipitation. This refinement could improve upon the
+the spatial precipitation patterns compared to ERA5-Land (Figure 3), relatively coarse spatial distribution in ERA5-Land, which is limited
+which in turn affect the performance of the overbank flow module. by model resolution and interpolation gaps due to sparse gauge
+Where precipitation spatial patterns vary greatly, show substantial stations. However, since the radar data used for training the machine
+differences in surface runoff spatial patterns (Figure 12) and overbank learning model, is primarily derived from Europe, it may not be fully
+flow intensities—for example, in sub-basin 2. We found that these representative of the climate in our study region, which is largely
+significant spatial differences in surface runoff distribution, driven by influenced by the monsoon and has significant climatic differences.
+precipitation spatial distributation, alter the simulated overbank flow Therefore, incorporating more radar data from South Asia into the
+and consequently impact streamflow simulations (Figure 5). downscaling process may help to better represents the spatial pattern
+Specifically, compared to ERA5-Land—where precipitation, e.g., is of precipitation in this region.
+concentrated upstream along the channel in sub-basin 2, resulting in The quality of IMERG precipitation can largely be affected by the
+earlier runoff entering the channel—spateGAN-ERA5 precipitation is complex radiative environment created by topography and cloud,
+more loosely distributed across sub-basin 2, thus the runoff entering which significantly affects passive microwave retrievals, thereby
+the channel relatively at downstream within this sub-basin. As water impairing the accuracy of precipitation detection and evaporation of
+flows downstream within this sub-basin into the relatively narrow precipitation before it is detected by stations also has impacts (Xu
+channel, overbank flow along the banks is pronounced in simulations et al., 2019). Incorporating additional meteorological station
+driven by ERA5-Land, whereas it is comparatively weaker in precipitation observations would further enhance the validation in
+simulations driven by spateGAN-ERA5. Even with similar overall this study.
+precipitation amounts, differences in spatial distribution can have a In addition, we conducted streamflow simulations using both the
+significant impact on flood simulations. default WRF-Hydro configuration and an enhanced model
+The substantial differences in the annual spatial precipitation incorporating the overbank flow module. The results demonstrated
+patterns between the downscaled spateGAN-ERA5 data and ERA5- that the overbank configuration effectively mitigates unrealistic peak
+Land are likely attributable to the cumulative effects of high-frequency flows in the simulated streamflow, yielding outputs that align more
+Frontiers in Climate 14 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+FIGURE 8
+Spatial pattern of daily average ET (mm/day) in the Irrawaddy River Basin during 2010–2011 (a,b) from the reference product China ET and GLEAM;
+(c–e) simulated ET from WRF-Hydro with the overbank flow module enabled, driven by ERA5, IMERG, and SPATE precipitation datasets; (f–h) the
+differences between simulations with and without the overbank flow module (overbank run minus default run).
+Frontiers in Climate 15 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+FIGURE 9
+Comparison of observed and simulated time series of basin-averaged ET (mm/day) in the Irrawaddy River Basin from 2010 to 2011.
+closely with observations. These findings are consistent with previous subsequently leads to increased underground runoff. These findings
+studies (Arnault et al., 2023; Mortey et al., 2024; Ndiaye et al., 2024), are in line with Doble et al. (2012), who highlighted that episodic
+which also reported that the inclusion of overbank flow processes in aquifer recharge from overbank flooding represents a significant often
+WRF-Hydro substantially improves streamflow representation in overlooked component of the water balance. Furthermore, this
+African basins such as the Nzoia, Sissili-Kulpawn, and Senegal River module provides potential for simulating floodplain inundation,
+basins. For instance, Arnault et al. (2023) implemented an overbank provided that spatially explicit flood extent data are available for
+flow routing option in WRF-Hydro, resulting in a marked validation. Overall, this study highlights the importance of
+improvement in daily discharge performance, with the NSE increasing incorporating overbank flow processes into distributed hydrological
+from −2.69 to 0.30 in the Nzoia Basin. Similarly, Mortey et al. (2024) models such as WRF-Hydro, particularly for accurately representing
+employed a two-way river-land interaction configuration, improving streamflow dynamics and water balance components in large, flood-
+the NSE from −0.34 to 0.47 in the Kulpawn Basin. However, these prone basins.
+prior studies were limited to relatively small basins with only one There are some limitations in this study. First, we did not conduct
+gauging station for validation. a calibration of WRF-Hydro parameters due to the lack of
+In contrast, our study was conducted over a large, flood-prone meteorological observation data. Moreover, the primary objective of
+river basin with seven hydrological stations distributed across this study was to evaluate the uncertainties introduced by different
+upstream, midstream, and downstream locations. The results revealed precipitation datasets and to assess the sensitivity of the overbank flow
+that incorporating the overbank flow module led to a notable module. As reported by Arnault et al. (2023), traditional parameter
+improvement in streamflow simulation accuracy, with the average tuning—including most sensitive parameters such as the percolation
+NSE improved from 0.09–0.77 (default) to 0.31–0.78 (modified). This rate, runoff-infiltration partitioning, lateral hydraulic conductivity,
+underscores the broader applicability and robustness of the overbank overland roughness, retention depth, and river roughness (Manning’s
+flow module in complex basin-scale hydrological modeling. coefficients) has been shown to be insufficient in fully addressing the
+Additionally, we also investigated overbank process on water balance. problem of unrealistically high peak discharges. While the lack of
+The simulated changes were hydrologically consistent with the calibration may reduce the accuracy of streamflow simulations, it
+expected behavior during flood events. Specifically, during high-flow allows for a controlled evaluation of the precipitation-driven and
+periods, water exits the river channel as river losses, some of which is structural improvements introduced by the overbank flow module.
+temporarily stored on land surfaces (bank storage), contributing to Second, the absence of critical observational data—such as
+increased ET and infiltration into the soil profile (overbank station-based precipitation, flood occurrence locations, inundation
+infiltration). This infiltration increases soil water storage and depths, and in situ soil moisture and ET measurements—limits the
+Frontiers in Climate 16 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+FIGURE 10
+Differences in hydrological balance components between the overbank flow simulation and the default WRF-Hydro configuration. (a) SPATEOVER
+minus SPATE, (b) ERA5OVER minus ERA5, and (c) IMERGOVER minus IMERG.
+ability to perform more detailed validations. Consequently, we used compared to other major rivers in Asia, Myanmar’s river systems
+observed discharge as a indirect indicator to evaluate the precipitation remain relatively unregulated (Hedley et al., 2010). Several large dams,
+products. Additionally, uncertainties in soil moisture and ET products, including the Myitsone and Tamanthi projects on the mainstream of
+which arises from their respective input data and algorithms, may also the Irrawaddy River, have been canceled or postponed (Lazarus et al.,
+have influence the evaluation results. For example, in this river basin, 2018; Taft and Evers, 2016). Despite the presence of several small dams
+the temporal correlation coefficients between GLEAM and ChinaET (Lazarus et al., 2018), previous studies have shown that these dams
+is only 0.44, indicating that the two ET products respond differently exert minimal influence on streamflow—typically within ±2%—their
+to seasonal or interannual variability. The spatial correlation location on low-order tributaries and the basin’s low overall degree of
+coefficients reaches 0.60, indicating the products shows higher regulation (Phy et al., 2024). Future modeling efforts should account
+agreement in spatial pattern. Although the simulated results for its potential hydrological impacts. Additionally, the irrigation
+reasonably captured the spatial pattern of soil moisture and ET mainly happened within sub-basin 6 and 7, where most of the
+products, it tended to overestimated in soil moisture content across cropland is located. It is predominantly practiced during the dry
+the basin. Similar overestimation has been reported by Liu et al. season using canals to pump water from the river to the fields. This
+(2021) in the Xijiang River Basin, potentially related to inaccuracies may influence the dry-season streamflow simulations. However, since
+in soil type representation, which affect water redistribution and our study focuses on the peak flows and the overbank flows that occur
+infiltration processes within the model (Liu et al., 2021; Zhang et al., during the rainy season, the overall impact of irrigation on the main
+2023). Therefore, improving soil type characterization and findings might be limited. Besides, groundwater withdrawals in the
+parameterization should be considered in future studies to enhance dry zone are comparatively limited, with an estimated annual recharge
+the accuracy of hydrological simulations. of approximately 4,770 Mm3 and a total withdrawal of approximately
+Furthermore, due to lack of the information of dam operation 770 Mm3 (Taft and Evers, 2016). HIC (2017) estimated and compared
+records, reservoir capacities, and irrigation withdrawals, the model the annual flows under a water resources development scenario—
+does not explicitly account for these anthropogenic influences. This including domestic use, irrigation, and reservoir storage totaling
+omission may partially explain some of the model biases—particularly 20 km3—with a no-development scenario and found only a 2%
+the underestimation of low flows in our study and potential difference in discharge along the Irrawaddy mainstream. Lastly, the
+misattribution of error sources to precipitation inputs alone. However, ground water coupling (Rummler et al., 2022) and crop vegetation
+Frontiers in Climate 17 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+FIGURE 11
+Time series of basin-averaged soil moisture (m3/m3). Layers 1 to 4 represent different soil depths: 10 cm (blue), 30 cm (green), 60 cm (red), and 100 cm
+(cyan), respectively. (a) SPATEOVER minus SPATE, (b) ERA5OVER minus ERA5, and (c) IMERGOVER minus IMERG.
+dynamics (Warrach-Sagi et al., 2022) may further influence model assessment is conducted over the large, flood-prone, and poorly
+performance and should also be considered in future research to gauged Irrawaddy River Basin during 2010–2011. Specifically, we:
+enhance the accuracy and reliability of the streamflow simulation.
+In this study, we focused on the enhanced version of WRF-Hydro 1. Evaluated streamflow simulation accuracy using three
+driven by multi-source precipitation datasets and conducted water precipitation datasets. IMERG-driven simulations achieved
+balance analysis. Although a hindcast evaluation was not performed in NSE values ranging from 0.69 to 0.89, corresponding to
+the current work, improvements in the water balance—particularly in improvements of approximately 150–190% relative to
+soil moisture simulation—are crucial for future flood forecasting. For spateGAN-ERA5 (−0.22 to 0.58) and 235–260% relative to
+example, Wyatt et al. (2020) demonstrated that in-situ soil moisture ERA5-Land (−0.11 to 0.34), respectively.
+data improve seasonal streamflow forecast accuracy in rainfall- 2. Assessed the impact of incorporating the overbank flow
+dominated watersheds. Visweshwaran et al. (2022) applied a novel module. The modified model with enabled overbank flow
+Forward Sensitivity Method (FSM) for soil moisture assimilation to showed consistent improvements over the default model. The
+enhance streamflow forecasting. Moreover, soil moisture is widely used average NSE improved from 0.09–0.77 (default) to 0.31–0.78
+in machine learning-based models to train and improve streamflow (modified), representing an improvement of approximately 100
+forecasts (Kumar et al., 2021). Above all, a more realistic water balance to 245%. The most significant NSE improvement occurred at
+simulation is beneficial for streamflow forecasting accuracy. Station 6 (ERA5-Land), where NSE increased from 0.03 to
+0.80, indicating enhanced accuracy and reliability.
+3. Analyzed water balance component changes due to model
+5 Conclusion
+modifications. The water balance analysis reveals that
+incorporating the overbank flow module reduces surface
+This study aims to evaluate uncertainties arising from both runoff (4.6%), accompanied by an increase in soil moisture
+precipitation inputs and hydrological model structure by comparing storage (2.2%), and slightly enhancing underground runoff and
+simulations driven by multi-source precipitation datasets—reanalysis, ET during the rainy period. After the end of the rainy period,
+satellite-based, and machine learning–derived—and model the increase soil moisture storage gradually contributes to an
+configurations with and without an overbank flow module. This increase in surface runoff.
+Frontiers in Climate 18 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+FIGURE 12
+Spatial pattern of simulated daily average surface runoff (mm/day) in the Irrawaddy River Basin during 2010–2011 (a–c) from WRF-Hydro with the
+overbank flow module enabled, driven by ERA5, IMERG, and SPATE precipitation datasets; (d–f) the differences between simulations with and without
+the overbank flow module (overbank run minus default run). The red numbers in panel (a) indicate the basin identification numbers.
+Frontiers in Climate 19 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+Overall, these results highlight the substantial influence of both Institute of Technology (KIT) through its Open Access
+accurate precipitation inputs and model enhancements (such as Publishing Fund.
+overbank flow module) on improving hydrological simulations in a
+large river basin. These findings underscore the importance of
+Acknowledgments
+incorporating such elements to better represent complex hydrological
+processes, particularly in flood-prone regions, and strengthen its
+forecasting capability for water resource management. For future The simulations were conducted on the Linux cluster at KIT/
+work, building upon the improved hydrological model incorporating IMK-IFU in Garmisch-Partenkirchen. We would like to thank the
+the overbank flow module, future research will focus on integrating two reviewers for their valuable comments and constructive
+seasonal-to-subseasonal (S2S) forecast data to investigate of the suggestions, which have helped us improve the quality of
+modified model’s capability in hydrological predictions and flood risk this manuscript.
+early warning in the Irrawaddy basin. Additionally, the more
+comprehensive representation of water cycle processes in the modified
+Conflict of interest
+model provides an opportunity for coupled WRF-Hydro simulations
+with more realstic water cycle modeling and advance our
+understanding of hydrological dynamics in complex river basins. The authors declare that the research was conducted in the
+absence of any commercial or financial relationships that could
+be construed as a potential conflict of interest.
+Data availability statement
+Generative AI statement
+The raw data supporting the conclusions of this article will
+be made available by the authors, without undue reservation.
+The authors declare that no Gen AI was used in the creation of
+this manuscript.
+Author contributions
+Any alternative text (alt text) provided alongside figures in this
+article has been generated by Frontiers with the support of artificial
+QS: Methodology, Data curation, Visualization, intelligence and reasonable efforts have been made to ensure accuracy,
+Conceptualization, Validation, Writing – original draft, Software, including review by the authors wherever possible. If you identify any
+Investigation, Formal analysis, Writing – review & editing. JA: issues, please contact us.
+Methodology, Conceptualization, Supervision, Writing – review &
+editing, Investigation, Formal analysis, Writing – original draft,
+Publisher’s note
+Software. PL: Project administration, Writing – review & editing,
+Funding acquisition, Writing – original draft, Supervision. LG:
+Writing – review & editing, Writing – original draft, Data curation. All claims expressed in this article are solely those of the authors
+HK: Funding acquisition, Supervision, Writing – review & editing, and do not necessarily represent those of their affiliated organizations,
+Project administration, Writing – original draft. or those of the publisher, the editors and the reviewers. Any product
+that may be evaluated in this article, or claim that may be made by its
+manufacturer, is not guaranteed or endorsed by the publisher.
+Funding
+Supplementary material
+The author(s) declare that financial support was received for the
+research and/or publication of this article. QS is supported financially
+by the China Scholarship Council (CSC). JA is supported financially The Supplementary material for this article can be found online
+by German Research Foundation (DFG) through funding of the at: https://www.frontiersin.org/articles/10.3389/fclim.2025.1644481/
+COSMIC Sense project. This article was supported by the Karlsruhe full#supplementary-material
+References
+Amjad, M., Yilmaz, M. T., Yucel, I., and Yilmaz, K. K. (2020). Performance evaluation Boretti, A., and Rosa, L. (2019). Reassessing the projections of the world water
+of satellite-and model-based precipitation products over varying climate and complex development report. NPJ Clean Water. 2:15. doi: 10.1038/s41545-019-0039-9
+topography. J. Hydrol. 584:124707. doi: 10.1016/j.jhydrol.2020.124707
+Chang, Y., Qi, Y., and Wang, Z. (2024). Comprehensive evaluation of IMERG, ERA5-
+Amorim, J. D. S., Viola, M. R., Junqueira, R., Oliveira, V. A. D., and Mello, C. R. D. land and their fusion products in the hydrological simulation of three karst catchments
+(2020). Evaluation of satellite precipitation products for hydrological modeling in the in Southwest China. J. Hydrol. Regional Stud. 52:101671. doi: 10.1016/j.ejrh.2024.101671
+Brazilian Cerrado biome. Water 12:2571. doi: 10.3390/w12092571 Chen, D., Li, X., Saito, Y., Liu, J. P., Duan, Y., Liu, S., et al. (2020). Recent evolution of the
+Arnault, J., Mwanthi, A. M., Portele, T., Li, L., Rummler, T., Fersch, B., et al. (2023). Irrawaddy (Ayeyarwady) Delta and the impacts of anthropogenic activities: a review and
+Regional water cycle sensitivity to afforestation: synthetic numerical experiments for remote sensing survey. Geomorphology 365:107231. doi: 10.1016/j.geomorph.2020.107231
+tropical Africa. Front. Clim. 5:1233536. doi: 10.3389/fclim.2023.1233536 Cho, K., and Kim, Y. (2022). Improving streamflow prediction in the WRF-hydro
+Besset, M., Anthony, E. J., Dussouillez, P., and Goichot, M. (2017). The impact of model with LSTM networks. J. Hydrol. 605:127297. doi: 10.1016/j.jhydrol.2021.127297
+cyclone nargis on the ayeyarwady (irrawaddy) river delta shoreline and nearshore zone Doble, R. C., Crosbie, R. S., Smerdon, B. D., Peeters, L., and Cook, F. J. (2012).
+(myanmar): towards degraded delta resilience? Comptes. Rendus. Géoscience. 349, Groundwater recharge from overbank floods. Water Resour. Res. 48:1441. doi:
+238–247. doi: 10.1016/j.crte.2017.09.002 10.1029/2011WR011441
+Frontiers in Climate 20 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+Dorigo, W., Wagner, W., Albergel, C., Albrecht, F., Balsamo, G., Brocca, L., et al. flood peak predictions across over 1000 catchments in Great Britain. Hydrol. Earth Syst.
+(2017). ESA CCI soil moisture for improved earth system understanding: state-of-the Sci. 23, 4011–4032. doi: 10.5194/hess-23-4011-2019
+art and future directions. Remote Sens. Environ. 203, 185–215. doi:
+Lazarus, K. M., Corbett, M., Cardinale, P., Lin, N. S., Noeske, T., and Kumar, V. (2018).
+10.1016/j.rse.2017.07.001
+Strategic Environmental Assessment of the Myanmar Hydropower Sector. Washington,
+Edirisinghe, M., Alahacoon, N., Ranagalage, M., and Murayama, Y. (2023). Long‐term DC: International Finance Corporation.
+rainfall variability and trends for climate risk management in the summer monsoon
+Le, M. H., Lakshmi, V., Bolten, J., and Du Bui, D. (2020). Adequacy of satellite-derived
+region of Southeast Asia. Adv. Meteorol. 2023:2693008. doi: 10.1155/2023/2693008
+precipitation estimate for hydrological modeling in Vietnam basins. J. Hydrol.
+Ferguson, G., and Gleeson, T. (2012). Vulnerability of coastal aquifers to groundwater 586:124820. doi: 10.1016/j.jhydrol.2020.124820
+use and climate change. Nat. Clim. Chang. 2, 342–345. doi: 10.1038/nclimate1413
+Lehner, B., Verdin, K., and Jarvis, A. (2008). New global hydrography derived from
+Fersch, B., Senatore, A., Adler, B., Arnault, J., Mauder, M., Schneider, K., et al. (2020). spaceborne elevation data. EOS Trans. Am. Geophys. Union 89, 93–94. doi:
+High-resolution fully coupled atmospheric–hydrological modeling: a cross- 10.1029/2008EO100001
+compartment regional water and energy cycle evaluation. Hydrol. Earth Syst. Sci. 24, Li, D., Christakos, G., Ding, X., and Wu, J. (2018). Adequacy of TRMM satellite
+2457–2481. doi: 10.5194/hess-24-2457-2020 rainfall data in driving the SWAT modeling of Tiaoxi catchment (Taihu lake basin,
+Ficchì, A., Perrin, C., and Andréassian, V. (2016). Impact of temporal resolution of China). J. Hydrol. 556, 1139–1152. doi: 10.1016/j.jhydrol.2017.01.006
+inputs on hydrological model performance: an analysis based on 2400 flood events. J. Li, Y., Yang, M., Wan, G., Man, Y., and Wang, X. (2025). Coupled statistical analysis
+Hydrol. 538, 454–470. doi: 10.1016/j.jhydrol.2016.04.016 and hydrological simulation to evaluate the performance of satellite and reanalysis
+Gebrechorkos, S. H., Leyland, J., Dadson, S. J., Cohen, S., Slater, L., Wortmann, M., precipitation products in the Qilian Mountains, Northwest China. Clim. Dyn. 63:134.
+et al. (2024). Global-scale evaluation of precipitation datasets for hydrological modelling. doi: 10.1007/s00382-025-07607-w
+Hydrol. Earth Syst. Sci. 28, 3099–3118. doi: 10.5194/hess-28-3099-2024 Linarka, U. A., Tambunan, M. P., Kusratmoko, E., and Latifah, A. L. (2025).
+Glawion, L., Polz, J., Kunstmann, H., Fersch, B., and Chwala, C. (2025). Global spatio- “Assessing the spatiotemporal precipitation trends from ERA5-Land over Indonesia
+temporal ERA5 precipitation downscaling to km and sub-hourly scale using generative region” in IOP Conference Series: Earth and Environmental Science (Bristol, UK: IOP
+AI. NPJ Clim Atmos Sci 8:219. doi: 10.1038/s41612-025-01103-y Publishing), 012046.
+Liu, S., Wang, J., Wei, J., and Wang, H. (2021). Hydrological simulation evaluation with
+Gochis, D.J., Barlage, M., Cabell, R., Casali, M., Dougherty, E., Dugger, A., et al.
+(2025). The WRF-Hydro® Modeling System Technical Description (Version 5.4). NCAR WRF-hydro in a large and highly complicated watershed: the Xijiang River basin. J
+Hydrol. Regional Stud. 38:100943. doi: 10.1016/j.ejrh.2021.100943
+Technical Note. Available online at: https://wrf-hydro.readthedocs.io/en/latest/
+(Accessed August 27, 2025). Luo, X., Yuan, X., Guo, Z., Lu, Y., Li, C., and Peng, L. (2025). Hydrological response
+of the Irrawaddy River under climate change based on CV-LSTM model. Water 17:134.
+Gochis, D. J., Barlage, M., Cabell, R., Casali, M., Dugger, A., FitzGerald, K., et al.
+(2020). The WRF-Hydro® modeling system technical description, (Version 5.2.0). doi: 10.3390/w17040134
+NCAR Technical Note. 108. Available online at: https://ral.ucar.edu/sites/default/files/ Maina, F. Z., Siirila-Woodburn, E. R., and Vahmani, P. (2020). Sensitivity of
+public/projects/wrf-hydro/technical-description-user-guide/wrf- meteorological-forcing resolution on hydrologic variables. Hydrol. Earth Syst. Sci. 24,
+hydrov5.2technicaldescription.pdf 3451–3474. doi: 10.5194/hess-24-3451-2020
+Guo, C., Ning, N., Guo, H., Tian, Y., Bao, A., and De Maeyer, P. (2024). Does ERA5- Martens, B., Miralles, D. G., Lievens, H., Van Der Schalie, R., De Jeu, R. A.,
+land effectively capture extreme precipitation in the Yellow River Basin? Atmos. 15:1254. Fernández-Prieto, D., et al. (2017). GLEAM v3: satellite-based land evaporation and
+doi: 10.3390/atmos15101254 root-zone soil moisture. Geosci. Model Dev. 10, 1903–1925. doi:
+10.5194/gmd-10-1903-2017
+Hedley, P. J., Bird, M. I., and Robinson, R. A. (2010). Evolution of the Irrawaddy delta
+region since 1850. Geogr. J. 176, 138–149. doi: 10.1111/j.1475-4959.2009.00346.x Melsen, L. A., and Guse, B. (2019). Hydrological drought simulations: how climate
+and model structure control parameter sensitivity. Water Resour. Res. 55, 10527–10547.
+Hersbach, H., Bell, B., Berrisford, P., Hirahara, S., Horányi, A., Muñoz-Sabater, J., et al. doi: 10.1029/2019WR025230
+(2020). The ERA5 global reanalysis. Q. J. R. Meteorol. Soc. 146, 1999–2049. doi:
+10.1002/qj.3803 Messager, M. L., Lehner, B., Grill, G., Nedeva, I., and Schmitt, O. (2016). Estimating
+the volume and age of water stored in global lakes using a geo-statistical approach. Nat.
+HIC (2017). Ayeyarwady State of the Basin Assessment (SOBA) 2017: Synthesis Commun. 7:13603. doi: 10.1038/ncomms13603
+Report. Yangon, Myanmar: Hydro-Informatics Centre.
+Miralles, D. G., Holmes, T. R. H., De Jeu, R. A. M., Gash, J. H., Meesters, A. G. C.
+Higgins, S. I., Conradi, T., and Muhoko, E. (2023). Shifts in vegetation activity of A., and Dolman, A. J. (2011). Global land-surface evaporation estimated from
+terrestrial ecosystems attributable to climate trends. Nat. Geosci. 16, 147–153. doi: satellite-based observations. Hydrol. Earth Syst. Sci. 15, 453–469. doi:
+10.1038/s41561-022-01114-x 10.5194/hess-15-453-2011
+Huffman, G. J., Stocker, E. F., Bolvin, D. T., Nelkin, E. J., and Tan, J. (2024). GPM Moriasi, D. N., Arnold, J. G., Van Liew, M. W., Binger, R. L., Harmel, R. D., and
+IMERG Final Precipitation L3 1 day 0.1 degree x 0.1 degree V07 (Updated irregularly) Veith, T. L. (2007). Model evaluation guidelines for systematic quantification of accuracy
+[Dataset]. Boulder, Colorado, USA: Research Data Archive at the National Center for in watershed simulations. Trans. ASABE 50, 885–900. doi: 10.13031/2013.23153
+Atmospheric Research, Computational and Information Systems Laboratory.
+Mortey, E. M., Arnault, J., Inoussa, M. M., Madougou, S., Annor, T., Laux, P., et al.
+Humphrey, V., Berg, A., Ciais, P., Gentine, P., Jung, M., Reichstein, M., et al. (2021). (2024). Regional climate response to land cover change in tropical West Africa: a
+Soil moisture–atmosphere feedback dominates land carbon uptake variability. Nature numerical sensitivity experiment with ESA land cover data and advanced WRF-Hydro.
+592, 65–69. doi: 10.1038/s41586-021-03325-5 Front. Water 6:1372333. doi: 10.3389/frwa.2024.1372333
+Hussain, Y., Satgé, F., Hussain, M. B., Martinez-Carvajal, H., Bonnet, M. P., Mtibaa, S., and Asano, S. (2022). Hydrological evaluation of radar and satellite gauge-
+Cárdenas-Soto, M., et al. (2018). Performance of CMORPH, TMPA, and PERSIANN merged precipitation datasets using the SWAT model: case of the Terauchi catchment
+rainfall datasets over plain, mountainous, and glacial regions of Pakistan. Theor. Appl. in Japan. J. Hydrol. Regional Stud. 42:101134. doi: 10.1016/j.ejrh.2022.101134
+Climatol. 131, 1119–1132. doi: 10.1007/s00704-016-2027-z
+Muñoz-Sabater, J., Dutra, E., Agustí-Panareda, A., Albergel, C., Arduini, G.,
+Jam-Jalloh, S. U., Liu, J., Wang, Y., and Liu, Y. (2024). Coupling WRF with HEC-HMS Balsamo, G., et al. (2021). ERA5-land: a state-of-the-art global reanalysis dataset for land
+and WRF-hydro for flood forecasting in typical mountainous catchments of northern applications. Earth Syst. Sci. Data 13, 4349–4383. doi: 10.5194/essd-13-4349-2021
+China. Nat. Hazards Earth Syst. Sci. 24, 3155–3172. doi: 10.5194/nhess-24-3155-2024 Nash, J. E., and Sutcliffe, J. V. (1970). River flow forecasting through conceptual models
+Jia, Y., Li, C., Yang, H., Yang, W., and Liu, Z. (2022). Assessments of three part I—a discussion of principles. J. Hydrol. 10, 282–290. doi:
+evapotranspiration products over China using extended triple collocation and water 10.1016/0022-1694(70)90255-6
+balance methods. J. Hydrol. 614:128594. doi: 10.1016/j.jhydrol.2022.128594 Ndiaye, A., Arnault, J., Mbaye, M. L., Sy, S., Camara, M., Lawin, A. E., et al. (2024).
+Jiang, Q., Li, W., Fan, Z., He, X., Sun, W., Chen, S., et al. (2021). Evaluation of the ERA5 Potential contribution of land cover change on flood events in the Senegal River basin.
+reanalysis precipitation dataset over Chinese mainland. J. Hydrol. 595:125660. doi: Front. Water 6:1447577. doi: 10.3389/frwa.2024.1447577
+10.1016/j.jhydrol.2020.125660 Nie, Y., and Sun, J. (2020). Evaluation of high-resolution precipitation products over
+Khadka, A., Wagnon, P., Brun, F., Shrestha, D., Lejeune, Y., and Arnaud, Y. (2022). Southwest China. J. Hydrometeorol. 21, 2691–2712. doi: 10.1175/JHM-D-20-0045.1
+Evaluation of ERA5-land and HARv2 reanalysis data at high elevation in the upper Ochoa‐Rodriguez, S., Wang, L. P., Willems, P., and Onof, C. (2019). A review of radar‐
+Dudh Koshi basin (Everest region, Nepal). J. Appl. Meteorol. Climatol. 61, 931–954. doi: rain gauge data merging methods and their potential for urban hydrological applications.
+10.1175/JAMC-D-21-0091.1 Water Resour. Res. 55, 6356–6391. doi: 10.1029/2018WR02333
+Kumar, A., Ramsankaran, R. A. A. J., Brocca, L., and Muñoz-Arriola, F. (2021). A Pang, Z., Wei, Q., Liu, J., Fu, J., Li, L., and Cao, D. (2019). Remote Sensing Investigation
+simple machine learning approach to model real-time streamflow using satellite inputs: of Land Use Status of Irrawaddy River Basin. Yokohama, Japan: IGARSS 2019–2019
+demonstration in a data scarce catchment. J. Hydrol. 595:126046. doi: IEEE International Geoscience and Remote Sensing Symposium, 6409–6412.
+10.1016/j.jhydrol.2021.126046
+Phy, S. R., Arias, M. E., Lee, E., Jayasinghe, S., Laverde-Barajas, M., and Koster, R. D.
+Lane, R. A., Coxon, G., Freer, J. E., Wagener, T., Johnes, P. J., Bloomfield, J. P., et al. (2024). Recent streamflow variability linked to climate, dam operations, and land cover
+(2019). Benchmarking the predictive capability of hydrological models for river flow and change in the Irrawaddy River, Southeast Asia [Preprint]. SSRN. Available online at:
+Frontiers in Climate 21 frontiersin.org
+Sun et al. 10.3389/fclim.2025.1644481
+https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5286858 (Accessed August using a novel forward sensitivity method (FSM) approach. Water Resour. Res.
+27, 2025). 58:e2021WR031092. doi: 10.1029/2021WR031092
+Preimesberger, W., Scanlon, T., Su, C. H., Gruber, A., and Dorigo, W. (2020). Wang, N., Liu, W., Sun, F., Yao, Z., Wang, H., and Liu, W. (2020). Evaluating satellite-
+Homogenization of structural breaks in the global ESA CCI soil moisture multisatellite based and reanalysis precipitation datasets with gauge-observed data and hydrological
+climate data record. IEEE Trans. Geosci. Remote Sens. 59, 2845–2862. doi: modeling in the Xihe River basin, China. Atmos. Res. 234:104746. doi:
+10.1109/TGRS.2020.3012896 10.1016/j.atmosres.2019.104746
+Qing, Y., Wang, S., Ancell, B. C., and Yang, Z. L. (2022). Accelerating flash droughts Warrach-Sagi, K., Ingwersen, J., Schwitalla, T., Troost, C., Aurbacher, J., Jach, L., et al.
+induced by the joint influence of soil moisture depletion and atmospheric aridity. Nat. (2022). Noah-MP with the generic crop growth model Gecros in the WRF model: effects
+Commun. 13:1139. doi: 10.1038/s41467-022-28752-4 of dynamic crop growth on land-atmosphere interaction. J. Geophys. Res. Atmos.
+127:e2022JD036518. doi: 10.1029/2022JD036518
+Renard, B., Kavetski, D., Kuczera, G., Thyer, M., and Franks, S. W. (2010).
+Understanding predictive uncertainty in hydrologic modeling: the challenge of Wedajo, G. K., Muleta, M. K., and Awoke, B. G. (2021). Performance evaluation of
+identifying input and structural errors. Water Resour. Res. 46:W05521. doi: multiple satellite rainfall products for Dhidhessa River basin (DRB), Ethiopia. Atmos.
+10.1029/2009WR008328 Meas. Tech. 14, 2299–2316. doi: 10.5194/amt-14-2299-2021
+Rodell, M., Houser, P. R., Jambor, U. E. A., Gottschalck, J., Mitchell, K., Meng, C. J., Wetterhall, F., He, Y., Cloke, H., and Pappenberger, F. (2011). Effects of temporal
+et al. (2004). The global land data assimilation system. Bull. Am. Meteorol. Soc. 85, resolution of input precipitation on the performance of hydrological forecasting. Adv.
+381–394. doi: 10.1175/BAMS-85-3-381 Geosci. 29, 21–25. doi: 10.5194/adgeo-29-21-2011
+Rogelis, M. C., and Werner, M. (2018). Streamflow forecasts from WRF precipitation White, R. H., Anderson, S., Booth, J. F., Braich, G., Draeger, C., Fei, C., et al. (2023).
+for flood early warning in mountain tropical areas. Hydrol. Earth Syst. Sci. 22, 853–870. The unprecedented Pacific northwest heatwave of June 2021. Nat. Commun. 14:727. doi:
+doi: 10.5194/hess-22-853-2018 10.1038/s41467-023-36289-3
+Rummler, T., Arnault, J., Gochis, D., and Kunstmann, H. (2019). Role of lateral Wyatt, B. M., Ochsner, T. E., Krueger, E. S., and Jones, E. T. (2020). In-situ soil
+terrestrial water flow on the regional water cycle in a complex terrain region: moisture data improve seasonal streamflow forecast accuracy in rainfall-dominated
+investigation with a fully coupled model system. J. Geophys. Res. Atmos. 124, 507–529. watersheds. J. Hydrol. 590:125404. doi: 10.1016/j.jhydrol.2020.125404
+doi: 10.1029/2018JD029004
+Xie, J., Liu, X., Jasechko, S., Berghuijs, W. R., Wang, K., Liu, C., et al. (2024). Majority
+Rummler, T., Wagner, A., Arnault, J., and Kunstmann, H. (2022). Lateral terrestrial of global river flow sustained by groundwater. Nat. Geosci. 17, 770–777. doi:
+water fluxes in the LSM of WRF-hydro: benefits of a 2D groundwater representation. 10.1038/s41561-024-01483-5
+Hydrol. Process. 36:e14510. doi: 10.1002/hyp.14510
+Xie, W., Yi, S., Leng, C., Xia, D., Li, M., Zhong, Z., et al. (2022). The evaluation of
+Salazar-Martínez, D., Holwerda, F., Holmes, T. R., Yépez, E. A., Hain, C. R., IMERG and ERA5-land daily precipitation over China with considering the influence
+Alvarado-Barrientos, S., et al. (2022). Evaluation of remote sensing-based of gauge data bias. Sci. Rep. 12:8085. doi: 10.1038/s41598-022-12307-0
+evapotranspiration products at low-latitude eddy covariance sites. J. Hydrol. 610:127786.
+Xu, F., Guo, B., Ye, B., Ye, Q., Chen, H., Ju, X., et al. (2019). Systematical evaluation of
+doi: 10.1016/j.jhydrol.2022.127786
+GPM IMERG and TRMM 3B42V7 precipitation products in the Huang-Huai-Hai plain,
+Shuai, P., Chen, X., Mital, U., Coon, E. T., and Dwivedi, D. (2022). The effects of spatial China. Remote Sens 11:697. doi: 10.3390/rs11060697
+and temporal resolution of gridded meteorological forcing on watershed hydrological
+Xu, Y., Lin, K., Hu, C., Wang, S., Wu, Q., Zhang, J., et al. (2024). Interpretable machine
+responses. Hydrol. Earth Syst. Sci. 26, 2245–2276. doi: 10.5194/hess-26-2245-2022
+learning on large samples for supporting runoff estimation in ungauged basins. J. Hydrol.
+Sirisena, T. A. J. G., Maskey, S., Bamunawala, J., and Ranasinghe, R. (2021). Climate 639:131598. doi: 10.1016/j.jhydrol.2024.131598
+change and reservoir impacts on 21st-century streamflow and fluvial sediment loads in
+Yang, Y., Wang, G., Wang, L., Yu, J., and Xu, Z. (2014). Evaluation of gridded
+the Irrawaddy River, Myanmar. Front. Earth Sci. 9:644527. doi: 10.3389/feart.2021.644527
+precipitation data for driving SWAT model in area upstream of three gorges reservoir.
+Song, X., Zhang, J., Zhan, C., Xuan, Y., Ye, M., and Xu, C. (2015). Global sensitivity PLoS One 9:e112725. doi: 10.1371/journal.pone.0112725
+analysis in hydrological modeling: review of concepts, methods, theoretical framework,
+Yu, T., Bao, A., Zhang, J., Tu, H., Chen, B., De Maeyer, P., et al. (2023). Evaluating
+and applications. J. Hydrol. 523, 739–757. doi: 10.1016/j.jhydrol.2015.02.013
+surface soil moisture characteristics and the performance of remote sensing and
+Taft, L., and Evers, M. (2016). A review of current and possible future human–water analytical products in Central Asia. J. Hydrol. 617:128921. doi: 10.1016/j.
+dynamics in Myanmar's river basins. Hydrol. Earth Syst. Sci. 20, 4913–4928. doi: jhydrol.2022.128921
+10.5194/hess-20-4913-2016
+Yu, L., Qiu, G. Y., Yan, C., Zhao, W., Zou, Z., Ding, J., et al. (2022). A global terrestrial
+Tang, G., Clark, M. P., Papalexiou, S. M., Ma, Z., and Hong, Y. (2020). Have satellite evapotranspiration product based on the three-temperature model with fewer input
+precipitation products improved over last two decades? A comprehensive comparison parameters and no calibration requirement. Earth Syst. Sci. Data 14, 3673–3693. doi:
+of GPM IMERG with nine satellite and reanalysis datasets. Remote Sens. Environ. 10.5194/essd-14-3673-2022 2022.
+240:111697. doi: 10.1016/j.rse.2020.111697
+Zhang, Z., Laux, P., Baade, J., Arnault, J., Wei, J., Wang, X., et al. (2023). Impact of alternative
+Troin, M., Arsenault, R., Martel, J. L., and Brissette, F. (2018). Uncertainty of soil data sources on the uncertainties in simulated land-atmosphere interactions. Agric. For.
+hydrological model components in climate change studies over two Nordic Quebec Meteorol. 339:109565. doi: 10.1016/j.agrformet.2023.109565
+catchments. J. Hydrometeorol. 19, 27–46. doi: 10.1175/JHM-D-17-0002.1
+Zhang, Y., Ye, A., Li, J., Nguyen, P., Analui, B., Hsu, K., et al. (2025). Improve
+United Nations. (2024). Myanmar flood situation report 3 (27 September 2024). streamflow simulations by combining machine learning pre-processing and post-
+United Nations in Myanmar. Available online at: https://myanmar.un.org/en/279958- processing. J. Hydrol. 655:132904. doi: 10.1016/j.jhydrol.2025.132904
+myanmar-flood-situation-report-3-27-september-2024 (Accessed March 15, 2025)
+Zhao, Y., Xu, C., Liu, Y., An, W., and Guo, Z. (2023). Irrawaddy River experienced
+Varlas, G., Katsafados, P., Papadopoulos, A., and Korres, G. (2018). Implementation of more frequent hydrological drought events with global warming: evidence from a 400-
+a two-way coupled atmosphere-ocean wave modeling system for assessing air-sea year tree ring oxygen isotope record. Catena 232:107455. doi:
+interaction over the Mediterranean Sea. Atmos. Res. 208, 201–217. doi: 10.1016/j.catena.2023.107455
+10.1016/j.atmosres.2017.08.019
+Zhu, S., Li, Z., Chen, M., Wen, Y., Gao, S., Zhang, J., et al. (2024). How has the latest
+Visweshwaran, R., Ramsankaran, R. A. A. J., Eldho, T. I., and Lakshmivarahan, S. IMERG V07 improved the precipitation estimates and hydrologic utility over CONUS
+(2022). Sensitivity-based soil moisture assimilation for improved streamflow forecast against IMERG V06? J. Hydrol. 645:132257. doi: 10.1016/j.jhydrol.2024.132257
+Frontiers in Climate 22 frontiersin.org

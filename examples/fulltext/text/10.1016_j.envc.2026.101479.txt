@@ -1,0 +1,972 @@
+https://doi.org/10.1016/j.envc.2026.101479
+
+Enhancing flood susceptibility mapping through integration of nature-inspired metaheuristic algorithms and machine learning
+
+Mohammadreza
+Hassanvand
+Writing – original draft
+Visualization
+Validation
+Software
+Methodology
+Investigation
+Formal analysis
+Data curation
+Conceptualization
+
+Aaron Carlo
+Zecchin
+Writing – review & editing
+Supervision
+Methodology
+Conceptualization
+
+⁎
+
+Graeme C
+Dandy
+Writing – review & editing
+Supervision
+Methodology
+Conceptualization
+
+Adelaide University, Adelaide, SA, Australia
+
+Adelaide University
+Adelaide
+SA
+Australia
+
+Adelaide University, Adelaide, SA Australia
+
+⁎
+Corresponding author.
+
+Floods represent a hazardous natural disaster, and their frequency is anticipated to rise because of climate change. The first step to create strategies for mitigation and minimize damage is to identify the distribution of flood susceptibility (FS), throughout a region. FS refers to the probability of flooding occurring in a particular area and is relies on the analysis of past data. involves a dual process of using a ML Algorithm combined with an Optimisation Algorithms to enhance the accuracy, efficiency, and scalability of predictions. This study proposes several novel hybrid models to determine FS, based on the optimization of several ML algorithms [random forest (RF) and natural gradient boost (NGBoost)] using different meta-heuristic algorithms [genetic algorithm (GA), Dingo optimization algorithm (DOA) and differential evolution (DE)]. The suggested hybrid models were developed using flood inventory maps and twelve conditioning factors for training. The receiver operator characteristics curve (ROC) and statistical metrics were used to assess the validation of the models. It was demonstrated that all models performed strongly, achieving an area under the curve (AUC) value > 0.93. Among them, the RF-DOA model emerged as the most accurate, while the RF-DE model also showed strong performance. These findings suggest that the models are quite reliable in forecasting FS, though there are some minor differences in how they perform on certain measures. However, the RF-GA model proved to be the highest performer in terms of computational efficiency. The analysis revealed that river density has the most significant influence across all models in forecasting FS. This study highlighted that the six optimised models were highly effective in identifying regions at risk of flooding, which is of great help to emergency management decision makers. As such, the prepared FS map can serve as a valuable tool for informing strategies for reducing flood hazard risk.
+
+Graphical abstract
+
+Image, graphical abstract
+
+Keywords
+
+Flood susceptibility
+
+Machine learning
+
+Natural gradient boost
+
+Random forest
+
+Meta heuristic algorithm
+
+Data availability
+
+Data will be made available on request.
+
+Acronyms
+
+BC
+
+Artificial Bee Colony
+
+AHP
+
+Analytical Hierarchy Process
+
+ANN
+
+Artificial Neural Network
+
+AUC
+
+Area Under Curve
+
+BRT
+
+Boosted Regression Trees
+
+DE
+
+Differential Evolution
+
+DOA
+
+Dingo Optimization Algorithm
+
+DT
+
+Decision Tree
+
+EBF
+
+Evidential Belief Function
+
+EDAS
+
+Evaluation based on Distance from Average Solution
+
+FN
+
+False Negative
+
+FP
+
+False Positive
+
+FR
+
+Frequency Ratio
+
+FS
+
+Flood Susceptibility
+
+FSM
+
+Flood Susceptibility Modelling
+
+GA
+
+Genetic Algorithm
+
+GCPs
+
+Ground Control Points
+
+IV
+
+Information Value
+
+KNN
+
+K-Nearest Neighbour
+
+LR
+
+Logistic Regression
+
+LULC
+
+Land Use / Land Cover
+
+MAE
+
+Mean Absolute Error
+
+MCDA
+
+Multi-Criteria Decision Analysis
+
+MCDM
+
+Multi-Criteria Decision Making
+
+NB
+
+Naïve Bayes
+
+NDMI
+
+Normalized Difference Moisture Index
+
+NDVI
+
+Normalized Difference Vegetation Index
+
+NGBoost
+
+Natural Gradient Boosting
+
+PCA
+
+Principal Component Analysis
+
+RF
+
+Random Forest
+
+RMSE
+
+Root Mean Square Error
+
+ROC
+
+Receiver Operating Characteristic
+
+RS-GIS
+
+Remote Sensing – Geographic Information System
+
+SAW
+
+Simple Additive Weighting
+
+SPI
+
+Stream Power Index
+
+SVC
+
+Support Vector Classifier
+
+SVM
+
+Support Vector Machine
+
+TN
+
+True Negative
+
+TOPSIS
+
+Technique for Order Preference by Similarity to Ideal Solution
+
+TP
+
+True Positive
+
+TWI
+
+Topographic Wetness Index
+
+VIF
+
+Variance Inflation Factor
+
+VIKOR
+
+viIekriterijumsko kompromisno rangiranje
+
+WoE
+
+Weight of Evidence
+
+1
+
+Introduction
+
+Globally, floods rank as the most prevalent natural disaster, leading to substantial economic impacts and the highest mortality rates compared to other calamities ( Costache and Bui, 2019 ; Li et al., 2020 ; Plataridis and Mallios, 2023 ). They often stem from severe weather conditions like heavy rainfall or storm surges and are sometimes instigated by events ( Wahl et al., 2015 ). Flooding is expected to increase in the next decades due to climate change, population growth, and changes in LU/LC ( Wheater and Evans, 2009 ; Wilby and Keenan, 2012 ; Hammami et al., 2019 ). Therefore, exploring ways to mitigate flood-related losses stands as a crucial research priority. FS refers to the probability of a flood occurring and is affected by many factors ( Nguyen, 2022 ). Mapping FS functions as a valuable tool for identifying high-risk areas prone to floods, enabling better preparedness and indirectly minimizing flood-related losses ( Choubin et al., 2019 ; Li and Hong, 2023 ; Saha et al., 2021 ). Therefore, FS modelling has become a significant focus of research worldwide ( Malik et al., 2021 ).
+
+The primary objective of FS mapping is to categorize a geographical area into zones with differing levels of flood risk ( Saleh et al., 2020 ). The core concept behind modelling FS involves establishing a predictive model based on the correlation between flood incidents and various influencing factors. This model infers FS, enabling the creation of spatial distribution maps ( Ali et al., 2020 ; Liu et al., 2022 ). Various approaches have been utilised extensively to evaluate FS such as physically-based models ( Swain et al., 2020 ), multi-criteria decision-making (MCDM) ( Chaulagain et al., 2023 ), statistical approaches ( Liu et al., 2021 ), and artificial intelligence methods ( Band et al., 2020 ; Fang et al., 2021 ; Islam et al., 2021 ).
+
+Physically-based models play a crucial role in flood prediction. However, they typically demand a vast amount of input data, such as hydrological parameters, river network geometry and topographical details ( Ji et al., 2012 ). Moreover, research indicates that these models are prone to errors and inherent uncertainties ( Chen et al., 2016 ). Additionally, they face challenges in precisely simulating the intricate physical dynamics of water flow ( do Carmo, 2020 ). Physically-based models used for susceptibility flood are 1D ( Fan et al., 2017 ), 2D hydrodynamic ( Ferrari et al., 2019 ), and 3D hydrodynamic ( Abdurrasheed et al., 2019 ) models.
+
+Multi-criteria decision analysis methods (MCDA) are employed when multiple criteria require consideration. In MCDA, decision-makers assess and assign weights to evaluation criteria to guide their selection among different alternatives. MCDA methods commonly utilized include the analytical hierarchy process (AHP), which stands out as one of the most popular methods ( Shekar and Mathew, 2023 ); techniques for the ordering of preferences by similarity to the ideal solution (TOPSIS) ( Mitra et al., 2023 ); the viIekriterijumsko kompromisno rangiranje (VIKOR) algorithm ( Anand and Pradhan, 2023 ); Evaluation based on Distance from Average Solution (EDAS) ( Mitra and Das, 2023 ) and Simple Additive Weighting (SAW) ( Khosravi et al., 2019 ) are methods that rely on expert judgment to assign weights to various factors, making them inherently subjective and dependent on the specific domain of study ( Salimi et al., 2020 ).
+
+Statistical approaches are utilised to analyse the relationship between floods and contributing factors. Common statistical techniques for susceptibility assessment include Frequency Ratio (FR) ( Paul et al., 2019 ), Weight of Evidence (WoE) ( Azadi et al., 2020 ), Information Value (IV) ( Wubalem et al., 2021 ), Evidential Belief Function (EBF), and Logistic Regression (LR) ( Chowdhuri et al., 2020 ), partial mutual information (PMA) ( Bowden et al., 2005 ; Bowden et al., 2005 ) and principal component analysis (PCA) ( Abdrabo et al., 2023 ).
+
+However, MCDA and Statistical models often struggle to achieve high performance due to the complexity inherent in representing the flooding problem ( Costache and Bui, 2019 ). Hence, artificial intelligence, particularly machine learning (ML), has been integrated into FS studies to efficiently process and analyse vast and intricate datasets ( Plataridis and Mallios, 2023 ). A key advantage of ML models for FS estimation is their capacity to learn patterns directly from data, avoiding reliance on pre-established assumptions ( Jaafari et al., 2019 ). Various ML models have been employed for this task, notably Support Vector Machines (SVMs) ( ( Tehrany et al., 2019 ; Nachappa et al., 2020 ; Özdemir et al., 2023 ), K-nearest neighbours (KNN) ( Prasad et al., 2022 ; Adnan et al., 2023 ) and decision tree (DT) ( Chen et al., 2020 ; Nguyen et al., 2022 ; Seydi et al., 2023 ). Moreover, many ensemble models utilized including random forest (RF) ( Tang et al., 2020 ; Ghanim et al., 2023 ; Hasanuzzaman et al., 2022 ), Extreme Gradient Boosting (XGBoost) ( Chen et al., 2020 ; Ghosh et al., 2022 ; Aydin and Iban, 2023 ; Hasan et al., 2023 ) and adaboost ( Habibi et al., 2023 ; Sundar and Kundapura, 2023 ).
+
+The Gorganrood region, located in the northeastern part of Iran, is highly prone to flood hazards due to its distinct physiographic ( Rahmati and Pourghasemi, 2017 ; Omidvar and Khodaei, 2008 ). The basin exhibits significant elevation differences, with mountainous terrain in the upper watershed and low-lying areas converging toward the central river system. These conditions intensify runoff processes and make the area particularly vulnerable, underscoring the necessity for detailed flood-susceptibility research in this region.While predicting flood-prone areas still presents challenges, advancements in ensemble ML and feature selection algorithms aim to enhance prediction accuracy ( Mehravar et al., 2023 ; Habibi et al., 2023 ). For FS mapping, previous studies have employed various ML algorithms and innovative ensemble techniques. Hybrid ML models have recently emerged as powerful tools (Prasad et al., 2022), recognized for their enhanced ability to improve predictive models, particularly those dealing with high-dimensional data, more efficiently. Despite these developments, most existing studies remain deterministic, lack model-based uncertainty quantification, and rarely compare probabilistic versus point-estimate models within the same optimisation framework. To address this gap, the present study evaluates three hypotheses: (H1) meta-heuristic optimisation (GA, DE, DOA) improves the predictive performance of both RF and NGBoost compared to their default configurations; (H2) NGBoost, through its probabilistic modelling framework, achieves competitive or superior predictive performance relative to RF while providing additional uncertainty information.; and (H3) DOA achieves equal or superior optimisation performance relative to GA and DE, demonstrating its potential as a new optimisation tool for hydrological modelling.
+
+In this study, six hybrid ensemble ML models for FS assessment were evaluated. Hybrid models that integrate multiple individual learners have consistently outperformed standalone models in numerous studies (Costache and Bui, 2019). Moreover, when ML models are integrated with meta-heuristic optimisation algorithms, their convergence behaviour, parameter tuning, and predictive reliability typically improve. Here, two ensemble learners (RF and NGBoost) were optimised using three meta-heuristic algorithms: GA, DE, and DOA. RF is a well-established, robust benchmark model widely used in FS research due to its high accuracy. However, NGBoost provides a probabilistic framework that generates full predictive distributions rather than single deterministic values, enabling explicit uncertainty quantification. To the best of our knowledge, NGBoost has not previously been combined with meta-heuristic optimisation in FS mapping, marking a novel methodological advancement. Additionally, this research constitutes the first hydrological application of the DOA.
+
+A comparison is also conducted between the probabilistic NGBoost, which generates full predictive distributions, and a point-estimate model RF, which produces only single deterministic predictions. This comparison enables an evaluation of whether probability-based predictions offer advantages over conventional deterministic approaches for flood-susceptibility assessment.
+
+The integration of NGBoost with evolutionary optimisation is theoretically and practically motivated. NGBoost’s performance is sensitive to multiple hyperparameters, and its training objective is non-convex. Population-based meta-heuristic algorithms such as GA and DE are well-suited to exploring high-dimensional, non-linear search spaces and avoiding local minima more effectively than gradient-based approaches. Their integration therefore enhances convergence stability and predictive reliability, resulting in more robust susceptibility surfaces and improved model generalisation. Finally, model performance is evaluated using multiple metrics and repeated holdout validation, and the resulting susceptibility and uncertainty maps are analysed to provide new insight into flood-prone areas in the Gorganrood basin.
+
+2
+
+Methodology
+
+This section outlines the proposed methodology for the computation of the FS map. Firstly, an overview of the process workflow is outlined in Section 2.1 . This is followed by a description of input selection. Next, the innovative ML techniques and optimisation methods that are employed are outlined. Finally, the validation metrics involved in this study are outlined.
+
+2.1
+
+Workflow
+
+The workflow for the proposed computation of FS is given in Fig. 1
+. Step 1 involves gathering and processing selected datasets relevant to FS for the given study area. These are termed the flood conditioning factors and they are selected based on the fact that they can be logically inferred to influence flooding dynamics. For example: (a) topography, which determines water flow patterns over the landscape; (b) proximity to water bodies, with areas near rivers or lakes being more susceptible to overflow during heavy precipitation; and (c) upstream runoff and slope gradient, where steeper slopes lead to faster runoff and potential flash floods. The second step involves preprocessing the input data to establish correlations between input and output variables and determine their suitability as conditioning factors. This process involves using input selection metrics, such as the Pearson correlation coefficient, mutual information, variance inflation factor (VIF) and redundancy assessment, to identify relevant variables. In Step 2, ensemble models are optimised with meta-heuristic algorithms. These algorithms are designed to efficiently navigate large and complex search spaces, thereby enhancing the performance of the ensemble models. In Step 3, the performance of all models are validated. This involves assessing the accuracy, reliability, and robustness of each model in predicting FS. The culmination of this step is the creation of a detailed FS map, providing critical insights for risk management and mitigation strategies.
+
+2.2
+
+Case study
+
+The study area, located in the northeastern region of Iran, involves three provinces, Golestan, Semnan and North Khorasan, which comprise a total area of 662.14 km 2 . Its geographical coordinates range from 37°15′ N to 37°30′ N in Latitude and from 55°30′ E to 56°50′ E in Longitude encompassing the Gorganrood watershed ( Fig. 2
+), The elevation within this study area varies from 156 m to 2347 m above mean sea level. Additionally, the range of the average annual precipitation is between 372 and 738 mm. The station shows a mean discharge of 2.44 m³/s with a standard deviation of 3.36 m³/s, indicating substantial flow variability driven by short-duration, high-intensity rainfall and rapid runoff generation ( Ghorbani et al., 2023 ).
+
+While natural factors such as rainfall and slope are essential in influencing flood occurrences, human factors, particularly changes in land use, are also important. Accurate assessment of spatial vulnerability to flooding is necessary to develop effective flood mitigation strategies in flood-prone areas.
+
+Previous research in the region ( Sundar and Kundapura, 2023 ; Farhadi and Najafzadeh, 2021 ) consistently reports long-tailed flow distributions and occasional extreme events, consistent with the major historical floods recorded in 2002, 2008, 2014, and 2020. Also, Rahmati and Pourghasemi, 2017 ( Sundar and Kundapura, 2023 ) identified elevation, slope and distance to river characteristics as consistently dominant predictors of flooding across the region. These hydrological patterns help contextualize the FS hotspots identified in our modelling results. Also, they have caused deforestation, soil erosion, landslides, and pollution of water sources. To decrease future damage, it is essential to assess flood risk. Given the constant risk of floods and the vulnerability of the region’s natural resources, it's essential to take proactive measures to prevent such disasters in this area ( Farhadi and Najafzadeh, 2021 ) ( Fig. 3
+).
+
+2.3
+
+Data preparation
+
+In this section, a summary of the data preparation process for FS analysis ( Fig. 1 ) is described. This highlights the gathering, transforming, and integration of the data to assess areas at risk of flooding. By gathering comprehensive data on factors such as hydrology, topography, land use, and historical flood records, this step aims to provide a solid basis for identifying areas prone to flooding and understanding the factors contributing to FS. Moreover, Table 1
+presents the principal data sources for the variables employed in this study.
+
+Ultimately, the goal is to create a robust dataset that will support accurate modelling and mapping of FS in the given area.
+
+2.3.1
+
+Flood inventory
+
+Flood inventory mapping involves the identification, characterization, and documentation of past flood events within a given area. This process typically includes collecting and analysing historical flood data from a range of sources, including satellite imagery, aerial photography, ground surveys, and historical records.
+
+Flood inventory mapping is crucial for understanding the correlation between floods and their underlying causes. It stands as a pivotal necessity within the FS Modelling (FSM) framework ( Arabameri et al., 2019 ). Various techniques are employed to create these inventories, although their selection hinges upon some factors. Factors like the environmental conditions prevalent in the study area, the specific research objectives, and the availability of Remote Sensing-Geographic Information System (RS-GIS) data significantly influence the chosen methodological approach ( Ruidas et al., 2022 ). In this study, the flood inventory was developed based on the single documented historical flood events that occurred within the study watershed.
+
+In FS modelling, the number of observed flood locations is typically much lower than the number of non-flooded areas, which can lead to significant class imbalance and biased model learning. To address this, we constructed a balanced inventory dataset consisting of 402 points, including 201 flood points (derived from documented historical flood events) and 201 non-flood points. The non-flood points were generated through stratified random sampling across the watershed while enforcing a minimum spatial separation from known flood locations to prevent spatial autocorrelation bias and artificial clustering around rivers.
+
+Balancing the dataset in this way prevents the models from being biased toward the majority class and improves classification stability. No oversampling or under sampling was required because the dataset was already balanced (1:1). Class weighting was therefore not applied. To further reduce the risk of overfitting emerging from limited sample size, all models were trained and evaluated using repeated holdout validation (10 repetitions), and results are reported as mean ± standard deviation, which provides a more robust assessment of model variability and generalisation.
+
+2.3.2
+
+Flood conditioning factors
+
+The occurrence of a flood in a particular watershed is influenced by both hydro-meteorological factors and the geomorphological features of the watershed ( Bui et al., 2019 ). Hence, it becomes crucial to identify the contributing factors behind floods and their direct correlation with the occurrences of such events ( Khosravi et al., 2016 ). These variables represent the model's independent factors and serve as input data to the ML training. It is critical to carefully select these factors (refer to Section 2.3 ) as they play an important role in identifying susceptible zones. Excess variables introduce 'noise,' thereby decreasing the model's effectiveness ( Plataridis and Mallios, 2023 ; Bui et al., 2020 ). This noise can arise from variables that have no influence on FS or from interactions between variables that are not relevant in the given context.
+
+The identification of factors crucial for FS analysis hinges on several key considerations: data availability, comprehensive literature review, and the unique characteristics of the study area. Access to relevant data sets, ranging from historical flood records to environmental variables is essential. Furthermore, a comprehensive examination of previous studies ( Chapi et al., 2017 ; Tehrany et al., 2014 ; Tehrany et al., 2015 ) offers valuable insights into established methodologies, critical variables, and optimal approaches for assessing FS. Additionally, a nuanced understanding of the specific characteristics and vulnerabilities of the study area, including its topography, land use patterns, and hydrological dynamics, ensures that the analysis is finely tuned to the local context. By integrating these elements, researchers can effectively identify the essential factors necessary for accurate FS modelling and risk assessment within the scientific framework. These factors are represented as thematic maps, generated as raster layers in spatial software, such as ARCGIS.
+
+Within this study, to ensure consistency and reduce computation time, the conditioning factors are required to be resampled at a consistent spatial resolution. This conversion enables the association of each flood location with specific factor values are assigned according to their coordinates. For the Case Study to be considered in this paper (outlined in Section 2.2 in greater detail), twelve factors in total were selected and categorized into three groups: topographical, hydrological, and environmental (these factors are shown in Fig. 4
+). Drainage Density was not included as a conditioning factor because its hydrological behaviour is already represented by the variable River Density which describes the structure and spatial distribution of the drainage network. Some research ( Yang et al., 2025 ) shows that drainage density, stream length, and river-network density are strongly interrelated and often redundant. Including Drainage Density alongside River Density would therefore introduce multicollinearity and duplicate information within the model.
+
+The topographic factors include:
+
+•
+
+Elevation. Elevation signifies the height above mean sea level, interlinked with the climatic dynamics of the study area, making it pivotal in FS evaluations ( Shafizadeh-Moghadam et al., 2018 ). Higher altitudes typically indicate the likelihood of flooding is reduced because runoff is directed downstream within the basin.
+
+•
+
+Slope. Slope refers to the steepness of a surface. How much elevation changes over a given horizontal distance ( Alam et al., 2021 ).
+
+•
+
+Aspect. Aspect defines the direction a slope faces on earth surface, measured in degree ( Nachappa et al., 2020 ).
+
+The hydrological factors include:
+
+•
+
+Distance from river. River networks and comprising rivers serve as primary channels for flood discharge, rendering nearby areas more susceptible to flooding events ( Fang et al., 2021 ).
+
+•
+
+River direction. River direction is shaped by the topography of the surrounding landscape. Governed by the force of gravity, rivers naturally flow from higher elevations to lower ones. The contours of the terrain, such as hills, mountains, and valleys, play a pivotal role in guiding the river along its journey as it seeks the lowest possible point.
+
+•
+
+TWI. The Topographic Wetness Index (TWI) estimates water accumulation based on terrain and gravity, with higher values indicating greater flood risk ( Khosravi et al., 2019 ; Beven and Kirkby, 1979 ).
+
+•
+
+SPI. The Stream Power Index (SPI) assesses the erosive potential of the river. An elevated SPI value indicates a greater susceptibility to erosion, with regions possessing lower values being prone to receiving this intensified flow, thereby raising the likelihood of flooding ( Saber et al., 2022 ).
+
+The climatic factors include:
+
+•
+
+Rainfall. Rainfall is a crucial contributor to flooding, as its volume, duration, and intensity significantly determine the risk and severity of floods in a specific region ( Hassanvand et al., 2018 ).
+
+The environmental and urban factors include:
+
+•
+
+Land use. Land Use/Land Cover (LULC) influences runoff, infiltration, and evapotranspiration, playing a key role in flooding. Areas with dense vegetation have lower runoff, whereas urban regions, with limited soil infiltration, experience higher runoff ( Hammami et al., 2019 ).
+
+•
+
+NDVI: The normalized difference vegetation index is a numerical indicator which used in remote sensing to evaluate and monitor the density and health of vegetation ( Ali et al., 2020 ; Pettorelli et al., 2005 ).
+
+The geological factors include:
+
+•
+
+Lithology. The varying soil and rock types significantly influence permeability, thus playing a crucial role in hydrological processes like runoff quantity, rate, and sediment generation ( Wang et al., 2019 ; Saha et al., 2021 )
+
+2.4
+
+Data normalization
+
+Since the conditioning factors used in this study were measured in different units and exhibited varying numerical ranges, a normalization procedure was applied to ensure balanced contributions during model training. All continuous variables were normalized using the min–max scaling, which rescales each factor to the interval 0 to 1.
+
+x
+
+n
+o
+r
+m
+a
+l
+
+(
+i
+)
+
+=
+
+x
+i
+
+−
+
+x
+
+m
+i
+n
+
+x
+
+m
+a
+x
+
+−
+
+x
+
+m
+i
+n
+
+This transformation preserves the relative distribution of each variable while eliminating range disparities that could bias the learning algorithms, particularly distance-based and tree-based models. Min–max scaling is also widely adopted in flood-susceptibility modelling due to its simplicity and ability to maintain the interpretability of the original data distribution.
+
+2.5
+
+Input selection
+
+Input selection is a crucial step in ML. It involves selecting relevant conditioning factors from the dataset to improve the performance of a predictive model. Decreasing the number of irrelevant features can improve model accuracy, reduce computational cost (fewer features mean less computational resources required), and simplify models (simpler models are easier to understand).
+
+2.5.1
+
+Multicollinearity analysis
+
+Multicollinearity happens when two or more input variables in the multiple regression models have a high correlation. This means that one variable can be predicted by another one with linear regression ( Slinker and Glantz, 1985 ).
+
+The multicollinearity between factors is evaluated using the Pearson coefficient which assesses the appropriateness of incorporating all factors into the models ( Huang, 2021 ). By carefully assessing the Pearson correlation coefficients and addressing multicollinearity, the robustness and interpretability of the regression model can be significantly improved, ensuring more reliable and meaningful results ( Dormann et al., 2013 ). This meticulous approach ensures that the model captures the true relationships in the data without being distorted by redundant information.
+
+2.5.2
+
+Mutual information
+
+Mutual information is a powerful technique for selecting inputs in ML. It evaluates the shared dependence between two variables, effectively identifying non-linear relationships that traditional correlation methods may overlook. ( Paul et al., 2019 ). By quantifying the amount of information one variable provides about another, mutual information identifies the most relevant features for predicting the target variable ( Yang et al., 2000 ). Additionally, it ranks the features based on their scores, choosing the highest-ranking ones for training. Mutual information significantly improves model accuracy and reduces overfitting by focusing on the most informative features ( Alsahaf et al., 2022 ).
+
+2.5.3
+
+Variance inflation factor (VIF)
+
+To assess whether any of the conditioning factors were highly correlated or provided overlapping information, the VIF was calculated for each variable. VIF indicates how strongly a factor is linearly related to the others. Lower VIF values show that a factor contributes unique information, while higher values indicate possible multicollinearity ( Kim, 2019 ). In environmental modelling, VIF values below 5 are generally considered acceptable ( Al-Najjar et al., 2019 ). All factors in this study exhibited VIF values below this threshold, indicating that none displayed multicollinearity.
+
+2.5.4
+
+Redundancy index
+
+The Redundancy Index was calculated to evaluate how much of each conditioning factor can be explained by the remaining variables. The Redundancy Index reflects the proportion of a factor’s variability that is captured by other predictors ( Legendre and Anderson, 1999 ). Lower values indicate that the factor contributes unique information, whereas higher values suggest potential overlap or limited additional contribution.
+
+2.6
+
+Machine learning models
+
+The second step ( Fig. 1 ) outlines the role of ML methods in FS analysis. It emphasizes how ML algorithms efficiently process large datasets to identify patterns and relationships among factors influencing flood risk. In this study, two ML methods are utilized: Random Forest (RF) and Natural Gradient Boost (NGBoost). RF demonstrated excellent performance in previous research ( Lee et al., 2017 ). NGBoost is utilized in this study due to its innovative approach and potential benefits, particularly in scenarios where probabilistic predictions and uncertainty estimation are crucial ( Díaz and Spagnoli, 2024 ; Duan et al., 2020 ). Also, 70% of the points within each grid are allocated to the training dataset, while the remaining 30% are assigned to the testing dataset. The chosen data-splitting method follows the standard practice in flood-susceptibility studies ( Omidvar and Khodaei, 2008 ; Mehravar et al., 2023 ; Termeh et al., 2018 ; Rihan et al., 2024 ; Maddah et al., 2025 ). This proportion ensures that the model has sufficient training data to learn complex spatial and non-linear relationships while retaining an independent test subset of adequate size to provide unbiased and reliable performance evaluation. The output of the ML algorithms is a set of probabilistic weight predictions, indicating the likelihood of flooding occurring at each location. These weightings range from 0 (very low risk) to 1 (very high risk) and provide a deeper understanding of FS.
+
+The integration of ML algorithms such as RF and NGBoost in FS analysis aims to understand and predict of the likelihood of an area to be influenced by floods. These algorithms facilitate the identification of complex pattern and their relationship with the large data sets including flood conditioning factors. ML techniques also enable model evaluation, comparison, and uncertainty estimation which are important to understand risk assessment.
+
+2.6.1
+
+Random forest
+
+The RF algorithm, developed by Breiman (2001) ( Breiman, 2001 ), is one of the most widely used ML models for multi-classification and prediction tasks ( Moradi et al., 2024 ; Palomino et al., 2022 ; Tirpak et al., 2022 ). RF is an ensemble learning model based on binary decision trees ( Goetz et al., 2015 ). It constructs multiple trees using random subsets of the original training data ( Catani et al., 2013 ), enabling robust predictions and analyses of dynamic trends, including interactions between explanatory and response variables.
+
+A key advantage of RF is that it does not require assumptions about the relationship between variables ( Olden et al., 2008 ). This makes it particularly adept at analysing hierarchical and non-linear interactions in large datasets, providing accurate predictions even for novel data cases. Additionally, RF has low sensitivity to multicollinearity and handles missing or imbalanced data effectively. To achieve optimal performance, the algorithm requires tuning three primary parameters: the number of variables considered at each split (mtry), the number of trees in the forest (ntree), and the maximum number of terminal nodes (nodesize) ( Band et al., 2020 ).
+
+2.6.2
+
+Natural gradient boosting
+
+NGBoost, introduced by Duan et al. (2020) ( Duan et al., 2020 ), is an innovative ensemble ML technique designed to enable versatile probabilistic forecasting. Unlike traditional gradient boosting methods, NGBoost addresses limitations in multi-parameter estimation by incorporating the natural gradient, which is pre-scaled using the inverse of the Riemann metric. This enhancement allows effective reconciliation of multiple parameters ( Chen et al., 2022 ).
+
+NGBoost builds on gradient boosting decision trees, where each base learner fits the natural gradient. By combining deflation and additivity, the model integrates parameters of the conditional distribution, supporting probabilistic predictions. In this study, the Maximum Likelihood Estimation (MLE) serves as the loss function. The approach also evaluates divergence between distributions as a measure of prediction accuracy and fit.
+
+By leveraging natural gradients, NGBoost achieves improved optimization performance and accuracy, making it particularly effective for probabilistic multi-parameter learning tasks.
+
+2.6.2.1
+
+Uncertainty estimation
+
+NGBoost provides predictive probability distributions rather than single deterministic outputs. For each prediction location, the model generates a mean susceptibility value (μ) and a predictive standard deviation (σ). The σ parameter represents epistemic uncertainty arising from model structure, variability in conditioning factors, and limited training information. To generate the uncertainty map, σ values were extracted from the trained NGBoost model for every pixel in the study area and exported as a raster layer. Because Random Forest does not natively generate predictive variance, uncertainty assessment was performed only for NGBoost. This probabilistic output provides an additional diagnostic layer that complements the flood-susceptibility predictions.
+
+2.7
+
+Optimisation methods
+
+In the second step ( Section 2.1 ) the optimisation methods in the overall process are depicted, highlighting their essential role in fine-tuning models to achieve better performance and efficiency. These methods aim to optimise the parameters or hyperparameters of ML algorithms to minimize loss or maximize accuracy. In this study three optimisation methods are employed: GA, DOA, DE. Previous studies have demonstrated GA and DE have performed well for optimising ML algorithms ( Chen et al., 2017 ; Razavi-Termeh et al., 2023 ), however, this study represents the first application of DOA to this field. As such, this study aims to compare the performance of these three optimisation methods. In the overall approach, they explore the solution space through a combination of selection, crossover, mutation, and hunting behaviours, fine-tuning the models to achieve optimal or near-optimal performance. By comparing the effectiveness of these methods, researchers can identify the most suitable approach for fine-tuning ML models and improving their predictive capabilities.
+
+2.7.1
+
+Genetic algorithm
+
+From an evolutionary perspective, the genetic algorithm (GA) is a computational model developed by Holland (1975) ( Holland, 1975 ). This type of algorithm encodes potential solutions or candidate solutions to specific problems on a chromosome like data structure. The algorithm creates and evaluates populations of this solution by using selection, mutation, and the crossover operator. The fitness value of each solution is evaluated by fitness function, and the best solutions are selected to reproduce generations. The GA is known for its ability to efficiently search solution spaces and find optimal solutions to complex combinatorial optimization problems ( Whitley, 1994 ). Overall, the GA optimises solutions by iteratively applying operators to evolve populations until a desired fitness level is achieved.
+
+2.7.2
+
+Differential evolution
+
+The Differential Evolution (DE) algorithm, introduced by Storn and Price in 1997 ( Storn, 1999 ; Storn and Price, 1997 ), has been widely applied across various domains ( Das et al., 2009 ), including water resource management ( Li et al., 2023 ) and landslide occurrence prediction ( Xue et al., 2023 ). The algorithm follows a structured process: First, DE initializes a population of solutions randomly, similar to other evolutionary algorithms. In the next step, DE creates a new candidate solution through a mutation operation, where a mutant vector is formed by the difference between two randomly selected vectors. The third step involves a crossover operation, where the mutant vector and the target vector combine to generate a trial vector. Lastly, the fitness of the trial vector is compared to that of the target vector, and the more optimal solution is selected.
+
+2.7.3
+
+Dingo optimization algorithm
+
+The Dingo Optimization Algorithm (DOA) is a computational model devised by Vazquez (2021) ( Peraza-Vázquez et al., 2021 ) as a novel bio-inspired approach for addressing optimization problems. Drawing from the social behaviours observed in Australian dingoes, the DOA emulates the social hunting strategies of Australian dingoes, incorporating persecution, group attack tactics, and scavenging behaviour. Persecution represents the exploration phase, where dingoes (solutions) search the space randomly and adaptively to identify promising regions. Group attack tactics mimic the exploitation phase, with dingoes strategically converging toward the best solutions (leaders) to refine their positions while leveraging collective information. Scavenging behaviour reflects the refinement phase, where historical best solutions guide dingoes to improve under-explored areas, ensuring fine-tuning and optimal resource utilization. Together, these strategies create a robust balance between exploration and exploitation, enhancing the algorithm's effectiveness in solving optimization problems.
+
+Two pivotal parameters, namely P (Hunting probability) and Q (Group attack probability), alongside a survival rate, play significant roles in this algorithm. Initially, these parameters are established, followed by the random generation of an initial population. Subsequently, fitness values are computed, and the best value is recorded. If the randomly generated value exceeds the hunting probability, the algorithm adopts scavenging tactics; if it falls below, persecution and group attack tactics are employed. Finally, the survival rate is calculated, and the algorithm halts if it falls below a predefined threshold.
+
+2.8
+
+Model evaluation
+
+In the third step of Fig. 1 , the performance of the optimised models was validated to ensure their reliability and effectiveness. This validation process involved assessing several statistical metrics as well as those based on the receive operation curve and the area under curve (AUC-ROC).
+
+2.9
+
+Statistical evaluation
+
+To examine and evaluate the performance of models, the root mean square error (RMSE) and mean absolute error (MAE) statistics were used ( Salimi et al., 2020 ; Abozari et al., 2019 ). These relate predicted values and the observed values. In this context, the observed values typically represent known instances of flooding or FS derived from historical records, remote sensing data, or ground observations. These observed values serve as the ground truth against which the predictions of the models are evaluated. Therefore, the error metrics assess how well the models capture the true FS of different areas, with lower values indicating better performance in accurately predicting the likelihood or severity of flooding. These are given by
+
+(1)
+
+R
+M
+S
+E
+=
+
+1
+n
+
+∑
+
+i
+=
+1
+
+n
+
+(
+
+a
+i
+
+−
+
+b
+i
+
+)
+
+2
+
+(2)
+
+M
+A
+E
+=
+
+1
+n
+
+∑
+
+i
+=
+1
+
+n
+
+|
+
+a
+i
+
+−
+
+b
+i
+
+a
+i
+
+|
+
+where a is a flooded point, b is a predicted point and n is the total number of data points. By computing the above statistics, the study can evaluate the accuracy and reliability of ML models.
+
+2.10
+
+ROC
+
+The ROC-AUC value elucidate the precision of the two classes in FS mapping. The ROC curve, plotting the values (1- specificity ) against sensitivity ( Pal et al., 2022 ), helps visualize the model’s performance. Sensitivity represents accurately classified flood pixels, and specificity . They are given by:
+
+(3)
+
+S
+e
+n
+s
+i
+t
+i
+v
+i
+t
+y
+=
+T
+P
+/
+
+(
+
+T
+P
++
+F
+N
+
+)
+
+where TP is the number of true positives, and FN is the number of false negatives (both defined pixel-by-pixel). While (1- specificity ) indicates accurately classified non-flood pixels, where specificity is given by
+
+(4)
+
+S
+p
+e
+c
+i
+f
+i
+c
+i
+t
+y
+=
+T
+N
+/
+
+(
+
+T
+N
++
+F
+P
+
+)
+
+where TN is the number of true negatives, and FP is the number of false positives.
+
+The threshold in ROC analysis plays a pivotal role in FS by determining the balance between sensitivity and specificity in classifying flooded and non-flooded areas. By adjusting the threshold applied to the model's predicted probabilities, stakeholders can control the trade-off between correctly identifying flooded areas) and incorrectly classifying non-flooded areas as flooded,
+
+The AUC is then given by
+
+(5)
+
+A
+U
+C
+=
+
+∑
+
+i
+=
+1
+
+n
+−
+1
+
+(
+
+F
+P
+
+R
+i
+
+−
+F
+P
+
+R
+
+i
+−
+1
+
+)
+
+(
+
+T
+P
+
+R
+i
+
++
+T
+P
+
+R
+
+i
+−
+1
+
+)
+
+2
+
+(6)
+
+F
+P
+R
+=
+
+F
+P
+
+F
+P
++
+T
+N
+
+(7)
+
+T
+P
+R
+=
+
+T
+P
+
+T
+P
++
+F
+N
+
+where TPR i
+and FPR i
+are the False Positive Rate and True Positive Rate at the i th threshold.
+
+Additionally, in FS analysis, precision is an important tool for evaluating the accuracy of models. Precision is the percentage of correctly identified flooded areas among all areas labels as flooded. This metric helps decision-makers ensure they are not missing any instances of flooding, making sure they identify all the high-risk areas. Therefore, the precision is defined as follows ( Liuzzo et al., 2019 ):
+
+P
+r
+e
+c
+i
+s
+i
+o
+n
+=
+T
+P
+/
+
+(
+
+T
+P
++
+F
+P
+
+)
+
+3
+
+Numerical experiments
+
+The numerical experiments section ( Fig. 1 ) includes a detailed summary of in ML parameters, optimisation algorithms, software, and hardware. Overall, this section helps readers comprehend the experimental setup and procedures used to achieve the reported results.
+
+3.1
+
+ML settings
+
+In this study, the optimization of parameters for RF and NGBoost algorithms are a crucial aspect of model development. For RF the following three parameters are optimised: (a) n estimators
+(This parameter determines the number of trees in the forest, a higher number of trees can lead to better performance but may also increase computational costs); (b ) max depth
+(this parameter controls the maximum depth of the trees in the forest, it regulates the complexity of individual trees and helps prevent overfitting); and (c) max features
+(this parameter specifies the number of features to consider when searching for the best split at each node of the tree, it can significantly impact the diversity of trees in the forest and the overall performance of the model.
+
+For NGBoost the following two parameters are optimised: (a) n_estimators (Similar to RF, this parameter determines the number of boosting rounds or trees in the ensemble. It directly influences the model's complexity and predictive performance.); and (b) learning_rate (This parameter controls the shrinkage of each tree's contribution to the final ensemble. A smaller learning rate typically leads to more robust models but may require a higher number of boosting rounds for optimal performance). Additionally, the Dist parameter (the distribution of the output variable is assumed to follow a normal distribution) in all models is set to normal.
+
+The range of potential solutions for each hyperparameter was initially defined using default values and a trial-and-error approach. If the optimised solution approached the upper bound of the range, the optimization process was reiterated with an expanded upper bound.
+
+3.2
+
+Optimisation settings
+
+Before running the GA, DOA, and DE, the initial parameters were fine-tuned and subsequently adjusted to achieve reliable results. For GA, parameters included a population size of 20, a number of generations set to 45, a mutation rate of 0.1, and a tournament size of 4. Additionally, the initial parameters for DOA were set with a hunting probability of 0.5, a group attack probability of 0.7, and a survival rate probability of 0.3. Finally, for DE, the initial parameters comprised a population size of 60, a number of generations set to 100, a mutation factor of 0.5, and a crossover probability of 0.5. These initial parameters serve as the foundation for the optimization algorithms, guiding their exploration of the solution space and influencing the trajectory of the optimization process. For all meta-heuristic algorithms (GA, DE and DOA), the optimisation objective was to maximise the discriminatory performance of the models as measured by AUC-ROC. By carefully selecting these parameters, the study aims to facilitate efficient and effective optimization, ultimately leading to improved performance and convergence of the algorithms towards optimal solutions.
+
+3.3
+
+Model validation
+
+In this study, model validation was conducted using the holdout method, which is widely applied in flood-susceptibility modelling. The dataset was randomly split into two independent subsets: 70% of the points were used for model training, while the remaining 30% were kept exclusively for testing. This ensures that predictive performance is evaluated on data that are completely unseen during training, providing an unbiased estimate of generalisation capability.
+
+To improve the robustness of the evaluation and reduce the effect of random sampling bias, the 70–30 split was repeated 10 times. In each run, the training and testing subsets were re-generated using different random seeds, the models were retrained, and performance metrics were recalculated. The final results are reported as the mean ± one standard deviation (SD) across the 10 independent runs. This repeated-holdout strategy provides a more stable and reliable estimate of model performance than a single split, especially for moderate-sized geospatial datasets.
+
+Performance was quantified using several metrics, including AUC-ROC, sensitivity, specificity, precision, RMSE, and MAE. Reporting the mean and SD across repeated runs enhances the reliability of the comparative analysis among the six hybrid models and further reduces the risk of overfitting.
+
+3.4
+
+Overview of experiments undertaken
+
+In this study, we employed Anaconda, a widely-used Python application for ML and data science. We ran all models using a computer with 13th Gen Intel (R) Core (TM) i7–1355 U @ 1.7 GHz; 16.0 GB Ram on a Windows 10 Enterprise 64-bit operating system. These hardware and software configurations ensure that all the computational tasks related to the training and evaluating the ML models were used.
+
+FS maps were created by using ArcGIS Pro. It offers advanced spatial analysis and mapping tools for visualising and analysing geographic data. The FS maps generated in ARCGIS Pro provided a clear and comprehensive representation of the areas at risk.
+
+By the integration of Python for ML and ARCGIS Pro for spatial analysis, this study leverages the strengths of both platforms to produce accurate and informative results.
+
+4
+
+Results
+
+This section outlines the simulation results for computing the FS map. Firstly, the outcomes are presented for the input selection, as detailed in the process workflow outlined in Section 2.1 . Subsequently, the results of the ML applications are given. Finally in section 4.6, validation of the results is presented.
+
+4.1
+
+Input conditioning factors selection
+
+Before undertaking model development, it is important to check that the various model inputs are not cross correlated with each other. The Pearson correlation coefficients between pairs of input variables were computed and are shown in Fig. 5
+. The most noteworthy negative correlation (−0.78) is identified between the distance from the river and river density, whereas the most prominent positive correlation (0.56) is observed between the distance from the river and elevation. In contrast, a very small correlation is found between TWI and slope (0).
+
+When a negative correlation falls below (−0.8) or a positive correlation rises above (0.8), it is advisable to consider eliminating one of the correlated factors to enhance model simplicity and interpretability ( Stavropoulos et al., 2020 ). As such, for this case study, none of the factors were eliminated, and all factors were used in the ML model.
+
+Fig. 6
+illustrates the mutual information values across twelve distinct factor categories. Among these, river density (0.23) exhibits the strongest association with FS, followed by distance from river (0.19) and elevation (0.15). Conversely, factors such as SPI (0.008) and flow direction (0.004) demonstrate relatively weaker associations.
+
+To further evaluate redundancy and multicollinearity among the conditioning factors, Variance Inflation Factors (VIF) and Redundancy Indices were computed ( Table 2
+). All factors exhibited VIF values between 1.0 and 2.8, which are well below commonly accepted thresholds (VIF < 5 or VIF < 10), indicating an acceptable level of multicollinearity. Although SPI and flow direction showed low MI values, their VIF values (1.5 and 1.0, respectively) confirm that they do not introduce collinearity or instability into the model, and they were retained due to their physical relevance to runoff concentration and directional flow routing. River Density and Distance from River displayed the highest VIF values (2.7 and 2.8) and moderate redundancy indices (0.63–0.65), but both remain within acceptable limits and represent complementary hydrological mechanisms: local proximity to channels versus the overall density of the drainage network. To avoid introducing excessive redundancy, Drainage Density-which is highly correlated with both measures-was intentionally excluded. Overall, these results confirm that the final set of conditioning factors does not suffer from problematic multicollinearity.
+
+After analysing the most influential input variables through multicollinearity analysis and mutual information, factors such as river density, distance from the river, and elevation showed the strongest correlation with FS. Moreover, while some factors demonstrated weaker correlations, they were still used in the ML model. This decision was made to ensure comprehensive coverage of potential influencing factors and to capture any interactions or dependencies that may exist within the dataset. Overall, the aim of input selection is to create a set of features or variables that best represent the underlying patterns and relationships in the data for effective ML analysis.
+
+4.2
+
+Parameter optimization of NGBoost and RF algorithms
+
+To improve the predictive performance of ensemble models in FS mapping, the parameters of the RF and NGBoost algorithms were optimised using a GA, DE and DOA.
+
+Tables 3
+and 4
+illustrate the range of solutions alongside their initial and optimal values. The best parameters were determined based on maximizing the objective function (Equation 2 and 5) ( Section 2.3 ). According to Table 3 , DE has the smallest n_estimators (150) compared to GA and DOA suggesting that the DE provided a simpler model for preventing overfitting. Moreover, DE and GA have deeper trees (10 and 9, respectively) compared to DOA. Deeper trees can capture more complex interactions within the data. However, they can also increase the risk of overfitting. All max_feature values are small which means that it helps to prevent overfitting by reducing the complexity of each split.
+
+Regarding Table 4 the values of n_estimators for all the models range between 199 and 246. This means that optimal models have n_estimators around these values for this specific dataset. The GA and DE have a similar value for learning_rate but DOA has a slightly higher rate. Smaller learning rates generally lead to more robust models.
+
+Overall, the results above highlight the importance of a balanced approach that considers both model complexity and accuracy by comparing the optimal hyperparameters across different algorithms and analysing their performance characteristics. This approach is crucial for creating robust and reliable ML for real-world applications like flood risk management.
+
+4.3
+
+Importance factors for each model
+
+The significance of conditioning factors varies among hybrid models, as illustrated in Fig. 7
+. Consequently, each independent variable selected for the study appears to exert a unique impact on the outcomes of the respective models. Across all models, the river density consistently emerges as the most influential variable which means areas with higher river density are more likely to experience flooding. Also, distance from river and elevation are two other variables that have a significant impact on FS, which means closer proximity to the river and lower elevation corelate with higher flood risk.
+
+In NGBoost models, factors such as rainfall, curvature, and lithology have more influence on FS compared to RF models. For instance, lithology in NGBoost-DE and NGBoost-GA shows roughly three times the effect seen in RF-DE and RF-GA, highlighting NGBoost models' sensitivity to geological variations. This suggests that NGBoost may be a better model for capturing the complexities of geological formations and their role in FS. Moreover, curvature in NGBoost-GA has a greater impact on FS than rainfall, indicating that terrain shape is an important factor in this model.
+
+Conversely, TWI, land use, and flow direction consistently show lower influence across all models. The low importance of TWI and flow direction might be due to their effects being captured by other factors or their limited variability in the study area.
+
+Overall, understanding these differences in ML models helps researchers determine which factors are more important in specific case studies and in considering data availability. For instance, if there are more geological factors, it may be better to use NGBoost because it is more sensitive to geological variations than RF. In contrast, if hydrological data is more readily available, RF may be a better choice.
+
+4.4
+
+FS mapping
+
+In this study, susceptibility was calculated for each cell using six hybrid ML models. The output value ranges from 0 to 1, indicating the likelihood of a future flood, with higher values representing a greater chance of flooding. The results were categorized into five levels, from very low to very high ( Fig. 8
+).
+
+All maps display areas of very high susceptibility near the river. This trend means there is high correlation between susceptibility and river proximity. Additionally, upon comparing the final maps with elevation maps, it is evident that areas with very high susceptibility values correspond to low elevations, as expected. Based on Section 4.6, the RF-DOA model was selected as the baseline map ( Fig. 8 ) because it is more accurate than other models. The most significant differences between NGBoost and RF algorithms are observed on the west side of the map, where NGBoost algorithms detect the river branch as a high susceptibility area, because of the higher sensitivity. In contrast, RF-DOA classifies this region as moderate susceptibility because there is small town on that side. Additionally, NGBoost models identify more cells as very high susceptibility ( Fig. 9
+). NGBoost produces more spatially extensive areas classified as high susceptibility compared with RF-DOA. This pattern likely reflects differences in model structure: NGBoost generates smooth probabilistic decision boundaries, whereas RF-DOA produces sharper, more fragmented outputs due to tree-based partitioning. However, without independent flood events as part of the training inventory, these differences cannot be interpreted as overestimation or underestimation of risk. Instead, they reflect variations in how each model generalises the underlying susceptibility patterns. Fig. 10
+presents the uncertainty map derived from the NGBoost model. Owing to its probabilistic framework, NGBoost provides explicit estimates of predictive uncertainty. As shown in the Fig. 10 , uncertainty values are generally lower in areas proximal to river channels, where flood observations are more concentrated, and increase with distance from the river network. This pattern reflects the reduced data support and greater extrapolation uncertainty in regions farther from historically flooded areas.
+
+Table 5
+presents the distribution of the study area across the five flood-susceptibility classes for all hybrid and baseline models. Overall, the general spatial pattern is consistent across models, with most of the basin classified within the lower susceptibility categories. However, noticeable differences appear in how the models allocate area to the High and Very High classes, which represent the most critical zones for flood management.
+
+Across the RF-based hybrids, the metaheuristic algorithms introduce subtle shifts in the allocation of higher-susceptibility areas. While all RF variants broadly agree on the extent of low and moderate zones, the specific optimiser used influences the intensity and extent of the higher-risk classes. DE and DOA tend to emphasise high-risk pixels slightly more strongly than GA, reflecting their different search dynamics during parameter tuning.
+
+In contrast, the NGBoost-based hybrids exhibit more pronounced variation. Some optimisation strategies lead NGBoost to generate a more conservative susceptibility surface, whereas others highlight more extensive zones of elevated risk. This reflects NGBoost’s probabilistic nature, where tuning affects not only the central prediction but also how the model interprets uncertainty in transition zones.
+
+The baseline models show distinct behaviours consistent with their underlying learning mechanisms. RF produces sharp spatial transitions typical of decision-tree ensembles, NGBoost generates smoother susceptibility gradients due to its probabilistic formulation, and XGBoost tends to highlight more extreme high-susceptibility regions because of its boosting framework.
+
+Taken together, the class-distribution patterns indicate that both the base learner and the optimisation strategy influence how susceptibility is spatially expressed. Comparing these patterns helps to identify model-dependent tendencies and provides an additional layer of interpretation for evaluating the robustness and realism of the generated susceptibility maps.
+
+4.5
+
+Evaluation and comparison of models
+
+According to Table 6
+, six hybrid optimised models and three baseline algorithms were included to provide a strong foundation for comparison: non-optimised RF, non-optimised NGBoost, and XGBoost. These models represent widely used benchmarks in FS studies and general ML applications. Including these baselines allows a direct and transparent assessment of the improvements obtained through meta-heuristic optimisation.
+
+As shown in Table 6 and Fig. 11
+, all optimised versions of RF and NGBoost outperform their corresponding baseline configurations across multiple evaluation metrics, confirming that GA, DE, and DOA contribute positively to model performance. RF-DE and RF-DOA achieve the highest AUC, sensitivity, specificity, and precision, while NGBoost-based models show competitive sensitivity, but weaker specificity and precision compared to RF. These results demonstrate that the optimisation algorithms do not simply adjust hyperparameters but materially enhance predictive accuracy and discrimination ability.
+
+A SHAP analysis was carried out ( Fig. 12
+). This provides a detailed explanation of how each conditioning factor influences the model’s flood-susceptibility predictions, revealing clear differences in their predictive behaviour. Hydrological proximity variables, River Density and Distance from River, exhibit the highest mean absolute SHAP values, confirming that the spatial organisation and branching density of the river network strongly govern flood likelihood. High River Density (pink points) consistently pushes predictions toward high susceptibility, reflecting the fact that densely dissected valley bottoms in the Gorganroud basin accumulate runoff rapidly and regularly serve as preferential flow pathways. Conversely, larger distances from channels (blue points) reduce susceptibility because upland areas are hydrologically disconnected from major flood-contributing channels.
+
+Elevation shows a distinct and nonlinear pattern: low elevations substantially increase flood likelihood, whereas high elevations lower it. This aligns with the physiography of the Gorganroud watershed, where steep mountains route runoff quickly toward the central low-lying corridor. Slope also contributes meaningfully, although less strongly than elevation. SPI displays a moderate effect, higher stream power (pink) corresponds to dynamic channels prone to erosion and bank overflow, whereas lower SPI reduces flood likelihood.
+
+Overall, the SHAP results confirm a clear hierarchy among the conditioning factors: hydrological-proximity variables dominate, topographic variables provide secondary control, and environmental factors exert minor but interpretable influences. This nuanced understanding helps explain why certain models perform better in this region and underscores the importance of contextualizing ML interpretations within basin-specific geomorphology.
+
+5
+
+Discussion
+
+The results are discussed below in relation to the three hypotheses formulated in the Introduction, concerning (H1) the impact of meta-heuristic optimisation on model performance, (H2) differences between probabilistic and deterministic ensemble models, and (H3) the effectiveness of DOA.
+
+In recent years, many different methods and approaches have been used for mapping FS such as ML models, statistical models, etc. Moreover, by using emerging optimisation algorithms those models can be optimised and usually they achieve better results. In this study, two input selection methods were used for assessing the correlation between input variables and output variables. After selecting input parameters, two ensemble models (RF and NGBoost) were optimised by three meta-algorithms (GA, DE and DOA). The main goal of this study was the overall comparative assessment of the six models. These findings directly support H1, confirming that meta-heuristic optimisation leads to measurable performance gains in flood susceptibility modelling.
+
+The feature importance analysis ( Fig. 7 ) revealed that river density, distance from the river, and elevation were the most influential factors in determining FS in this case study. Areas near rivers were found to be more susceptible, with elevation playing a significant role, particularly in low-lying regions, such as mountainous areas. RF models focus more on hydrological and topographical factors, while NGBoost additionally considers geological factors. Findings show that, if data availability is related to hydrological factors, it is better to use RF. This comparative behaviour provides partial support for H2, indicating that NGBoost differs from RF not only in predictive behaviour but also in its capacity to represent uncertainty, with its relative advantages depending on data characteristics and spatial sampling. However, if the data is related to geological factors, it is better to use NGBoost because it makes more sense of geological data than RF. The final maps of FS were generated using six hybrid models, each producing varying results in terms of susceptible areas. While there isn't a definitive "best" model, most authors aimed to identify the most suitable model for their specific area of interest. As indicated by Nachappa et al. (2020) ), models with ROC curves greater than 0.9 demonstrate excellent accuracy. Table 6 presents the performance of the proposed models and other articles in terms of AUC, highlighting the utilization of various models across different case studies. Based on Table 7
+, RF stands out as one of the best ML algorithms for FS modelling. Additionally, other frequently used models include various types of boosting methods. In this article, these two popular algorithms were optimized to understand their accuracy. It is important to note that different algorithms may exhibit better performance depending on the region. For instance, in India, RF was not the best model, but in semi-arid areas like Iran, Greece, and Egypt, RF emerged as the best model.
+
+Many authors have employed various types of ML techniques. The primary advantage of these models lies in their simplicity and interpretability. However, their performance may vary due to different approaches. As outlined in Table 6 , RF-DOA's performance was assessed using various metrics (AUC, statistical) in this study. RF-DOA achieved the highest AUC among all models, indicating better classification performance. Moreover, it demonstrated higher precision, suggesting a better balance between true positives and false positives, as well as between true positives and false negatives. However, RF-DE has the best performance by statistical metrics (RMSE) which means that the model's predictions are closer to the observed values. The strong and competitive performance of RF-DOA relative to GA- and DE-based models provides clear support for Hypothesis H3, highlighting the DOA as an effective optimiser for flood susceptibility and hydrological modelling applications.
+
+In this region, most flood events naturally occur in and around the valley where the main river channels flow, and these river corridors are surrounded by steep mountainous terrain. As a result, both historical flood reports and field observations are concentrated near river branches, not because of a methodological artifact but because the geomorphology funnels runoff toward these narrow valleys. To make this distinction explicit, the Discussion has been revised to clarify that the observed clustering of flood points reflects geomorphological controls rather than a modelling bias. This setting can nevertheless introduce a proximity-to-river bias when point-based flood inventories are used, as flood points cluster near drainage lines, increasing the apparent influence of river-related predictors. To reduce this effect, non-flood samples were distributed across the full physiographic spectrum of the basin, and correlation and VIF analyses confirmed that river density and distance from river do not exhibit problematic multicollinearity. Nevertheless, this inventory-driven bias is acknowledged as a limitation of the study, and future work incorporating polygon-based inundation extents or hydrodynamic simulation outputs may further minimise dependence on point proximities.
+
+The analysis includes pixel-wise uncertainty maps derived from the NGBoost predictive standard deviation, along with calibration diagnostics and Brier scores. The results indicate that uncertainty is highest in steep upper sub-basins and sparsely sampled tributaries, where limited training data and complex terrain reduce predictive confidence. In contrast, uncertainty is lowest in downstream floodplains, where flood observations are more abundant and hydrological behaviour is more uniform. These patterns suggest that the differences between RF and NGBoost are influenced not only by algorithmic characteristics but also by spatial data sparsity and local variability in terrain and hydrological conditions.
+
+Despite the encouraging performance of the hybrid models, several limitations should be acknowledged. First, the flood inventory is point-based and primarily concentrated along river corridors, which may introduce spatial bias by overemphasizing proximity-to-river variables. Although non-flood points were sampled across diverse terrain to mitigate this effect, inventory-driven bias cannot be completely eliminated. Second, model validation relied on withheld samples from the same historical period, meaning the reported accuracy reflects internal validity only; validation against independent flood events or multi-year hydrological datasets would be required to establish true predictive skill. Third, NGBoost provides rich probabilistic outputs, yet uncertainty remains higher in data-sparse regions and steep upstream areas, indicating structural sensitivity to limited observations and unmodeled processes. Fourth, several conditioning factors (e.g., rainfall, land use) represent static snapshots; dynamic or temporally updated inputs may be needed for operational early-warning applications. Fifth, the meta-heuristic algorithms (GA, DE, DOA) improve predictive performance but are computationally intensive, which may limit practical deployment in real-time systems.
+
+From an operational perspective, the susceptibility and uncertainty maps can support local planning agencies by identifying high-risk villages, prioritizing sub-basins for intervention, and guiding early-warning thresholds. However, model transferability to other watersheds may be limited due to differences in terrain complexity, hydrological behaviour, and data availability. Given that climate change is projected to increase rainfall intensity and alter runoff generation in northeastern Iran, susceptibility patterns may shift over time, underscoring the need for periodic retraining, dynamic inputs, and scenario-based modelling.
+
+Although this study focuses on comparing the effects of GA, DE, and DOA on RF and NGBoost, we acknowledge that additional ablation experiments, such as removing factor groups (topographic, hydrologic, environmental) or evaluating simpler classical models like LR or CART, could further isolate the individual contributions of variables and model components. Such analyses, while outside the scope of the present optimisation-centred study, represent valuable avenues for future work aimed at enhancing interpretability.
+
+6
+
+Conclusion
+
+Novel hybrid models, integrating random forest (RF) and NGBoost models optimised using genetic algorithms (GAs), differential evolution (DE) and dingo optimization algorithms (DOAs), were developed for flood susceptibility (FS) mapping.
+
+These models were applied the case study of the Gorganrood watershed in North-eastern Iran. All models demonstrated strong performance in predicting flood-prone areas.
+
+For this catchment, multicollinearity analysis revealed a significant correlation between distance from river and river density, while the least correlation was observed between flow direction and slope. Mutual information analysis indicated that river density, distance from river, and elevation had the strongest correlations with the input and output factors. Additionally, across all models, river density emerged as the most significant factor, succeeded by distance from river.
+
+The models demonstrated varying levels of performance, with RF-DOA exhibiting the highest overall performance, followed closely by RF-DE and RF-GA. While RF-DOA showed the best performance across multiple metrics, including area under the curve (AUC), Specificity, Sensitivity, Precision, root mean square error (RMSE), and mean absolute error (MAE), RF-DE and RF-GA also performed reasonably well. However, RF-DOA stood out as the most effective model in predicting FS based on the evaluated factors. However, practical utilisation of reproduced FS maps may be limited due to certain factors such as the dynamic nature of land use and rainfall. Notably, this study did not account for the impact of climate change and land use changes. Another crucial consideration in this concept is that researchers used a binary (0,1) value for the flood inventory map, indicating the presence or absence of flooding. However, it does not account for flood depth at each point. Future studies can incorporate flood depth for a more detailed analysis.
+
+Funding
+
+This work was supported by the University of Adelaide Research Scholarship (UARS), Adelaide, South Australia, Australia.
+
+CRediT authorship contribution statement
+
+Mohammadreza Hassanvand: Writing – original draft, Visualization, Validation, Software, Methodology, Investigation, Formal analysis, Data curation, Conceptualization. Aaron Carlo Zecchin: Writing – review & editing, Supervision, Methodology, Conceptualization. Graeme C Dandy: Writing – review & editing, Supervision, Methodology, Conceptualization.
+
+Declaration of competing interest
+
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this manuscript.
+
+Acknowledgment
+
+The authors would like to express their appreciation to Mr. Yousef Ebadi for providing some of the valuable data used in this study.

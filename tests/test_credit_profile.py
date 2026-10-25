@@ -486,6 +486,23 @@ class CohortCommand(unittest.TestCase):
         self.assertEqual(sum("sample=" in u for u in self.calls), 2)
         self.assertTrue(all("per-page=50" in u for u in self.calls if "sample=" in u))
 
+class SplitAuthors(unittest.TestCase):
+    """OpenAlex sometimes splits one person into several records with the same ORCID (seen: 258 and
+    12 works, the second holding the newest papers). --orcid takes them all."""
+    def test_orcid_takes_every_record(self):
+        calls = []
+        def oa(path, **q):
+            calls.append((path, q))
+            if path == "authors": return {"results": [{"id": "https://openalex.org/A2", "display_name": "Q B Pham", "works_count": 12},
+                                                       {"id": "https://openalex.org/A1", "display_name": "Quoc Bao Pham", "works_count": 258}]}
+            return {"results": [], "meta": {}}
+        with mock.patch.object(cp, "openalex", oa):
+            recs = cp.resolve_author(SimpleNamespace(openalex=None, orcid="0000-0002-0468-5962"))
+            self.assertEqual([r["id"].rsplit("/", 1)[1] for r in recs], ["A1", "A2"])   # largest first
+            self.assertEqual(calls[0], ("authors", {"filter": "orcid:0000-0002-0468-5962", "per-page": 25}))
+            list(cp.author_works([r["id"] for r in recs], 0))
+            self.assertEqual(calls[-1][1]["filter"], "author.id:A1|A2")
+
 class Paging(unittest.TestCase):
     def test_page_without_key_cursor_with_key(self):
         seen = []

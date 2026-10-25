@@ -1,0 +1,588 @@
+https://doi.org/10.1016/j.ejrh.2025.103056
+
+Machine learning-enhanced static flood models for high-resolution peak storm surge inundation mapping in Southeast Texas, USA
+
+Hyunje
+Yang
+Writing – review & editing
+Writing – original draft
+Visualization
+Validation
+Software
+Resources
+Methodology
+Investigation
+Formal analysis
+Data curation
+Conceptualization
+
+Jun-Whan
+Lee
+Writing – review & editing
+Writing – original draft
+Visualization
+Supervision
+Software
+Resources
+Project administration
+Methodology
+Investigation
+Funding acquisition
+Data curation
+Conceptualization
+
+⁎
+
+Armando Ulises
+Santos Cruz
+Software
+Methodology
+
+Maseeh Department of Civil, Architectural and Environmental Engineering, The University of Texas at Austin, Austin, TX, United States
+
+Maseeh Department of Civil
+Architectural and Environmental Engineering
+The University of Texas at Austin
+Austin
+TX
+United States
+
+Maseeh Department of Civil, Architectural and Environmental Engineering, The University of Texas at Austin, Austin, TX, United States
+
+⁎
+Corresponding author.
+
+Study region
+
+Coastal floodplain surrounding Galveston, southeastern Texas
+
+Study focus
+
+Rapid, high-resolution peak storm surge predictions are essential for emergency response and infrastructure protection in coastal communities. However, existing models face inherent trade-offs: physics-based models are accurate but computationally expensive; machine learning (ML) models are efficient but often lack spatial resolution; and static flood models are fast but limited by sparse input data. To address these limitations, we propose a hybrid framework—C1PK-Flood—that employs an ML approach to enhance the accuracy and applicability of a static flood model, particularly in data-scarce regions.
+
+New hydrological insights for the region
+
+We demonstrate the hybrid framework's effectiveness in Galveston, Texas, over 19 million grid cells, where it successfully generated high-resolution predictions within minutes and improved the accuracy of an existing static flood model by incorporating multiple synthetic observation points. We found that an optimized input configuration reduced the normalized RMSE by up to 10 %, and that time series inputs generally outperformed landfall-only inputs, particularly for extreme surge. Moreover, the model maintained comparable accuracy with less than half of the original training data, demonstrating the benefits of efficient training data design. Its low memory requirements and fast prediction speed make it appropriate for rapid emergency response and real-time flood forecasting, enabling digital twins and strengthening coastal resilience.
+
+Graphical Abstract
+
+Keywords
+
+Peak storm surge
+
+Tropical cyclone
+
+Machine learning
+
+Static flood model
+
+Hybrid model
+
+Flood inundation mapping
+
+Data availability
+
+The data used in this study are publicly available, and the source code has been provided with a link in the manuscript.
+
+1
+
+Introduction
+
+Storm surge is an abnormal rise in water levels caused by tropical cyclones (TCs), exceeding predicted astronomical tides. Flooding from storm surge is one of the most common natural hazards affecting coastal areas globally ( Barroso et al., 2025 ), often leading to catastrophic flooding and substantial economic losses ( Neumann et al., 2015 ). In the United States alone, TCs have caused over $1 trillion in property damage over the past four decades, and storm surges have accounted for a substantial portion of the losses ( Pachev et al., 2023 ). The 2024 hurricane season highlighted this threat, with multiple landfalling hurricanes—including Beryl, Helene, and Milton—causing widespread flooding, hundreds of fatalities, and tens of billions of dollars in damage.
+
+Given the destructive power of storm surge, accurately predicting the peak storm surge, the highest water level reached during a storm, is vital for effective emergency response and resilience planning. The peak surge serves as a critical indicator of flood severity, helping authorities assess the risk of road and bridge closures and determine the vulnerability of essential infrastructure such as power stations, hospitals, and wastewater facilities ( Anarde et al., 2018 ). To support life-saving actions, such as issuing evacuation orders, preparing hospitals for surge capacity, and deploying emergency crews, these peak storm surge predictions must be made at high-resolution spatial scales ( Resio and Irish, 2015 ). Without sufficient resolution, models can underestimate flooding or miss key flow pathways, leading to inaccurate responses. As recent hurricane seasons have seen an increase in rapidly intensifying TCs ( Radfar et al., 2024 ), the need for fast, accurate, and high-resolution peak storm surge predictions is more critical than ever.
+
+Over the past few decades, three main types of models have been widely used to predict peak storm surges. The first category consists of physics-based numerical models, which simulate storm surge evolution using TC inputs such as wind and pressure fields. Well-known examples include ADCIRC (ADvanced CIRCulation; Luettich et al., 1992 ; Pringle et al., 2021 ), SLOSH (Sea, Lake, and Overland Surges from Hurricanes; Glahn et al., 2009 ; Jelesnianski, 1992 ), FVCOM (Finite Volume Coastal Ocean Model; Qi et al., 2009 ), Delft3D ( Roelvink and van Banning, 1995 ; Sao, 2008 ), and SFINCS ( Leijnse et al., 2021 ). These models simulate the fundamental physical processes that drive storm surges, such as wind stress, wave setup, pressure gradients, and nonlinear advection, and have been extensively validated for their accuracy. However, their main limitation lies in their high computational demand, especially when using high-resolution grids. Although improvements such as parallel computing and adaptive mesh refinement have increased efficiency, running these models in real-time remains a challenge ( Fox-Kemper et al., 2021 ). Moreover, many countries and agencies still lack the computational infrastructure to support high-resolution, parallelized simulations. Another limitation is the difficulty in balancing numerical stability, spatial resolution, and computational efficiency, as the stability of numerical solvers is sensitive to factors such as grid resolution, time step size, bathymetry data, and the input TC data, which can pose risks during emergency situations when timely and reliable forecasts are critical ( Gao et al., 2024 ).
+
+The second category includes machine learning (ML) models, which are trained on high-fidelity synthetic storm surge datasets generated from numerical simulations. ML has gained attention as an alternative to physics-based models due to its significantly lower computational cost and reasonably accurate predictions, illustrating the growing adoption of ML for complex environmental modeling ( Volpi et al., 2023 ). Various methods have been proposed, including surge response functions, multilayer perceptrons (MLPs), support vector regression (SVR), kriging, and genetic algorithms (e.g., Al Kajbaf and Bensi, 2020 ; Gharehtoragh and Johnson, 2024 ; Hashemi et al., 2016 ; Irish et al., 2009 ; Jia and Taflanidis, 2013 ; Kyprioti et al., 2021b ; Kyprioti et al., 2023 ; Liu et al., 2023 ; Sahoo and Bhaskaran, 2019 ). A key limitation of many of these models is that they use TC parameters from the most surge-influential single time step—typically at or near landfall—as input. In most cases, the TC parameters used in these models refer to a set of hurricane characteristics such as central pressure, translation speed, heading direction, and radius of maximum winds. This approach cannot distinguish between TCs with identical landfall conditions but different evolutions before or after landfall. This is particularly important because historical data show that peak storm surge does not always occur at the time of landfall and is not necessarily best predicted using TC conditions at a single time step ( Lee et al., 2021 ). To address this issue, some recent studies have incorporated multiple time steps of TC parameters into ML models (e.g., Ayyad et al., 2022 ; Lee et al., 2021 ). Another challenge is the limited spatial resolution of many ML-based predictions. Due to memory constraints and infeasible training times, most models are trained on a subset of the original numerical model grid, making it difficult to predict high-resolution peak surges. Only a few studies (e.g., Kyprioti et al., 2021b ; Kyprioti et al., 2023 ) attempt to emulate the full model grid using dimensionality reduction techniques like principal component analysis, but these still require substantial computational memory. Pachev et al. (2023) proposed a point-based approach, training an ML model at each grid point and aggregating the results. However, this method also demands substantial computational resources to handle millions of grid points.
+
+The third category includes static flood models, also known as bathtub models, which estimate storm surge inundation based on a limited number of water level inputs (e.g., Fereshtehpour and Karamouz, 2018 ; Rucker et al., 2021 ; Wang et al., 2024 ). These models use a simple algorithm that relies solely on digital elevation models (DEMs), enabling fast and stable predictions of high-resolution peak storm surge without concerns about numerical instability, and can handle millions of grid points. To improve their accuracy, several enhancements have been proposed, including hydraulic connectivity algorithms ( Fereshtehpour and Karamouz, 2018; Wang et al., 2024 ), attenuation algorithms that account for surface friction and slow inland flood propagation ( Enriquez et al., 2023; Kasmalkar et al., 2024 ), and methods that incorporate spatially varying water levels ( Enriquez et al., 2023 ). Despite their computational advantages, static flood models have limited applicability. Because they use water level inputs from only a few locations—rather than TC parameters that are nationally available—they cannot be applied in regions without in situ measurements, such as NOAA tide stations or USGS water level gauges. Even in the regions where water level information is available, the sparse input can lead to significant errors in inundation extent.
+
+Although physics-based, machine learning, and static flood models have each contributed to advancing storm surge modeling, none has balanced the requirements of speed, accuracy, and high-resolution peak storm surge prediction. Additionally, to the best of our knowledge, few studies (e.g., Sampurno et al., 2023 ) have attempted to combine these approaches, and opportunities remain to better integrate their complementary strengths. This study demonstrates that applying ML to supply spatially distributed multiple synthetic peak water levels enhances the accuracy and applicability of static flood models beyond the conventional limited-point approach, and shows that this hybrid framework enables rapid, high-resolution peak storm surge inundation prediction. The ML model is first trained on a synthetic TC simulation database and used to predict peak water levels at multiple synthetic observation points. These predicted water levels are then used as input to the static flood model to produce high-resolution peak storm surge inundation maps. The hybrid approach provides practical advantages over existing models in four ways:
+
+1.
+
+Fast and stable predictions: By leveraging the efficiency of ML and the simplicity of static models, the hybrid approach avoids the computational cost and stability issues of physics-based models. It can predict peak storm surge across millions of grid points within minutes.
+
+2.
+
+Lower computational demand: The ML model is trained on a limited subset of grid points, reducing memory requirements and training time compared to full-grid training.
+
+3.
+
+Greater applicability: Because the static flood model uses ML-predicted water levels at synthetic observation points based on TC parameters , it can be applied in regions without in situ water level observations.
+
+4.
+
+Wider input coverage: The ML model predicts water level at multiple synthetic observation points, enabling the static flood model to produce more accurate and spatially detailed inundation maps compared to traditional approaches that rely on one or a few water level observations.
+
+While this hybrid modeling framework can be applied to any combination of ML and static flood models, we selected C1PKNet ( Lee et al., 2021 ) as the ML component and MatFlood ( Enriquez et al., 2023 ) as the static flood model component for the following reasons. C1PKNet is a one-dimensional convolutional neural network (CNN) that incorporates principal component analysis (PCA) and K-means clustering (KMC). In particular, it is one of the few models that considers the time series of TC parameters rather than relying solely on parameters from the most surge-influential single time step, often represented in previous studies by landfall conditions. This is a critical advantage for distinguishing TCs that share similar landfall characteristics but differ in their evolution before and after landfall. We chose C1PKNet because it has been thoroughly validated on both synthetic and historical TC datasets ( Lee et al., 2021 ), yet its performance with optimized time series inputs (the selection of the temporal range of TC parameters) remains untested. This provides an opportunity to further enhance its predictive capability within the proposed hybrid model. We chose MatFlood for the static flood model component because it is one of the most recent and advanced static flood models, incorporating multiple algorithms—such as hydraulic connectivity, spatially varying water levels, and flood attenuation—to enhance prediction accuracy. To integrate the C1PKNet model with the MatFlood model into a unified framework, we translated the MATLAB-based MatFlood code into Python while preserving its algorithms. The hybrid model is referred to as C1PK-Flood.
+
+We apply the proposed hybrid framework and evaluate the performance of the C1PK-Flood model in the Galveston area, Texas. To demonstrate the advantages of the hybrid framework proposed in this study, we conducted the following analyses. First, we evaluated how effective the use of multiple synthetic observation points for peak water levels is for peak storm surge inundation mapping. Second, we optimized the input configuration to assess how much the performance of the original ML model could be improved. Third, we analyzed the effectiveness of using a time series of TC parameters, as opposed to the commonly used approach in previous studies that relies only on TC parameters at landfall. Fourth, we examined how the model’s accuracy changes when the size of the training dataset is reduced—to explore the potential for effective ML with a smaller dataset. Fifth, we assessed the sensitivity of the hybrid framework to the accuracy of the ML-predicted peak water levels that serve as inputs to the static flood model. Sixth, we compared the computational efficiency of physics-based, ML-only, and hybrid approaches to demonstrate the computational efficiency of the proposed framework for near-real-time applications.
+
+2
+
+Methods
+
+2.1
+
+Study area and data
+
+Our study area is Galveston, Texas, which extends from approximately 95.14°W to 94.34°W and from 29.05°N to 29.64°N, encompassing Galveston Island, Pelican Island, and the Bolivar Peninsula, as well as adjacent low-lying inland coastal areas (
+Fig. 1 ). Galveston serves as an economic hub with a major port and a large medical complex. However, this area is highly vulnerable to storm surge due to its geographic setting—low-lying barrier islands and coastal plains—and its dense concentration of human activities ( Yoskowitz et al., 2009 ). In addition to its geomorphological susceptibility, the region has historically experienced frequent and destructive storm surge events. The Texas coast, including the Galveston area, experiences TC relatively frequently, with an annual average occurrence of 0.8 events ( Roth, 2010 ). Historically, the Galveston area has suffered severe damage from storm surges. The Great Galveston Hurricane of 1900 caused approximately 8000 casualties, after which extensive engineering efforts were carried out to elevate the island’s ground level and build a 17-foot-high, three-mile-long seawall as protection against future storm surges ( Roth, 2010 ). In September 2008, Hurricane Ike caused nearly USD 30 billion in economic losses and claimed 12 fatalities in the Galveston area. Despite its downgrade to a Category 2 storm before landfall, its broad wind field produced a powerful storm surge in Galveston Bay, leading to widespread inundation and severe destruction of coastal infrastructure and properties ( Xu et al., 2023 ). Given these recurrent and devastating storm surge impacts, we selected the Galveston area as our study area because of its high exposure and vulnerability to coastal flooding.
+
+We used a synthetic storm surge simulation dataset ( Dawson et al., 2021 ) where the TC tracks spanning the Texas coastline in the United States, developed by the U.S. Army Corps of Engineers (USACE) in collaboration with the Federal Emergency Management Agency (FEMA), to train an ML model and validate the C1PK-Flood model. This dataset includes simulations of 446 synthetic TC scenarios using numerical models, including the ADCIRC (ADvanced CIRCulation) model for storm surges, the STWAVE (Steady-State Spectral WAVE) model for nearshore waves, and the WAM (WAve Model) for offshore waves. TC tracks of all scenarios are shown in Fig. 1 a, and the distributions of six TC features at landfall are illustrated in
+Fig. 2 . These synthetic TC scenarios were developed by combining probable combinations of central pressure, radius to maximum winds, forward speed, heading angle, and storm tracks using the Joint Probability Method with Optimal Sampling (JPM-OS). The entire TC dataset includes two groups of 152 low-frequency TCs and two sets of 71 higher-frequency TCs. Each scenario was simulated using a detailed, unstructured triangular mesh. This mesh covers a wide domain, encompassing the Western North Atlantic, Caribbean Sea, and Gulf Coast, and is made up of millions of nodes and triangular elements. Resolution is particularly high near the Texas coastlines, with grid spacing as fine as a few tens of meters, gradually becoming coarser farther offshore. More details about the data can be found in Dawson et al. (2021) .
+
+2.2
+
+C1PK-Flood model
+
+Fig. 3 presents the workflow of the C1PK-Flood model, a hybrid approach that combines an ML model (C1PKNet; Lee et al., 2021 ) with a static flood model (MatFlood; Enriquez et al., 2023 ). The model takes as input the time series of TC parameters and produces a high-resolution peak storm surge inundation map as output. The C1PK-Flood workflow consists of three main components:
+
+1.
+
+Data preprocessing: This step selects synthetic observation points for model training and fills in missing data (e.g., non-inundated grid points) to ensure compatibility with the ML model.
+
+2.
+
+ML model training: The C1PKNet model is trained to predict peak water levels at the synthetic observation points using time series of TC parameters. This training is performed once for each study area.
+
+3.
+
+Peak storm surge prediction: The trained ML model predicts peak water levels at the synthetic observation points, which are then used as input to the static flood model to generate the high-resolution peak storm surge inundation map.
+
+2.2.1
+
+Data preprocessing
+
+The first step is to prepare ML training data by sampling the grid points from the numerical simulation grid. In this study, to demonstrate the C1PK-Flood model, we adopted a similar sampling strategy used by Pachev et al. (2023) . Specifically, we selected every 100th node based on the ordering in the ADCIRC mesh, resulting in a total of 3009 sampled points from the original 300,845-node grid. Note that the sampling interval can be adjusted by the user; in our case, we chose this interval because using a shorter one did not improve accuracy but only increased computational time. For example, when we use every 50th node, the results showed nearly identical model performance, whereas the computational time required for generating high-resolution inundation maps increased by approximately 25 % ( Table S1 ).
+
+The second step is to fill missing data (e.g., at non-inundated grid points) to make the dataset compatible with the ML model. Among the 3009 sampled points, approximately 30 % had missing values. To impute these, we applied the k-nearest neighbors (KNN) approach proposed by Kyprioti et al. (2021a) . For each TC scenario, we performed a grid search to tune the number of neighbors (ranging from 1 to 15), using available water level data. The optimized hyperparameter was then used to fill in the missing values. To maintain physical consistency, any imputed water level value that exceeded the land elevation was adjusted to be 10 cm below that elevation, as these nodes represent dry areas. We validated the imputation method using a 90/10 split—90 % of the data for tuning and 10 % for evaluation—resulting in a mean RMSE of 0.04 m ( Figure S1 ).
+
+The third step is to define the synthetic observation points. While all 3009 gap-filled points could be used, we selected only 1217 inland points ( Fig. 1 b). Inland locations are more relevant for practical flood risk applications, as they typically contain key infrastructure and population centers. Accurate surge predictions at these locations are critical for evacuation planning, emergency response, and damage assessment ( Yang et al., 2019 ). The preprocessing results in water level values at 1217 synthetic observation points for 446 synthetic TC scenarios.
+
+2.2.2
+
+ML model training
+
+The ML model used in this study is the C1PKNet model, a one-dimensional convolutional neural network (CNN) that incorporates principal component analysis (PCA) and K-means clustering (KMC) to predict water level at the synthetic observation points from a time series of TC parameters ( Lee et al., 2021 ). The KMC groups geospatial points with similar water level patterns, allowing the CNN to train on smaller, more uniform datasets to improve predictive accuracy. The PCA reduces the dimensionality of each cluster, ensuring efficient training of the CNN. The one-dimensional CNN processes time series data by applying convolutional filters along the temporal dimension of the input, enabling it to extract and capture sequential patterns and temporal dependencies within the storm tracks. The detailed structure of the 1-D CNN used in this study is provided in Figure S2 . The overall structure of the C1PKNet model, which integrates CNN, PCA, and KMC, is defined as follows ( Eq. 1 ):
+
+(1)
+
+η
+
+N
+
+ˆ
+
+=
+C
+1
+PKNet
+(
+
+C
+
+p
+
+,
+
+V
+
+f
+
+,
+θ
+,
+
+R
+
+max
+
+,
+LAT
+,
+LON
+
+6
+×
+T
+
+)
+
+where the outputs of the C1PKNet model are
+
+η
+
+N
+
+ˆ
+
+, which represent the peak water level at the location
+N
+, and the inputs of the C1PKnet model are a
+T
+-hour time series of six TC parameters, recorded at 1-hour intervals—central pressure (
+
+C
+
+p
+
+), translation speed (
+
+V
+
+f
+
+), heading direction (
+θ
+), radius of maximum winds (
+
+R
+
+max
+
+), latitude (
+LAT
+), and longitude (
+LON
+). Further details of the computational flow of the C1PKNet model can be found in Lee et al. (2021) .
+
+To train the ML model and evaluate the C1PK-Flood model, we split the 446 TC scenarios into training and test sets. While a 7:3 or 8:2 split could be used to balance training size and evaluation fairness (e.g., Verma et al., 2022 ; Wang et al., 2021 ), this study requires two distinct test sets: one to evaluate the C1PKNet model’s performance based on different input configurations ( Section 4.2 ), and another to assess the overall performance of the C1PK-Flood model. A 7:3 or 8:2 split would leave too few scenarios for training, reducing model performance. To address this, we systematically selected 10 TC scenarios as the test set for evaluating the C1PK-Flood model, ensuring broad coverage of storm surge intensities. Specifically, we calculated the maximum water level for each of the 446 TC scenarios, then selected 10 TCs whose maximum water level values corresponded to the 5th through 95th percentiles at 10-percentile intervals. For clarity, we refer to each test TC based on its percentile. For example, the TC scenario with the 85th percentile maximum water level is termed the “85th-percentile test TC.”
+
+The C1PKNet model was trained using the designated training set, which consists of 436 TC scenarios. To avoid biased evaluation, nested 10-fold cross-validation is employed to train and validate the model on the training set. First, KMC was applied to outputs (the peak water levels at the 1217 synthetic observation points). The optimized number of clusters was determined for each of the 10 outer folds using silhouette scores. Next, we applied PCA to each cluster. We determined the minimum number of principal components required to explain more than 99 % of the variance in peak water levels. This approach differs from Lee et al. (2021) , which used a fixed number of components across all clusters, resulting in insufficient variance explanation (i.e., below 99 %) for some clusters. After standardizing both inputs and outputs, we trained convolutional neural network (CNN) models to predict peak water levels from time series of six TC parameters. The one-dimensional CNN takes time series TC parameters as input, extracts temporal features through two convolutional layers, flattens the output, and then passes it through two fully connected dense layers to predict principal components ( Figure S2 ). We applied a nested cross-validation procedure, resulting in individual CNN models trained across all combinations of 10 outer and 5 inner folds. For use in the prediction phase, we saved: (1) the mean and variance of the training input/output data, (2) the trained CNN models, and (3) the PCA eigenvector matrices.
+
+2.2.3
+
+Peak storm surge prediction
+
+Once the C1PKNet model is trained, it can predict peak water levels at multiple points in Galveston area from any given time series of TC parameters as follows. First, the time series of TC parameters of interest is standardized using the mean and variance of the training input data. Second, for each cluster, the principal components are predicted from the standardized time series using the trained CNNs. This process repeats five times because we used five inner folds. We then average the five inner fold predictions to get the aggregated principal components. Third, the predicted principal components for each cluster are converted into standardized peak water levels using the PCA eigenvector matrix that we derive from the training process. Fourth, we compile all the standardized peak water level values from each cluster into a single dataset. Fifth, the standardized peak water levels are transformed back to dimensional values using the mean and variance of the training output data. Only synthetic observation points where the predicted water level exceeds land elevation are retained, ensuring that only inundated points are selected.
+
+These ML-predicted water levels are used as input to the static flood model, the MatFlood model ( Enriquez et al., 2023 ). MatFlood then spatially interpolates the ML-predicted water levels from the synthetic observation points into a continuous, spatially varying water level field across the model domain. This is done using its optimal interpolation scheme, which linearly combines water level anomalies relative to a uniform background (the mean water level across synthetic observation points) with covariance-based weights. The interpolated water levels are then used in the attenuation algorithm, which calculates the distance from the coastline to each point and adjusts the water levels accordingly, improving the accuracy of inland flood extent predictions. Following the approach of Enriquez et al. (2023) , we apply a reduction factor of 3.75 × 10⁻⁴ within the attenuation algorithm. Then, the attenuated water levels are compared to the land elevation at each model grid cell (hereafter referred to as a grid cell). If the water level at a grid cell exceeds the land elevation, the grid cell is classified as flooded, and the water depth is determined by subtracting the land elevation from the water level. Conversely, if the water level is lower than the land elevation, the grid cell is classified as dry. To ensure consistency and minimize discrepancies arising from differences in DEM formats, we generated a structured grid-based DEM for MatFlood by converting an unstructured triangular grid ( Dawson et al., 2021 ) using the k-nearest neighbor algorithm. To align with the smallest element size of the unstructured grid (10 m), the interpolation was performed at a resolution of 0.0001 ° in both longitude and latitude, approximately equivalent to 11 m. This resolution produced a high-resolution inundation map discretized over an 8000 × 5900 spatial grid, from which about 19 million inland grid cells were extracted. To determine the optimal parameter setting, a grid search was conducted to tune the number of neighbors (ranging from 1 to 15) using the available elevation data for ADCIRC simulation. The k-nearest neighbor algorithm was validated using a 90/10 train-test split and achieved a mean absolute error of 0.23 m and the RMSE of 0.55 m ( Figure S3 ). Consequently, the peak storm surge prediction process produces peak surge estimates for all inland grid cells based on the time series of TC parameters.
+
+2.2.4
+
+Performance evaluation
+
+The performance of the C1PK-Flood model was assessed by comparing its simulated peak storm surges with the predicted peak storm surges from a numerical simulation dataset containing 123,939 nodes ( Dawson et al., 2021 ). To evaluate how accurately the C1PK-Flood model predicts peak storm surges, we first calculated the RMSE as follows ( Eq. 2 ).
+
+(2)
+
+RMSE
+=
+
+1
+
+N
+
+∑
+
+i
+=
+1
+
+N
+
+η
+
+predicted
+,
+i
+
+−
+
+η
+
+simulated
+,
+i
+
+2
+
+where
+
+η
+
+predicted
+,
+i
+
+is the predicted water depth from the C1PK-Flood model, and
+
+η
+
+simulated
+,
+i
+
+is the simulated water depth, and
+i
+is point order. N is the total number of points where the simulated and predicted peak storm surges were inundated. Note that the RMSE was calculated only at points where inundation occurred in both the simulated and predicted peak storm surges. Based on the number of the inundated points, we then computed the weighted RMSE across the ten test TCs.
+
+We also quantified accuracy and F1 score to determine how well the high-resolution inundation map predicted wet and dry areas. The F1 score represents the harmonic mean of precision and recall, providing a balanced measure between the two ( Eq. 3 ). In this study, we defined dry areas as the target class.
+
+(3)
+
+F
+1
+score
+=
+2
+×
+
+precision
+×
+recall
+
+precision
++
+recall
+
+where precision indicates the proportion of correctly predicted target instances out of all instances classified as the target: TP/(TP+FP). Recall measures the proportion of correctly predicted target instances out of all actual instances of the target: TP/(TP+FN). TP represents the number of true positives, FP is the number of false positives, FN represents the number of false negatives, and TN represents the number of true negatives. The F1 score was calculated as a value between 0 and 1, and higher F1 scores correspond to better model performance.
+
+3
+
+Results
+
+3.1
+
+ML model training
+
+This section presents the results of the C1PKNet model training, covering each step of the process: K-means clustering (KMC), principal component analysis (PCA), and the one-dimensional convolutional neural network (CNN). The training was conducted using the training dataset of 436 synthetic TC scenarios.
+
+Fig. 4 shows the KMC result for the first outer fold. Across all outer folds, two clusters were consistently identified as optimized based on silhouette scores. While a few synthetic observation points shifted between clusters depending on the fold, the overall clustering pattern remained consistent ( Figure S4 ). One cluster primarily covers the western region, while the other spans the eastern region based on Galveston Bay. Two areas showed notable variability in cluster assignments. Texas City, located on the west side of Galveston Bay, was often grouped with the eastern region. Galveston Island, typically part of the western region, was occasionally assigned to the eastern cluster in certain folds. These variations likely reflect complex local surge dynamics, potentially influenced by bathymetry or variability in storm paths. Additionally, coastline locations of the Bolivar Peninsula—geographically in the eastern region—also tended to cluster with the west.
+
+Fig. 5 presents the PCA results. Since there are 2 clusters and 10 outer folds, PCA was applied to a total of 20 cases. In this study, we set the variance explanation threshold at 99 %. With this threshold, it required 7, 9, or 10 principal components to explain 99 % of the variance in peak water level responses within each cluster. Two contrasting patterns were observed: for Cluster 1 (red lines in Fig. 5 ), only seven principal components were consistently sufficient to explain over 99 % of the total variance, indicating relatively lower internal variability among the grouped locations. In contrast, Cluster 2 (blue lines in Fig. 5 ) required nine to ten principal components to reach the same level of explained variance, suggesting more diverse storm surge responses within that cluster. These results imply that Cluster 1 exhibits more homogeneous surge responses, whereas Cluster 2 demonstrates greater complexity, possibly due to more intricate coastal geometries or exposure to varying storm conditions. While Lee et al. (2021) used the average number of principal components across folds to train their CNN models, we instead use the minimum number required in each case to improve the performance of the C1PKNet model.
+
+Fig. 6 shows the performance of the C1PKNet model, where three component results (KMC, PCA, and CNN) are combined, demonstrating strong performance in predicting peak water levels at synthetic observation points, with a low RMSE of 0.19 m and no significant bias. As with the PCA, a total of 20 CNN models were trained—reflecting 2 clusters and 10 outer folds. The CNN model input was set to an 11-hour time series window, ranging from 4 h before to 6 h after landfall, which is the optimized input structure that showed the best performance (see Section 4.2 ).
+
+3.2
+
+C1PK-Flood model performance
+
+We evaluated the performance of the C1PK-Flood model using a test set of 10 TC scenarios that were excluded from the ML model training (
+Table 1 ). The numerical simulation results were treated as ground truth. For each scenario, we compared the peak storm surge values across 123,939 grid points predicted by C1PK-Flood to those from the numerical model. The results showed a weighted mean RMSE of 0.44 m, where the weights were assigned based on the total number of points (see Section 2.3.4). For dry/wet classification, the C1PK-Flood model achieved a mean F1 score of 0.94 for the dry class. We conclude that this is quite an accurate result considering computational efficiency. The C1PK-Flood model can generate a peak storm surge inundation map in just 2–3 min using a single multi-core CPU. Specifically, the C1PKNet model predicts peak water levels at synthetic observation points within a few seconds, and the subsequent MatFlood simulation takes an additional 2–3 min. In contrast, traditional physics-based models typically require several hours to produce results, even when run on multi-core CPUs.
+
+Fig. 7 displays one of the test set results, the 55th-percentile test TC, which corresponds to the 55th percentile of maximum peak storm surge among all TCs analyzed in this study. The 55th-percentile test TC moved westward along the southern part of the study area ( Fig. 7 a). Its central pressure and radius of maximum winds were near the median values of the storm set, while it had the fastest forward speed and moved nearly parallel to latitude lines ( Fig. 7 b). Fig. 7 c presents the spatial distribution of the simulated peak storm surge at the original nodes of the numerical model. Fig. 7 d presents the high-resolution peak storm surge inundation map generated by the C1PK-Flood model. Figures #6c and #6d demonstrate that the extent of simulated and predicted inundated areas is highly similar, achieving 91 % accuracy. The high predictive accuracy results from the use of multiple peak water level data points (1217 synthetic observation points) derived from an ML approach as input to the static flood model, in contrast to previous studies that typically rely on only one or a few data points (see Section 4.1 ). The distribution of predictive error shows that errors are most frequently concentrated around zero, with a slight tendency toward underestimation ( Fig. 7 e).
+
+4
+
+Discussion
+
+4.1
+
+Effects of multiple synthetic observation points on peak storm surge inundation mapping
+
+Static flood models often rely on peak water level data from only one or a few in situ observation points, which limits their accuracy due to poor spatial representation of water level variations ( Kumbier et al., 2018 ). This study addresses this limitation by introducing a hybrid approach: it uses ML to predict peak water levels at multiple synthetic observation points and then uses these predictions as inputs into a static flood model. To demonstrate the improved performance of this hybrid method, we compare the performance of our hybrid C1PK-Flood model against a baseline MatFlood model that uses only a single observation point. For the single-point input, we selected the ML-predicted peak water level at a synthetic grid point near the NOAA tide station at the Galveston Bay Entrance (
+Fig. 8 a). This location was chosen due to its proximity to the coast—where storm surge impacts first occur—and its position along the main water exchange pathway between the Gulf and Galveston Bay, making it a representative location for capturing broader spatial dynamics. We used ML-predicted values rather than numerically simulated ones to ensure consistency with the C1PK-Flood model inputs. Performance was assessed across 10 test TCs. The single-point MatFlood model achieved a weighted mean RMSE of 0.51 m and a mean F1 score of 0.92, while the C1PK-Flood model outperformed it with a lower weighted mean RMSE of 0.44 m and a higher mean F1 score of 0.94.
+
+To further evaluate the spatial distribution of errors, we aggregated absolute errors from all 10 test TCs and normalized them using a common maximum peak storm surge across both cases, enabling a direct comparison of cumulative error distributions between the C1PK-Flood models and single-point MatFlood ( Fig. 8 ). Near the NOAA tide station at the Galveston Bay Entrance, both models exhibited similar errors, but errors increased with greater distance from this point. More specifically, larger errors were observed in the southwestern and northeastern parts of the study area, including Texas City on the west side of Galveston Bay (see blue dashed circles in Fig. 8 b). This improvement can be attributed to the ability of multiple synthetic observation points to capture spatially varying peak storm surge gradients that a single point cannot represent. By providing multiple distributed inputs, the ML model supplies the static flood model with additional information on regional peak water level differences, thereby reducing systematic biases in areas farther from the tide station. Moreover, the hydraulic connectivity embedded in the MatFlood model likely amplifies this effect. Multiple peak water level inputs can act as spatial anchors that constrain water redistribution more realistically. Therefore, these results demonstrate that incorporating multiple synthetic observation points increases the accuracy of peak storm surge prediction and improves upon the limitations of traditional static flood models.
+
+4.2
+
+Effects of model input configurations
+
+The performance of the C1PKNet model varies with the length and start/end point of the time series of TC parameters. However, existing studies that incorporated multiple temporal TC parameter data did not systematically test different time spans to determine the optimized length of the time series of TC parameters (e.g., Ayyad et al., 2022 ; Lee et al., 2021 ; Pachev et al., 2023 ). For example, Lee et al. (2021) tested only the longest time span of the time series of TC parameters available in the training data. Thus, we systematically evaluated the performance of the C1PKNet changes depending on the input configuration ( Figure S5 ). First, we defined possible input cases with two criteria. The first criterion requires the inclusion of the landfall point, as our preliminary tests indicate that model performance improves when time series data includes this point. The second criterion constrains the time series length to be between 10 and 35 h, determined by the dataset and the structure of the CNN model used in this study. Regarding the 35-hour limitation, it represents the maximum consistent time span available across all 446 synthetic TC tracks. As for the 10-hour limitation, it ensures the minimum required time span for the operation of the CNN model used in C1PKNet, which must satisfy the condition outlined in Eq. 4 :
+
+(4)
+
+int
+
+int
+
+N
+−
+
+kernel size
+−
+1
+
+/
+
+pool size
+
+−
+(
+kernel size
+−
+1
+)
+
+pool size
+
+≥
+1
+
+where N represents the number of time steps in the temporal windows, the kernel size of the C1PKNet model is 3, and the pool size is 2. The operator int denotes the integer part function, which returns the greatest integer less than or equal to its argument. With these two criteria, we derived a total of 215 possible combinations (temporal windows) of the time series of TC parameters ( Figure S5 ). For time series ranging from 10 to 26 h, each time span has 10 different combinations. For time series longer than 26 h, the number of temporal windows for each time span decreases by one for every additional hour. Next, we trained C1PKNet models using all 215 input combinations and evaluated their performance under two conditions: (1) overall performance across the entire dataset and (2) performance specifically for cases where the numerical simulation predicted peak water level values exceeding 1.5 meters—scenarios that are typically challenging for ML models due to data scarcity.
+
+Fig. 9 illustrates the performance of the C1PKNet mode depending on the input configuration. Fig. 9 a shows the overall performance of the C1PKNet model across the entire dataset, while Fig. 9 b shows the performance specifically on data where the peak water level value exceeds 1.5 m in the numerical simulation dataset ( Dawson et al., 2021 ). The normalized RMSE (nRMSE) was computed by dividing each RMSE by the RMSE obtained using the longest temporal window of 35 h, so that performance differences could be expressed relative to this baseline and visualized more clearly. Note that all cases include the landfall point, and multiple cases can exist within the same time series length, depending on the number of hours considered before and after landfall. For example, a 10-hour length of time series has 10 different combinations. The first temporal window spans from 9 h before landfall to the landfall point, while the second temporal window spans from 8 h before landfall to 1 h after the landfall. From the performance analysis of the 215 trained C1PKNet models, the nRMSE values ranged from 0.9 to 1.05. We observed that the nRMSE generally decreases as the time series length increases, reaching its lowest point around 16 h, and beyond this threshold, the nRMSE begins to rise. We suspect this is due to the curse of dimensionality: as the time series length increases, the number of input features grows, requiring more training samples to capture the relationship between TC parameters and peak water levels. However, our dataset is limited to 436 TC scenarios, which may be insufficient to train the C1PKNet model with a longer time series. Conversely, if the time series length is too short, the C1PKNet model loses valuable TC information that could help the C1PKNet model learn the relationship between TC parameters and peak water levels. Another trend is that model performance was generally better when the landfall point was centrally positioned within the time series compared to time series that were more skewed toward either the period before or after landfall (see gray solid line in Fig. 9 ).
+
+In this study, as mentioned in Section 3.1 , we used an 11-hour time series window as input for the C1PKNet model, spanning from 4 h before to 6 h after landfall. This decision was based on the results shown in Fig. 9 , where cases with the lowest nRMSE—or within 1 % of the minimum nRMSE—typically fell within a window of 11–16 h (yellow stars in Fig. 9 ), with two main reasons: (1) it offers a strong balance between overall model performance ( Fig. 9 a) and performance on high-impact cases with peak water level over 1.5 m ( Figs. 9 b), and ( 2 ) it is the shortest among the top-performing options, reducing training time. This analysis reveals that the input configuration optimization can lead to up to a 10 % improvement in nRMSE compared to using the full-length time series, as done in Lee et al. (2021) .
+
+4.3
+
+Effects of using time series inputs
+
+We chose the C1PKNet model as the ML model component of the hybrid approach because it is capable of handling the time series of TC parameters as inputs. Many previous ML-based studies have relied on TC parameters from the most surge-influential time step, and the majority of these studies (e.g., Irish et al., 2009 ; Jia and Taflanidis, 2013 ; Kyprioti et al., 2021a ; Liu et al., 2023 ; Sahoo and Bhaskaran, 2019 ) have specified this step as the landfall point. Moreover, the synthetic TCs used in this study were constructed using a single surge-influential parameter set, meaning the time series inputs do not capture fully independent temporal variability. To evaluate whether including the time series still provides an advantage, we explicitly compared the performance of the C1PKNet model under two input conditions: (1) TC parameters at the landfall point and (2) the optimized time series of TC parameters. However, we cannot use the same CNN structure for the first input condition (TC parameters only at the landfall point) because this condition does not satisfy Eq. (4) in Section 4.2 . Therefore, to enable the C1PKNet model to handle the first input condition, we modified the CNN structure by adjusting the pool size to 1 and changing the padding method to “same.” While this modification limits the model's ability to learn high-level abstract patterns by removing the pooling effect, it allows fair comparisons between the two input conditions with the same CNN structure to examine which input condition is more effective for the peak water level predictive ML model.
+Fig. 10 a illustrates the difference in C1PKNet model performance between two input conditions with the modified CNN structure. The RMSE differences, calculated by subtracting the RMSE of the second input condition (11-hour time series) from that of the first input condition (only landfall), range from −0.018 m to 0.079 m across 10 test TCs. Note that, to enable a valid RMSE difference comparison across models with different time series inputs, we calculated RMSE using the full set of synthetic observation points, including those below land elevation and filled during preprocessing, to maintain a consistent sample size.
+
+The results show that the majority of the cases (eight out of ten cases) show better performance when using the time series inputs. However, there were two test TCs—the 95th and 55th test TCs—where the C1PKNet model performed better when using only TC parameters at the landfall point, with relatively small RMSE differences of 0.018 m and 0.002 m, respectively. To further investigate these two cases, we compare errors based on the peak water level range. Figs. 8 b and 8 c show the results for the 95th test TC under two different input conditions, aiming to showcase performance in extreme conditions. Although the RMSE was higher when using the 11-hour time series, the landfall-only case resulted in significantly larger errors for peak water levels exceeding 1.5 meters (as indicated by the red dashed circle in Fig. 10 b). This suggests that while incorporating time series data may slightly decrease accuracy for smaller peak water levels in some cases, it improves the model’s ability to predict larger peak water levels. These results indicate that even when synthetic TCs are derived from a single surge-influential parameter set, incorporating time series inputs into the ML model yields better performance than relying on a single TC parameter value.
+
+4.4
+
+Effects of the number of synthetic TCs
+
+We used the entire TC scenarios (436 TCs) to train the C1PKNet model. However, Hashemi et al. (2016) found that they only needed a much smaller amount of training data (300 TCs) to achieve similar performance to the ANN model based on the entire dataset (1050 TCs). To analyze whether similar results can be found with the C1PKNet modeling approach, we systematically reduced the number of TC scenarios for training and compared the performance. We evaluated 39 cases, starting from 10 synthetic TCs and increasing in increments of 10, up to 390 TCs. To ensure that the selected TCs captured the most distinct patterns of peak water levels, we used a k-means clustering approach. For each case, we applied k-means clustering to the peak water level dataset, setting k equal to the number of TC scenarios being tested. From each cluster, we then randomly selected one storm for training. To enhance diversity, we performed ten random samplings for each case. We then conducted a 10-fold cross-validation to assess the C1PKNet model's performance.
+
+Fig. 11 illustrates the impact of varying the number of TC scenarios on the performance of the C1PKNet model. The RMSE decreased steeply when a small number of training TC data were used, but the rate of error reduction gradually decreased as the number of training TC data increased. We found that 210 and 300 TC scenarios were sufficient to achieve RMSE differences of 0.02 m and 0.01 m, respectively. These findings align with Hashemi et al. (2016) and suggest that efficient model design is possible through careful selection of training data size while maintaining minimal performance loss.
+
+4.5
+
+Uncertainty propagation of ML-predicted water levels on the hybrid framework
+
+To further investigate how the ML-predicted inputs influences the hybrid framework’s performance, we compared two configurations: (1) ADCIRC–Flood, in which the true ADCIRC-simulated peak water levels (which can be considered as true values) were directly used as inputs to MatFlood, and (2) C1PK-Flood, in which the ML-predicted peak water levels from the C1PKNet model were used as inputs. Although the ADCIRC-simulated peak water levels are treated as the reference (true) values and are expected to be more accurate, the results showed that the C1PK-Flood framework achieved comparable or even superior performance in most cases ( Table S2 ). The improvement was more pronounced for moderate-intensity storms (approximately below the 65th percentile of maximum peak surge), where the ML-based inputs provided more stable predictions. For more intensive TC events (above the 75th percentile), the C1PK-Flood model produced lower performance, likely due to increased prediction errors of the C1PKNet model under extreme surge conditions ( Fig. 6 ).
+
+To quantitatively assess how ML prediction uncertainty affects the final inundation results, we further examined the relationship between the ML prediction error and the additional error caused by the uncertainties from ML-predicted water levels introduced into the hybrid system ( Table S2 ). For each of the ten test TCs, we computed the ML-induced inundation error, defined as
+
+∆
+RMSE
+=
+RMS
+
+E
+
+C
+1
+PK
+−
+Flood
+
+−
+RMS
+
+E
+
+ADCIRC
+−
+Flood
+
+, and compared it against the ML prediction error at the synthetic observation points (
+
+RMS
+
+E
+
+C
+1
+PKNet
+
+). Because
+
+∆
+RMSE
+
+directly reflects the error introduced by the ML-predicted water levels, examining its dependence on
+
+RMS
+
+E
+
+C
+1
+PKNet
+
+allows us to quantify how ML prediction uncertainty propagates through the hybrid framework.
+
+RMS
+
+E
+
+C
+1
+PKNet
+
+and
+
+∆
+RMSE
+
+exhibited a strong linear relationship with an
+
+R
+
+2
+
+value of 0.98. The regression between the two metrics showed a slope of 0.64, indicating that approximately 64 % of the ML prediction error propagates to the final inundation RMSE (
+Fig. 12 ). Moreover, the x-intercept of the regression (≈0.11 m) suggests the presence of an error-damping threshold: ML errors below this level do not systematically increase the hybrid model’s inundation error. These results illustrate how ML prediction uncertainty is transmitted through the hybrid system and show that its influence on the final inundation results remains limited for most test cases. This demonstrates that the C1PK-Flood framework is largely robust to moderate levels of ML prediction error.
+
+4.6
+
+Computational efficiency
+
+One of the major advantages of the proposed hybrid framework lies in its ability to achieve a balance between computational efficiency and memory management. To highlight this aspect, the computational performance of three representative model types was compared: physics-based (ADCIRC), ML-only (C1PKNet), and the hybrid (C1PK-Flood) (
+Table 2 ). First, high-fidelity hydrodynamic models such as ADCIRC are known for their high computational demand. For instance, Contreras et al. (2023) conducted an ADCIRC simulation using a mesh consisting of about 6 million nodes, which required 22 h and 17 min to complete when run on 1008 parallel CPU cores. Second, the ML-only C1PKNet model can predict peak water levels at about 3000 points within a few seconds using a single multi-core CPU. However, it would be challenging to produce high-resolution 2D inundation maps, since processing millions of grid cells would require a substantial amount of memory and training time. Third, the proposed C1PK-Flood model can generate high-resolution inundation maps over approximately 19 million grid cells within minutes on a single multi-core CPU. In addition, this hybrid framework reflects the recent view that AI in hydrology should complement, rather than replace, existing physically based modeling traditions ( Maier et al., 2024 ). These results show that the hybrid model efficiently generates high-resolution inundation maps with significantly reduced computational requirements compared to physics-based models, making it a promising approach for large-scale and near–real-time flood applications.
+
+4.7
+
+Future research and limitations
+
+There are several aspects of the C1PK-Flood model that can be improved to achieve more accurate, high-resolution inundation maps by improving the C1PKNet model. One potential limitation arises from the interpolation process required to convert the unstructured ADCIRC grid into a structured DEM compatible with MatFlood. Although the k-nearest neighbor interpolation achieved acceptable accuracy, such interpolation error can propagate through the MatFlood simulations and contribute to uncertainties in the resulting inundation maps. Therefore, improving the DEM conversion and interpolation procedures could further enhance the model’s reliability. Furthermore, unlike the numerical simulation dataset used in this study—which applied spatially varying Manning coefficients based on terrain and land cover characteristics—the C1PK-Flood model used a constant reduction factor to represent flood attenuation. Future work should consider incorporating spatially varying reduction factors to enhance prediction accuracy.
+
+In addition to these preprocessing-related issues, the ML component can also be further improved. Although the current C1PKNet model was developed using CNN, exploring alternative ML models, such as LSTM (Long Short-Term Memory), GRU (Gated Recurrent Unit), or Transformer, may provide a more accurate way to predict peak water level based on time series of TC parameter data (e.g., Feng and Xu, 2024 ; Shahabi and Tahvildari, 2024 ; Tian et al., 2024 ). Additionally, Sections 4.2 and 4.4 showed that both the time series of TC parameters and the number of synthetic TCs used as inputs to the C1PK-Flood model can be optimized. Therefore, future research should focus on simultaneously optimizing the number of scenarios and time series inputs for model training, enabling the development of more efficient and accurate predictive models.
+
+The applicability of the current C1PK-Flood model is geographically limited to the Galveston area, but the proposed framework is fully transferable and can be easily adapted to other coastal regions. For example, since the 446 synthetic TC scenarios used in this study spatially cover a broad portion of the Texas coastline, such as Freeport, Matagorda Bay, and Corpus Christi, another C1PK-Flood model can be easily developed by simply generating synthetic observation points and retraining the model. Likewise, as long as synthetic TC simulation data are available, the proposed framework can be applied to any coastal region worldwide. Another meaningful direction for future work is to validate the C1PK-Flood model against real historical TCs. In this study, we focused on developing and evaluating a surrogate model that accurately emulates the synthetic TC database, which serves as the reference ground truth for model validation. Incorporating historical TCs at this stage would add an additional layer of uncertainty arising from discrepancies between synthetic and real events, making it difficult to isolate the source of model performance differences and deviating from the primary objective of this study, which is to evaluate the hybrid framework between the ML and static flood model. Therefore, validation against historical TCs is left for future work to evaluate the model’s robustness under real-world conditions.
+
+Moreover, a potential direction for future research is to enhance the model's ability to account for multiple flood drivers. This study considered only storm surge-induced inundation, but coastal flooding can result from various factors, which is called compound flooding. Hurricane Harvey in 2017 is a representative case of compound flooding. As Hurricane Harvey remained stationary over the coastal region for an extended period, it generated record-breaking rainfall, which combined with storm surges to cause severe flooding ( Huang et al., 2021 ). Future studies should assess inundation by considering not only storm surges but also multiple hazard factors, including tide, rainfall, river flooding, and sea level rise.
+
+5
+
+Conclusions
+
+In this study, we demonstrated that applying machine learning to provide spatially distributed synthetic peak water levels can enhance the accuracy and applicability of static flood models. The proposed hybrid C1PK-Flood framework enables rapid, high-resolution peak storm surge inundation prediction. This approach addresses key limitations of existing methods. First, our framework can be applied not only in regions where water level observations are absent or limited, indicating that it may be useful for extending static flood models to data-scarce coastal communities. Second, it reduces the computational demands of physics-based numerical models while still producing high-resolution outputs. Third, it overcomes the heavy training and resource requirements of existing ML-based models for storm surge prediction. We conducted a series of systematically designed analyses, yielding the following key findings:
+
+•
+
+Compared to static flood models that rely on a single or a few in situ water level observations, C1PK-Flood uses multiple inputs, resulting in more spatially accurate inundation maps.
+
+•
+
+The C1PK-Flood model’s performance varies with input configurations, showing that input optimization can positively influence performance and may be considered when applying the framework to different regions.
+
+•
+
+Our analysis indicates that incorporating time series of TC parameters yields better performance than the landfall-only inputs commonly adopted in earlier studies.
+
+•
+
+C1PK-Flood model achieves comparable performance using less than half of the original training data, indicating that efficient training dataset design can achieve comparable performance with fewer data.
+
+Supplementary data
+
+The following is the Supplementary material related to this article.
+
+MMC S1. Supplementary material for “Machine Learning-Enhanced Static Flood Models for High-Resolution Peak Storm Surge Inundation Mapping in Southeast Texas, USA”
+
+CRediT authorship contribution statement
+
+Jun-Whan Lee: Writing – review & editing, Writing – original draft, Visualization, Supervision, Software, Resources, Project administration, Methodology, Investigation, Funding acquisition, Data curation, Conceptualization. Armando Ulises Santos Cruz: Software, Methodology. Hyunje Yang: Writing – review & editing, Writing – original draft, Visualization, Validation, Software, Resources, Methodology, Investigation, Formal analysis, Data curation, Conceptualization.
+
+Declaration of Competing Interest
+
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+Acknowledgements
+
+This research is supported by the Good Systems Grand Challenge at the University of Texas at Austin and the University of Texas at Austin Startup Grant .
+
+Appendix A
+
+Supporting information
+
+Supplementary data associated with this article can be found in the online version at doi:10.1016/j.ejrh.2025.103056 .
+
+Appendix A
+
+Supplementary material
+
+Supplementary material

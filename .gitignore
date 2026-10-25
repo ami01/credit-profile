@@ -6,6 +6,7 @@ cohort-*.json
 *.svg
 !extension/icons/*.svg
 *.csv
+!examples/fulltext/sources.csv
 .DS_Store
 # run outputs: fetched data, downloaded full text, built reports
 runs/
@@ -17,3 +18,4 @@ _site/
 extension/dist/
 # tutorial video work files
 docs/tutorial/build/
+profiles/

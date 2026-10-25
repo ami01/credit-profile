@@ -1,0 +1,4433 @@
+forecasting
+Article
+
+Hybrid Surrogate Model for Timely Prediction of Flash Flood
+Inundation Maps Caused by Rapid River Overflow
+Andre D. L. Zanchetta 1, *
+
+and Paulin Coulibaly 1,2,3
+1
+
+2
+
+3
+
+*
+
+
+
+Citation: Zanchetta, A.D.L.;
+Coulibaly, P. Hybrid Surrogate Model
+for Timely Prediction of Flash Flood
+
+Department of Civil Engineering, McMaster University, 1280 Main Street West,
+Hamilton, ON L8S 4L7, Canada; couliba@mcmaster.ca
+School of Earth, Environment and Society, McMaster University, 1280 Main Street West,
+Hamilton, ON L8S 4L7, Canada
+Institute for Water, Environment, and Health, United Nations University, 175 Longwood Road,
+Hamilton, ON L8P 0A1, Canada
+Correspondence: dellalia@mcmaster.ca or adlzanchetta@gmail.com
+
+Abstract: Timely generation of accurate and reliable forecasts of flash flood events is of paramount
+importance for flood early warning systems in urban areas. Although physically based models are
+able to provide realistic reproductions of fast-developing inundation maps in high resolutions, the
+high computational demand of such hydraulic models makes them difficult to be implemented as
+part of real-time forecasting systems. This paper evaluates the use of a hybrid machine learning
+approach as a surrogate of a quasi-2D urban flood inundation model developed in PCSWMM for an
+urban catchment located in Toronto (Ontario, Canada). The capability to replicate the behavior of
+the hydraulic model was evaluated through multiple performance metrics considering error, bias,
+correlation, and contingency table analysis. Results indicate that the surrogate system can provide
+useful forecasts for decision makers by rapidly generating future flood inundation maps comparable
+to the simulations of physically based models. The experimental tool developed can issue reliable
+alerts of upcoming inundation depths on traffic locations within one to two hours of lead time,
+which is sufficient for the adoption of important preventive actions. These promising outcomes were
+achieved in a deterministic setup and use only past records of precipitation and discharge as input
+during runtime.
+
+Inundation Maps Caused by Rapid
+River Overflow. Forecasting 2022, 4,
+
+Keywords: rapid flood forecasting; flood inundation; flash flood; surrogate model; machine learning
+
+126–148. https://doi.org/10.3390/
+forecast4010007
+Academic Editor: Sonia Leva
+Received: 15 November 2021
+Accepted: 20 January 2022
+Published: 23 January 2022
+Publisher’s Note: MDPI stays neutral
+with regard to jurisdictional claims in
+published maps and institutional affiliations.
+
+Copyright: © 2022 by the authors.
+Licensee MDPI, Basel, Switzerland.
+This article is an open access article
+distributed under the terms and
+conditions of the Creative Commons
+Attribution (CC BY) license (https://
+creativecommons.org/licenses/by/
+
+1. Introduction
+The World Meteorological Organization estimates that flash floods are responsible
+for more than 5000 human deaths every year, making them the most frequent and with
+highest morality rate type of flooding [1]. The continuous densification of urban areas
+associated with the increasing recurrence of high intensity precipitation driven by climate
+change has the potential to intensify the frequency of such events [2–4]. To mitigate
+impacts, flash flood early warning systems have been implemented around the world
+since the 1970s mainly by governmental agencies (e.g., provincial or national flood/flow
+forecasting centers) [5], and the development of techniques and technologies to improve
+their predictive performance is an active research topic [6,7]. A pivotal component of such
+systems is the real-time forecasting of hazardous scenarios, which is decisive for decision
+makers on the task of choosing whether or not to take actions. Preventive actions such as
+closing roads, evacuating buildings, and changing the current operation of a dam have the
+potential to cause significant social disturbance and economical loss, thus a system that
+issues an excessive number of false alarms is undesired. To be operationally applicable,
+a forecasting system is expected to produce trustable and timely predictions, especially
+in the context of flash floods due to their rapid development, which happens “within six
+
+4.0/).
+
+Forecasting 2022, 4, 126–148. https://doi.org/10.3390/forecast4010007
+
+https://www.mdpi.com/journal/forecasting
+
+Forecasting 2022, 4
+
+127
+
+hours of the causative event (e.g., intense rainfall, dam failure, ice jam)”, as defined by the
+United States’ National Weather Service [5].
+The capability of forecasting flood inundation maps (IMs) is usually considered a
+valuable asset to complement the usual river discharge hydrographs due to the direct
+representation of the locations to be (or not) inundated. As flash floods are characterized
+by flows with high motion, realistic IMs of such events are attained through the simulation
+of physically based hydraulic models that solve the two-dimensional (2D) or quasi-2D
+Saint-Venant equation considering both mass and momentum conservation [8]. However,
+the computational cost of such models usually becomes a constraint for their direct use as
+part of toolchains of forecasting systems. One of the strategies developed for obtaining IMs
+in a time interval compatible to the update cycles of real-time flood forecasting systems
+is based on the development of simplified 2D models such as the Height Above Nearest
+Drainage [9], AutoRAPID [10] and Safer_RAIN [11], which adopt the approach of “spilling
+and filling” digital elevation models at specific water heights. Despite providing realistic
+results for flood events of large scale with applicability demonstrated in real-time scenarios [12], the lack of physics for representing momentum results in limited applicability
+for rapidly-evolving flash flood events [13,14]. Other modelling approaches developed
+for reducing the computational burden of high-resolution models that do not neglect the
+momentum component include sub-grid techniques [15,16], the use of cellular automata
+frameworks [17], and the development of new systems and models specifically designed
+to explore the processing power of graphic processing units [18,19]. The implementation
+of such promising techniques, however, may require expensive tasks of reimplementing
+already existing hydrological models using such new tools and the training of the technical
+team for the use of such frameworks.
+In this context, the development of response surface surrogate models (hereafter
+simply referred to as “surrogate models") have been explored as workarounds to rapidly
+estimate realistic IMs. Surrogate models are mathematical systems calibrated to map values
+in the input space to values in the output space of more complex, physically based and computationally expensive simulation systems, thus reproducing their behavior through the
+use of a simplified set of equations derived from statistical or data-driven approaches [20].
+The use of machine learning techniques for the development of surrogate inundation
+models has presented significant evolution in recent years. Here, a hydraulic model
+in which both mass and momentum components of the surface water flow are present
+is implemented for the region of interest. Such a hydraulic model is assumed to be a
+realistic representation of the environment and is used to simulate the behavior of the
+system when forced with a wide range of realistic forcing values. The resulting IMs are
+stored, and a data-driven system is then trained to map each forcing data used to the
+respective IM produced. The high number of 2D cells in regular IMs to which a water depth
+value must be estimated, associated with the costly task of generating a large number of
+simulation products, usually leads to the challenging issue of properly tuning very complex
+models with limited input/output datasets. A common approach to reduce the number of
+variables to be predicted by the data-driven method is to train multiple independent simpler
+networks covering smaller parts of the grid, be it one model trained for each individual
+grid cell [21] or one model per groups of neighboring grid cells [22]. Such a strategy has as
+drawbacks: (1) the need to train a potentially extensive number of subnetworks, which can
+and up being a constraint in operational environments when the hydraulic/hydrological
+model is continuously updated (thus demanding continuous retraining of the surrogate
+model); and (2) the fact that the spatial correlation of nearby grids trained by independent
+predictors is lost, potentially resulting in unrealistic discontinuities in the estimated IM.
+In this context, the use of a Self-Organizing Maps (SOM) model was proposed as
+a dimensionality reduction method by Chang et al. [23] for regional flood inundation
+forecasting triggered by river overflow. In their work, SOMs are trained to cluster the
+inundation maps of the training dataset so that the topologic nodes of the network hold
+what can be interpreted as representative inundation instant conditions of the covered area.
+
+Forecasting 2022, 4
+
+128
+
+The average inundation depth (AID) of each topological node is calculated and stored as
+an associated variable after the tuning step so that a univariate predicted AID value can be
+used for querying complete IMs during forecasting time. A recurrent model is then trained
+to predict the univariate AID variable out of descriptive hydrologic observed features
+to provide the temporal development of the event. Chang et al. [23] reported promising
+results for the prediction of inundation maps with spatiotemporal resolution of 75 km/3 h
+for a lead time of up to 12 h, a configuration suitable for the regional scope evaluated
+in their work (total area of 100 km2 in the outlet of the nearly 2000 km2 Kemaman River
+Basin, Malaysia). Kim et al. [24] applied a similar approach on a finer grid resolution and
+assessed its effectiveness on timely predicting flash flood inundation scenarios caused by
+direct runoff generation and consequent sewer overflow in a densely occupied urban area
+in Seoul, South Korea, under heavy rain. In their work, the overflow of 103 manholes
+were used as the querying variables and 122 rainfall events were applied for training
+the networks. Consistent results were obtained when the analysis was later extended to
+24 districts [25]. Nonlinear Autoregressive neural network with exogenous inputs (NARX)
+is the recurrent structure commonly chosen by the abovementioned works due to its
+simplicity and efficiency.
+To the best of the author’s knowledge, results for the application of such a hybrid
+approach are yet to be reported for urban catchments prone to flash flood events caused
+by fast-response river overflow. Our study aims to fill this research gap by evaluating the
+applicability of a hybrid NARX-SOM structure to surrogate a coupled hydrologic/hydraulic
+model in the prediction of IMs in a timely and accurate manner compatible with operational
+purposes for the Don River Basin in Toronto, Canada.
+2. Study Area
+The Don River basin (DRB), located in the Greater Toronto Area, Ontario, Canada,
+has a total drainage area of nearly 350 km2 , approximately 300 km2 of which is located
+upstream from the river gauge HY019. The baseflow of the Don River recorded by HY019
+is approximately 4.5 m3 /s. As represented in Figure 1, its landcover is characterized
+predominantly by urban infrastructure (80%), with disperse portions of sparse tree clusters,
+wetlands and crops [26]. The region just downstream the HY019 river gauge is often
+inundated during flash flood events with reports of stranding cars and urban trains in
+streets and railroads along the riverbanks of the Don River [27,28]. Two locations were
+selected as points of interest (POI) for further analysis: POI 1 is a segment of the local urban
+train railway, while the POI 2 is a section of the Don Valley Parkway.
+Precipitation data from four rain gauges (HY016, HY021, HY027, HY036) and river
+discharge data from the river gauge HY019, both with 15 min resolution and ranging from
+2011 to 2019, were used to select high-flow rainfall-runoff events. As this study is focused
+on pluvial flash floods, only the data of the warm seasons (from May to October) of each
+year were considered to avoid potential influence of snowfall and snowmelt.
+
+Forecasting2022,
+2022,44, FOR PEER REVIEW
+Forecasting
+
+4
+129
+
+(a)(a)
+location
+of the
+DonDon
+River
+Basin,
+(b) its
+landcover
+with stream
+and
+Figure 1. Representation
+Representationofofthe
+the
+location
+of the
+River
+Basin,
+(b)
+its landcover
+with stream
+rain
+gauges,
+and
+(c)
+the
+domain
+of
+the
+2D
+hydraulic
+model
+with
+the
+two
+points
+of
+interest
+(POI)
+and rain gauges, and (c) the domain of the 2D hydraulic model with the two points of interest (POI)
+considered in this study.
+considered in this study.
+
+3. Materials
+Materials and
+and Methods
+Methods
+3.1.
+Physically
+Based
+Model Used
+Usedas
+asReference
+Reference
+3.1. Physically Based Model
+A calibrated
+semi-distributedhydrologic
+hydrologicmodel
+modelofofthe
+theentire
+entireDRB
+DRB(Figure
+(Figure1b)
+1b)was
+was
+A
+calibrated semi-distributed
+initially
+developed
+and
+provided
+by
+the
+Toronto
+and
+Region
+Conservation
+Authority
+initially developed and provided by the Toronto and Region Conservation Authority
+(TRCA).
+The model
+model is
+is based
+based on
+on the
+theStorm
+StormWater
+WaterManagement
+ManagementModel
+Model(SWMM)
+(SWMM)[29]
+[29]and
+and
+(TRCA). The
+was
+implemented
+with
+the
+PCSWMM
+software
+[30].
+The
+basin
+is
+discretized
+into
+462
+subwas implemented with the PCSWMM software [30]. The basin is discretized into 462 subcatchments,
+eachofofthem
+themset
+settoto
+receive
+same
+precipitation
+timeseries
+observed
+catchments, each
+receive
+thethe
+same
+precipitation
+timeseries
+observed
+by itsby
+its
+nearest
+precipitation
+gauge
+as
+if
+it
+was
+spatially
+uniform
+within
+the
+sub-catchment.
+nearest precipitation gauge as if it was spatially uniform within the sub-catchment. Water
+Water
+is routed
+through
+2703 SWMM
+conduits
+(river segments)
+that reproduce
+the
+flow isflow
+routed
+through
+2703 SWMM
+conduits
+(river segments)
+that reproduce
+the major
+major
+and pathways
+by solving
+the complete
+one-dimensional
+Saint-Venant
+equation,
+rivers rivers
+and pathways
+by solving
+the complete
+one-dimensional
+Saint-Venant
+equation,
+thus
+considering the
+the momentum
+momentumcomponent
+componentbut
+butwithout
+withoutthe
+theexplicit
+explicitmodeling
+modelingofofsurface
+surface
+thus considering
+inundation
+spread.
+inundation spread.
+The original
+original DRB
+DRB model
+modelwas
+wasmodified
+modifiedtotoinclude
+includeaahydraulic
+hydraulicsurface
+surfaceflow
+flowcomponent
+component
+The
+(hereafter
+referred
+to
+as
+“hydraulic
+component”)
+of
+the
+aforementioned
+flood-prone
+area
+(hereafter referred to as “hydraulic component”) of the aforementioned flood-prone area
+(Figure
+1c).
+The
+Digital
+Elevation
+Model
+(DEM)
+used
+was
+obtained
+from
+the
+aggregation
+(Figure 1c). The Digital Elevation Model (DEM) used was obtained from the aggregation
+of
+LiDARproducts
+productsoriginally
+originally
+provided
+publicly
+by the
+governmental
+agency
+Natural
+of LiDAR
+provided
+publicly
+by the
+governmental
+agency
+Natural
+ReResources
+Canada
+m resolution.
+spatial
+aggregation
+2 m was
+performed
+sources Canada
+at 1atm1 resolution.
+TheThe
+spatial
+aggregation
+into into
+2 m was
+performed
+to re-to
+reduce
+the
+negative
+impact
+that
+relatively
+small
+surface
+artefacts,
+such
+sudden
+spikes
+duce the
+negative
+impact
+that
+relatively
+small
+surface
+artefacts,
+such
+asas
+sudden
+spikes
+oror
+depressions
+generated
+by
+signal
+noise,
+may
+cause
+to
+the
+final
+simulation
+results
+as
+they
+can
+depressions generated by signal noise, may cause to the final simulation results as they
+be
+wrongly
+interpreted
+as
+barriers
+to
+the
+surface
+water
+flow
+[31,32].
+can be wrongly interpreted as barriers to the surface water flow [31,32].
+In PCSWMM,
+PCSWMM, surface
+surface flow
+flowisissimulated
+simulatedthrough
+throughaadense
+densenetwork
+networkofofregular
+regularSWMM
+SWMM
+In
+components.
+A
+mesh
+of
+junctions
+is
+established
+from
+the
+underlying
+DEM,
+each
+junction
+components. A mesh of junctions is established from the underlying DEM, each junction
+being
+to up
+up to
+to 66 neighbors
+neighbors by
+by 1-segment
+1-segmentconduits.
+conduits.Each
+Eachjunction
+junctionreports
+reportsthe
+the
+being connected
+connected to
+water depth of a location, thus acting (and hereafter referred) as “surface flow cells”. The
+
+Forecasting 2022, 4
+
+130
+
+conduits are modeled as open rectangular cross-sections and perform bi-directional 1D
+flow routing between two neighboring surface flow cells. Such a configuration allows the
+simulation of both the lateral and longitudinal water flows needed to represent a 2D surface
+water movement by solving multiple one-dimensional equations—an approach usually
+referred to as “quasi-2D”. The flow under crossing bridges is represented by concrete
+conduits with closed rectangular cross-sections. Manning’s roughness coefficient of the
+river channel and surrounding vegetated areas were set as 0.01 and 0.05 following the
+values suggested by Ricketts et al. [33], for open-channel flow over concrete and over light
+brush on banks, respectively. To represent the flow resistance offered by piers, Manning’s
+roughness in the channel segments under passing bridges was set to 0.035. Buildings were
+represented as barriers for the water in the form of regions in the 2D space without surface
+flow cells.
+The hydraulic component of the coupled model is composed by a total of 101,577 cells,
+6394 of which are within the river boundaries, 40,482 are floodable cells (i.e., land cells that
+were inundated in at least one simulation), and the remaining cells are land cells that were
+not inundated in any simulation.
+3.2. Self-Organizing Map (SOM)
+SOMs, also known as Kohonen maps after its proposer [34], are among one of the most
+traditional unsupervised clustering methods in machine learning. An SOM is a specific
+structure of feed forward artificial neural networks in which the output nodes, representing
+the clusters, are organized in a 2D topological map. As a clustering technique, each output
+node of the network refers to a cluster identified for the dataset and has the same number of
+features as the number of input features. The output nodes in the topological map (hereafter
+referred simply as “topological nodes”, or TNs) are tuned to be similar to their topological
+neighbors and, conversely, dissimilar to topologically distant nodes. The process of training
+starts with a network with randomly defined weights. The records in the training set are
+successively clustered by the network, i.e., the TN most similar to the clustered record, also
+called winner node, is identified using a distance function. The winner node then has its
+weights updated to become more similar to the clustered record through the reduction of the
+distance value between them by a learning rate α. The other TNs are updated with learning
+rates that gradually reduce as their topological distance to the winner node increases. Such
+a gradual reduction is governed by a neighborhood function with parameters defined by
+the user.
+One of its most highlighted features is the capability to successfully cluster [35,36] and
+provide visual insights [37,38] on high dimensional datasets, which are assets for problems
+related to flood IMs due to the extensive number of water depth values predicted, one
+for each inundation cell in the domain. Other applications in water resources include
+but are not limited to the regionalization of groundwater types [38] and of hydrologic
+homogeneous watersheds [39], the simulation of daily precipitation [40], and the support
+of decisions for the operation of reservoirs [41]. The reader is referred to [42] for a further
+discussion on the use of SOMs in water resources.
+The number of TNs of an SOM is defined by the designer during the model implementation step. As a clustering technique, the higher the number of TNs (clusters), the
+higher is the expected sharpness of the results and the lower is the degree of generalization
+of the patterns detected. In this work, SOMs with 12 TNs organized in a 3 × 4 conventional
+rectangular shape were trained using the water depth values of the 40,482 floodable cells
+as input features so that each output node can be interpreted as a complete representative
+IM itself (Figure 2). The total number of 12 TNs was determined heuristically based on the
+rule-of-thumb suggested by Kohonen [43] of an average of 50 training records per node.
+Considering the high number of features involved, the total number of training records
+per node was increased to 100 for a more consistent detection of patterns in the data. The
+networks were constructed and trained with the MiniSOM library for Python [44] using
+Gaussian neighborhood and Euclidian distance functions.
+
+Forecasting 2022, 4, FOR PEER REVIEW
+
+Forecasting 2022, 4
+
+6
+
+131
+in the data. The networks were constructed and trained with the MiniSOM library for
+Python [44] using Gaussian neighborhood and Euclidian distance functions.
+
+Figure
+of an
+an SOM
+SOM utilized
+utilized in
+in this
+thiswork
+workduring
+duringthe
+thetraining
+trainingstep,
+step,when
+whenthe
+theIM
+IMofoftime
+time
+Figure 2.
+2. Illustration
+Illustration of
+t,𝑡,composed
+. ,𝑑
+d N,t
+, is associated to the TN 4 × 3 by
+composed by
+byN
+N(40,
+(40,482)
+482)instant
+instantwater
+waterdepths
+depthsd𝑑1,t,, ,d𝑑2,t,, ,. .…,
+, , is associated to the TN 4x3 by
+similitude.
+The values
+valuesofofsuch
+suchwinning
+winningTN
+TN
+) are updated
+following
+the
+, 𝑑3 , ,d2,4,×…,
+) are
+following
+the new
+similitude. The
+(𝑑(d, 1,4×
+3 , .𝑑. . , , d N,4
+×3updated
+learned
+values.
+new
+learned
+values.
+
+To
+thatall
+allrecords
+recordsinin
+train/validation
+dataset
+are for
+used
+for training
+the
+To ensure that
+thethe
+train/validation
+dataset
+are used
+training
+the datadata-driven
+models,
+9 SOMs
+following
+the k-fold
+cross-validation
+approach,
+driven models,
+9 SOMs
+werewere
+tunedtuned
+following
+the k-fold
+cross-validation
+approach,
+i.e.,
+i.e.,
+records
+in train/validation
+the train/validation
+dataset
+split9into
+9 subgroups,
+thenSOM
+each was
+SOM
+the the
+records
+in the
+dataset
+werewere
+split into
+subgroups,
+then each
+was
+trained
+using
+of such
+groups
+(fold
+and
+validated
+against
+theremaining
+remainingsubgroup
+subgroup
+trained
+using
+8 of8such
+groups
+(fold
+in)in)
+and
+validated
+against
+the
+(fold
+Hereafter,𝑆𝑂𝑀
+SOMindicates
+SOM
+validated
+against
+the fold-out
+(fold out). Hereafter,
+thethe
+SOM
+validated
+against
+the fold-out
+groupgroup
+𝑓. The f .
+f indicates
+The
+choice
+of
+splitting
+the
+records
+into
+9
+subgroups
+was
+done
+so
+that
+the
+conventional
+choice of splitting the records into 9 subgroups was done so that the conventional proporproportion
+90% training
+and
+10% validation
+was achieved
+(the effective
+dataset
+tion of 90%of
+training
+and 10%
+validation
+recordsrecords
+was achieved
+(the effective
+dataset has
+17
+has
+17 rainfall
+as discussed
+in Section
+4.1).training
+The training
+and validation
+steps
+are
+rainfall
+events,events,
+as discussed
+in Section
+4.1). The
+and validation
+steps are
+perperformed
+concurrently
+so that,
+after every
+record
+is presented
+to the
+SOM in
+formed concurrently
+so that,
+after every
+fold-infold-in
+record is
+presented
+to the SOM
+in learning
+learning
+allin
+records
+in the fold-out
+are clustered
+in prediction
+mode
+and of
+the
+mode, allmode,
+records
+the fold-out
+group aregroup
+clustered
+in prediction
+mode and
+the sum
+sum
+their distances
+their respective
+winnerisnodes
+is calculated
+asfold-in
+∆t . Therecords
+fold-in
+their of
+distances
+to their to
+respective
+winner nodes
+calculated
+as 𝛥 . The
+records
+have
+theirshuffled
+order shuffled
+the process
+is repeated
+The
+is ∆
+calculated.
+The iterahave their
+order
+and theand
+process
+is repeated
+so that so
+𝛥 that
+t+1 is calculated.
+iteration
+continues
+indefinitely
+while
+gains
+in
+similarity
+with
+the
+validation
+dataset
+are
+tion continues indefinitely while gains in similarity with the validation dataset are obobserved,
+i.e.,
+∆
+>
+∆
+.
+Such
+approach
+is
+usually
+referred
+as
+“early
+stopping
+criteria”
+and
+approach is usually referred as “early stopping criteria” and
+served, i.e., Δ >t Δ t.+Such
+1
+tends
+power of
+of data-driven
+data-driven models
+models[45].
+[45].
+tends to
+to improve
+improve the generalization power
+3.3.
+3.3. Recurrent
+Recurrent Network
+Network
+3.3.1. Phase Space Composition
+3.3.1. Phase Space Composition
+The objective of the recurrent models in this work is to predict the best topological
+The objective of the recurrent models in this work is to predict the best topological
+node (and, consequently, the best IM cluster representative) in a specific time in the future
+node (and, consequently, the best IM cluster representative) in a specific time in the future
+given the limited number of hydrological features available in the present. For such, the
+given the limited number of hydrological features available in the present. For such, the
+available dataset needs to be organized in a tabular format so that all the predictive features
+available dataset needs to be organized in a tabular format so that all the predictive fea(inputs) and the respective topological node expected to be predicted (output) are in the
+tures (inputs) and the respective topological node expected to be predicted (output) are in
+same tuple.
+the same tuple.
+Three types of hydrological data were chosen to compose the input set: precipitation
+Three types of hydrological data were chosen to compose the input set: precipitation
+(P), discharge (Q) and average inundation depth (AID). P is given as the accumulated
+(P), discharge (Q) and average inundation depth (AID). P is given as the accumulated
+average areal precipitation in the sub-catchments of the hydrological model. Initially, at
+average areal precipitation in the sub-catchments of the hydrological model. Initially, at
+15 min resolution, P is reconstructed so that Pt is the accumulated precipitation in the
+15 min resolution, P is reconstructed so that 𝑃 is the accumulated precipitation in the ininterval [t − 2 h, t). Q is the discharge value estimated by the hydrological model in
+terval [t − 2 h, t). Q is the discharge value estimated by the hydrological model in the Don
+the Don River at the input of the hydraulic domain. Originally at 15 min resolution,
+Q is reconstructed so that Qt is the mean of the discharge values within the interval
+
+Forecasting 2022, 4, FOR PEER REVIEW
+
+7
+
+Forecasting 2022, 4
+
+132
+
+River at the input of the hydraulic domain. Originally at 15 min resolution, Q is reconstructed so that 𝑄 is the mean of the discharge values within the interval [t − 30 min, t).
+The instantaneous 𝐴𝐼𝐷 of each 𝐼𝑀 calculated by the hydraulic model for time t is given
+[t − 30 min, t). The instantaneous AIDt of each I Mt calculated by the hydraulic model for
+simply by:
+time t is given simply by:
+N
+𝑑dn,t,
+AID
+(1)(1)
+𝐴𝐼𝐷t =
+=∑
+,,
+N
+n =1 𝑁
+
+in which
+which 𝑑dn,t
+is the water depth in the nth floodable cell at time t and N is the total number
+in
+, is the water depth in the 𝑛 floodable cell at time 𝑡 and 𝑁 is the total number
+of floodable
+floodable cells
+cells in
+in the
+themodel.
+model.
+of
+Each
+I
+M
+of
+the
+train/validation
+dataset assigned
+assigned to
+clustered
+t
+Each 𝐼𝑀 of the train/validation dataset
+to aarecord
+recordininthe
+thefold
+foldf was
+𝑓 was
+clusby
+SOM
+(Section
+3.2),
+thus
+being
+associated
+to
+a
+winning
+topological
+node
+w
+of
+tered by f𝑆𝑂𝑀 (Section 3.2), thus being associated to a winning topological node SOM
+𝑤 of f
+(TNw, (𝑇𝑁
+17 phase spaces were constructed, one for each lead time L ∈ [0, 15, 30, . . . ,
+f ). Then,
+𝑆𝑂𝑀
+, ). Then, 17 phase spaces were constructed, one for each lead time 𝐿 ∈ [0, 15,
+240]…,
+(values
+in minutes),
+so that asorecord
+the time
+t intime
+the phase
+space
+forspace
+L is composed
+30,
+240] (values
+in minutes),
+that afor
+record
+for the
+𝑡 in the
+phase
+for 𝐿 is
+by
+the
+tuple:
+P
+,
+Q
+,
+Q
+,
+AID
+,
+I
+M
+,
+TN
+.
+The
+first
+four
+elements
+compose
+the
+t tuple:
+t−1 𝑃t , 𝑄 t,+𝑄L−
+composed by the
+, 1𝐴𝐼𝐷 t+ L , 𝐼𝑀 w, f, 𝑇𝑁 , . The first four elements
+compredictor
+feature setfeature
+while the
+last is the
+The data organization
+is illustratedisin
+pose
+the predictor
+set while
+the predictand.
+last is the predictand.
+The data organization
+Figure
+3.
+illustrated in Figure 3.
+
+Figure
+phase
+space
+used
+as input
+for the
+In the
+(a), data
+the in
+Figure 3.
+3.Organization
+Organizationofofthe
+the
+phase
+space
+used
+as input
+for NARX.
+the NARX.
+Inscheme
+the scheme
+(a), in
+data
+state
+space
+(light
+grey
+boxes)
+are
+aggregated
+and
+used
+as
+predictive
+features
+(yellow
+boxes)
+in
+difthe state space (light grey boxes) are aggregated and used as predictive features (yellow boxes) in
+ferent combinations to predict IMs (blue rounded-corner boxes). In the output file (b), the first four
+different combinations to predict IMs (blue rounded-corner boxes). In the output file (b), the first
+columns (𝑃 , 𝑄 , 𝑄 , 𝐴𝐼𝐷 ) are the predictors and the last is the target (𝑇𝑁 ).
+four columns (P0 , Q−1 , Q1 , AID0 ) are the predictors and the last is the target (TN1 ).
+
+3.3.2.
+3.3.2. Nonlinear
+NonlinearAutoregressive
+AutoregressiveNeural
+NeuralNetwork
+Networkwith
+withExogenous
+ExogenousInputs
+Inputs(NARX)
+(NARX)
+A
+NARX
+is
+a
+simple
+recurrent
+model
+structured
+as
+a
+conventional
+feed
+A NARX is a simple recurrent model structured as a conventional feed forward
+forward neuneural
+ral
+network.
+Its
+autoregressive
+component
+is
+due
+the
+fact
+that
+part
+of
+the
+input
+network. Its autoregressive component is due the fact that part of the inputfeatures
+features
+depends
+time
+step.
+depends on
+on the
+theoutput
+outputvalues
+valuespredicted
+predictedby
+bythe
+thesame
+samemodel
+modelfor
+forananantecedent
+antecedent
+time
+step.
+Additional
+(exogenous)
+explanatory
+variables
+are
+included
+in
+the
+input
+set
+to
+provide
+Additional (exogenous) explanatory variables are included in the input set to provide more
+more
+information
+the model.
+NARX
+models
+can
+be generically
+described
+as a matheinformation
+to thetomodel.
+NARX
+models
+can be
+generically
+described
+as a mathematical
+matical
+𝑓()by:
+given by:
+functionfunction
+f () given
+𝑦 = 𝑓(𝑦 , 𝑦 , 𝑦 , … , 𝑦
+,𝑥
+,…,𝑥
+) +𝜀
+(2)
+ŷt = f ŷt−1 , ŷt−2 , ŷt−3 , . . . , ŷt− My , xt− L−1 , . . . , xt− L− Mx + ε t
+(2)
+in which 𝑦 is the value predicted for time 𝑡, 𝐿 is the lead time of the forecast (always positive),
+𝑥 isŷan
+exogenous variable at time 𝑡, 𝑀 and 𝑀 are the number of previous time
+in which
+t is the value predicted for time t, L is the lead time of the forecast (always
+theprevious
+estimation
+steps
+considered
+the variables
+respectively,
+𝜀 is of
+positive), xt is an (memory)
+exogenousofvariable
+at time𝑦t,and
+My 𝑥,
+and
+Mx are theand
+number
+time
+error
+time 𝑡 that(memory)
+is minimized
+during
+the training
+It is worthand
+noting
+(1) mulsteps at
+considered
+of the
+variables
+y and x,step.
+respectively,
+ε t is that:
+the estimation
+tiple
+variables
+can beduring
+part of
+input step.
+feature
+and noting
+(2) thatthat:
+the (1)
+recurrent
+error exogenous
+at time t that
+is minimized
+thethe
+training
+It isset,
+worth
+multiple
+
+exogenous variables can be part of the input feature set, and (2) that the recurrent values
+may be derived from the previous output values, i.e., an input feature can be, for example,
+g(ŷt−1 ) instead of the direct output ŷt−1 .
+
+Forecasting 2022, 4
+
+133
+
+In the original work of Chang et al. [23], a NARX model is trained and used to
+estimate future AID values using the most recent three-hour accumulated precipitation
+records observed in three sub-catchments in addition to the last AID value estimated. Such
+configuration is set up four times, one for each of the four lead times forecasted.
+As described in Section 3.3.1, the configuration adopted in our work uses Pt , Qt−1 ,
+Qt , AIDn,t+ L−1 to estimate the probability for each TN to be the winner (TNw,t+ L ) for such
+inputs. From such a set of probabilities and the associated IMs of each TN, the respective
+I Mt+ L is retrieved through interpolation or extrapolation (Section 3.5), from which the
+AIDt+ L required for the prediction of the following step is estimated. Similar to the SOMs
+configuration, 9 sets of NARX models were tuned according to the training/validation
+dataset groups. Each set f is composed by 17 N ARX f ,L models, one for each phase space
+constructed towards a lead time L.
+All models trained were composed by a three-layer feed forward neural network
+structure (one input, one hidden and one output layers). Rectified Linear Unit (ReLu) [46]
+was set as the activation function of the input and hidden layers, while Softmax [47] was
+used as the activation function of the output layer. The size of the output layer was 12,
+each output node of the N ARX f ,L matching a topological node of the respective SOM f
+model. In such a configuration, the 12 values predicted by the Softmax function represent
+the probability of each SOM topological map to be the correct one for a given input. The
+networks were trained to optimize the Categorical Cross-Entropy loss function, which
+is usually considered as a standard loss function for multi-class classification tasks. The
+criterion adopted for early stopping is the increase of loss in the validation dataset between
+each epoch.
+The number of nodes in the hidden layer was not defined a priori. For each combination of f and L, 8 neural networks were trained, each with a different number of hidden
+nodes ranging from 5 to 12. The configuration that presented the best (lowest) validation
+loss was taken as the N ARX f ,L and the others were discarded.
+3.4. Update SOMs with Associated Variables
+After training, the SOMs were updated to have values of Q0 linked to their topological
+nodes as additional variables. Q0,t is the instantaneous discharge value at time t, thus each
+I Mt has a respective Q0,t . The Q0 of a topological node TN is calculated as the mean of the
+Q0,t values associated with all I Mt clustered as part of TN.
+3.5. Hybrid Model Structure
+Each pair of N ARX f ,L and SOM f is considered a hybrid model that receives the
+4-variables input for the NARX models and outputs an IM derived from the SOM topological nodes for the lead time L. The 9 hybrid models set up for a lead time L are used
+simultaneously to produce ensemble forecasts. Such a strategy is often named multiple
+predicting cross-validation and the merged product of the ensemble members tends to be
+more consistent than the prediction performed by a single model through conventional
+approaches [48]. A schematic representation of the reproduced forecasting system applying the dual NARX-SOM is presented in Figure 4. Due to the lack of descriptive data of
+observed inundation flood maps, the discharge produced by the hydrologic model was
+assumed to be a realistic response from the catchment to a forcing precipitation data. In an
+operational environment, however, the simulated discharge data can be replaced by observations if real-time stream gauges are timely available, or discharge forecasts produced by
+the hydrologic model.
+
+Forecasting
+Forecasting 2022,
+2022,4,4 FOR PEER REVIEW
+
+9134
+
+Figure
+the
+system
+in in
+thethe
+runtime
+setup
+demonstrating
+how
+thethe
+inundation
+map
+(IM)(IM)
+Figure4.4.Overview
+Overviewofof
+the
+system
+runtime
+setup
+demonstrating
+how
+inundation
+map
+forecasted
+from
+the
+current
+data
+available
+at time
+t and
+from
+previous
+forecastedfor
+fora alead
+leadtime
+timeL Lisisobtained
+obtained
+from
+the
+current
+data
+available
+at time
+t and
+from
+previous
+steps s. It represents an ensemble system composed by 9 predictors (E1, 1…, E9), NARX
+components
+steps s. It represents an ensemble system composed by 9 predictors (E , . . . , E9 ), NARX components
+have 4 input and 5 hidden nodes (interconnected circles), and SOMs have 3 × 4 topological nodes
+have 4 input and 5 hidden nodes (interconnected circles), and SOMs have 3 × 4 topological nodes
+(square grids).
+(square grids).
+
+The 9 individual inundation maps forecasted for a certain lead time are aggregated
+The 9 individual inundation maps forecasted for a certain lead time are aggregated
+into a single, deterministic map through the Conditional Median/Mean Function
+into a single, deterministic map through the Conditional Median/Mean Function (CMMF).
+(CMMF). CMMF simply defines the water depth value of the floodable cell n as either the
+CMMF simply defines the water depth value of the floodable cell n as either the mean or
+mean or the median value of the water depths predicted by all ensemble members to the
+the median value of the water depths predicted by all ensemble members to the same node
+same node n, represented as the multivariate 𝐷 , by:
+n, represented as the multivariate Dn , by:
+0
+𝑖𝑓 𝑚𝑒𝑑𝑖𝑎𝑛(𝐷 ) = 0,
+𝐶𝑀𝑀𝐹 (𝐷 ) = 
+(3)
+0
+i f median( Dn ) = 0,
+) 𝑜𝑡ℎ𝑒𝑟𝑤𝑖𝑠𝑒.
+𝑚𝑒𝑎𝑛(𝐷
+CMMFn ( Dn ) =
+(3)
+mean( Dn ) otherwise.
+CMMF is used as an alternative to the direct
+application of the elementwise mean
+value CMMF
+to ensure
+likely to
+(i.e.,application
+that had itsof
+water
+depth predicted
+is that
+usednodes
+as anmore
+alternative
+to be
+thedry
+direct
+the elementwise
+mean
+tovalue
+be zero
+by
+most
+of
+the
+ensemble
+members)
+are
+not
+set
+as
+wet
+due
+to
+the
+results
+of
+a to
+to ensure that nodes more likely to be dry (i.e., that had its water depth predicted
+minority
+of
+the
+members.
+The
+aggregation
+of
+multiple
+ensemble
+forecasts
+has
+the
+potential
+be zero by most of the ensemble members) are not set as wet due to the results of a minority
+toofsmooth
+out oscillations
+detected in of
+independent
+realizationforecasts
+that are potentially
+caused to
+the members.
+The aggregation
+multiple ensemble
+has the potential
+by
+overfitting
+[22].
+smooth out oscillations detected in independent realization that are potentially caused by
+The topologic
+overfitting
+[22]. node with higher value of AID of each SOM model trained is labeled
+as the The
+mosttopologic
+extreme inundation
+scenario
+learned.
+Such
+is used
+to determine
+node with higher
+value
+of AID
+ofidentification
+each SOM model
+trained
+is labeled
+whether
+the
+predicted
+inundation
+map
+should
+be
+estimated
+by
+the
+interpolation
+or exas the most extreme inundation scenario learned. Such identification is used to determine
+trapolation
+of predicted
+the learnedinundation
+patterns. Ifmap
+the winner
+nodeby
+is the
+extreme one
+whether the
+shouldtopologic
+be estimated
+themost
+interpolation
+or exand
+its
+estimated
+probability
+is
+above
+50%,
+then
+it
+is
+assumed
+that
+the
+input
+will
+produceone
+trapolation of the learned patterns. If the winner topologic node is the most extreme
+an
+inundation
+condition
+potentially
+not50%,
+covered
+train/validation
+andproduce
+thus
+and
+its estimated
+probability
+is above
+theninit the
+is assumed
+that the dataset
+input will
+an
+extrapolation
+from
+the
+most
+extreme
+scenario
+shall
+be
+performed.
+The
+extrapolation
+is
+an inundation condition potentially not covered in the train/validation dataset and thus
+performed
+by
+the
+multiplication
+of
+the
+water
+depths
+of
+the
+most
+extreme
+inundation
+scean extrapolation from the most extreme scenario shall be performed. The extrapolation
+nario learned by a factor α, given by:
+
+Forecasting 2022, 4
+
+135
+
+is performed by the multiplication of the water depths of the most extreme inundation
+scenario learned by a factor α, given by:
+
+
+Q0
+β∗L
+α=
+∗ 1−
+(4)
+TN ( Q0 )1,L
+∆t
+in which Q0 is the most recent input discharge in the as predictive feature set, TN ( Q0 )1,L is
+the most recent input discharge associated with the winner topologic node, β is a decay
+factor, L is the lead time of the forecast, and ∆t is the temporal resolution. The inclusion of
+a decay factor aims to simulate an expected reduction of future input discharge after the
+observation of extreme conditions (the higher the value of β, the more intense is the decay).
+The β value used influences the performance of the maps generated outside of the training
+data space and reflects the expectations of the implementers concerning the intensity of
+possible future extreme rainfall events. In this work, a decay factor of 0.03 was utilized
+after experiments performed in the train/validation dataset.
+For all other scenarios, the IMs of the two topologic nodes with highest estimated
+probabilities are interpolated by the weighted averaging, so that the interpolated IM
+estimated for a lead time L, I NTL , is calculated as:
+
+ 
+
+TN ( I M )1,L ∗ EP1,L + TN ( I M )2,L ∗ EP2,L
+I NTL =
+(5)
+EP1,L + EP2,L
+in which TN ( I M )1,L and TN ( I M )2,L are the water depth values of the floodable cells of the
+topologic node with the first and second highest estimated probabilities EP1,L and EP2,L ,
+respectively.
+3.6. Train/Validation and Test Datasets
+A total of 87 significant rainfall-runoff events were initially extracted from the available
+gauge data (described in Section 2). In this work, a rainfall-runoff event is characterized as
+“significant” if a precipitation record is followed by an increase in the discharge recorded
+at the HY019 gauge of 2 times the magnitude of the regular baseflow or more. All intense
+rainfall events were equally set to have total duration of 24 h, starting 12 h before and
+ending 12 h after its peak precipitation record. As the observed precipitation data were kept
+unmodified, this set of rainfall events are named RE-O (Rainfall Events—Observations)
+hereafter.
+A set of 87 synthetic rainfall events were generated out of the RE-O dataset through
+the shuffling of the precipitation timeseries observations within the same event (e.g., as if
+the gauge HY036 had recorded what was recorded by the HY027 gauge, and as if HY027
+had recorded what was recorded by HY021, and so on until all timeseries were set to a
+gauge different from its original gauge). Such a spatial disturbance of past observations
+through shuffling the location of observations is assumed to be a realistic “what-if” scenario.
+This set of records is named RE-SS (Rainfall Events—Synthetic by Shuffling) hereafter.
+The 10 RE-O events with highest observed peak flows were selected to compose
+the RE-OH (Rainfall Event—Observed Highest) set. An additional augmentation was
+performed on the RE-OH events by a simple increase of 10% of all values of the timeseries.
+The resulting synthetic events represent scenarios of more intense, less recurrent events
+that could be observed but were not captured in the considered data period. This set is
+named RE-SE (Rainfall Events—Synthetic by Extrapolation) hereafter. A summary of the
+intermediate datasets is presented in Table 1.
+
+Forecasting 2022, 4
+
+136
+
+Table 1. Summary of sub datasets.
+Acronym
+
+Description
+
+RE-O
+RE-OH
+RE-SS
+
+Rainfall Events—Observations
+Rainfall Events—Observations (Highest)
+Rainfall Events—Synthetic by Shuffling
+Rainfall Events—Synthetic by
+Extrapolation
+
+RE-SE
+
+Number of Events
+87
+10
+87
+10
+
+All records of RE-O, RE-OH, RE-SS and RE-SE were used as the precipitation forcing
+for the hydrologic-hydraulic model starting from a baseflow steady condition. The simulated IMs and river discharge at HY019 were recorded with a temporal resolution of 15 min
+to match the temporal resolution of the precipitation dataset.
+The 194 simulated events were subsampled to reduce redundancies. Then, two disjoint
+subsets of the subsampled set were built through manual selection of records to compose
+the train/validation and the test datasets, respectively. This selection was performed to
+reduce the imbalance of the original datasets in which higher recurrence events, usually of
+lower intensity, are predominant. The events in the train/validation dataset were randomly
+split into 9 groups (or “folds”) for the application of k-fold cross-validation technique in
+the tunning of both the SOM and the NARX models.
+3.7. Evaluation Metrics
+The performance of the NARX models on predicting the correct SOM topological node
+was performed through a binary approach using accuracy as the metric, i.e., the topological
+node deterministically predicted by the NARX model was compared to the topological
+node obtained by direct SOM classification of the respective inundation map. The total
+number of correct predictions (C pred ) and the total number of predictions evaluated (Npred )
+were used to estimate the overall accuracy as:
+Accuracy =
+
+C pred
+.
+Npred
+
+(6)
+
+Accuracy values range from 0 (no correct predictions detected) to 1 (perfect predictive
+power).
+Three metrics were used to evaluate the performance of the hybrid model so that
+average error, variance replicability and bias of the studied models can be assessed.
+The coefficient of determination (R2 ) calculates the goodness of the fit of an estimation
+to a reference dataset in terms of variance replicability. It has values ranging from 0 (worse
+possible) to 1 (perfect) and is calculated as the square of the Pearson correlation coefficient
+ρ, i.e.,
+
+2
+
+N
+y
+−
+y
+ŷ
+−
+ŷ
+(
+)
+∑
+i
+i =1 i
+
+R2 =  q
+(7)
+2
+2 N
+N
+∑i=1 (yi − y) ∑i=1 ŷi − ŷ
+in which N is the total number of records, y is the mean value of the reference dataset, and
+yi and ŷi are the i-th reference and estimated values, respectively.
+The root mean square error (RMSE) estimates the average error magnitude in the
+estimations from a model given in the same unit as the evaluated variable (meters in this
+work), with 0 meaning perfect match and no upstream value constraint. RMSE is given by:
+s
+RMSE =
+
+∑iN=1 (ŷi − yi )
+N
+
+2
+
+.
+
+(8)
+
+Forecasting 2022, 4
+
+137
+
+Bias is calculated by the relative percent difference of the predictions to the observations, being calculated by:
+N 
+
+Bias = ∑
+
+i =1
+
+ŷ − yi
+2 i
+|ŷi | + |yi |
+
+
+
+÷ N.
+
+(9)
+
+A positive bias value represents overestimation while a negative value indicates
+underestimation, both bounded by 2 and −2, respectively. The closer the bias value is to 0,
+the less biased is considered the model. This approach to calculate bias was selected due to
+its tolerance to zero values, be it in the reference or in estimation.
+Contingency tables synthetize the performance of a model in predicting the occurrence
+of a certain type of event through the number of true positives (or “hits”, H), false negatives
+(or “misses”, M), false positives (or “false alarms”, F) and true negatives (or “correct
+no-alarm”, N). In the context of contingency analysis of this work, the occurrence of an
+“event” is determined by the exceedance of the water depth in a floodable cell over a given
+threshold during any moment of a time interval. In this work, water depths of 10, 25,
+50, 100 cm were considered as thresholds representing the respective conditions of minor,
+moderate, high and major threat for the traffic of cars and urban trains.
+Contingency metrics considered in this work are the probability of detection (POD),
+the Success Ratio (SR) and the Critical Success Index (CSI) at the 2 POIS for the prediction
+of multiple maximum water depths. POD is a metric of sensibility and has values ranging
+from 0 (completely insensitive, i.e., unable to predict any tested event) to 1 (completely
+sensitive, i.e., able to predict all tested events) and is given by:
+POD =
+
+H
+,
+H+M
+
+(10)
+
+while SR is a metric of reliability also with values between 0 (completely unreliable, i.e., no
+forecasted events were observed) and 1 (completely reliable, i.e., all forecasted events were
+observed), and is calculated by:
+H
+SR =
+.
+(11)
+H+F
+There is a usual trade-off between the POD and the SR metrics: while models characterized by overestimated predictions tend to have high POD and low SR scores, models
+with underestimated prediction forecasts tend to present the opposite POD/SR relationship.
+As both sensibility and reliability are important features for predicting floods, such duality
+may turn the task of evaluating the overall performance of models to be subjective. The
+CSI metric can be seen taken as an objective metric that balances both the abovementioned
+characteristics and is calculated as:
+CSI =
+
+H
+H+F+M
+
+(12)
+
+with values ranging from 0 (worse possible with no correct prediction) to 1 (best possible
+with no miss predictions). By not taking into consideration the component N, CSI values
+tend to be numerically lower than accuracy values in circumstances in which non-event
+records significantly outnumber event records, as for the prediction of low recurrence
+flood events. Given such consideration, we assume in this work that a model must have
+a minimum CSI of 0.8 to be considered useful for flood forecasting from the perspective
+of decision makers. This can be considered a conservative threshold after the minimum
+accuracy of the same value as reported by [49] for a catchment also managed by TRCA.
+4. Results and Discussion
+4.1. Selected Rainfall-Runoff Events
+Table 2 presents the overall characteristics of the 24 h events selected for the tuning
+and evaluation of the data-driven models. To reduce overbias of the model towards
+
+Forecasting 2022, 4
+
+138
+
+Forecasting 2022, 4, FOR PEER REVIEW
+
+highly recurrent scenarios, several rainfall events with low maximum AID (lower than
+0.15 m) were discarded. A total of 30 events were effectively used out of the 194 initial
+simulations performed, 17 of which composed the train/validation dataset while the
+remaining 13 composed the test dataset. The most extreme event, identified as e41-vDr_x11,
+was included in the test dataset so that the performance of the model for extrapolating
+results could be assessed. Figure 5 shows the AID timeseries of all selected events and
+illustrates the data distribution of each dataset, with the timeseries of the two events
+13 used
+as study case scenarios (Section 4.4.2) highlighted.
+
+Table 2. Events characteristics.
+Table 2. Events characteristics.
+
+Dataset Dataset
+
+Total P (mm)
+Events Total P (mm)
+Events
+Max
+Min Min Max
+
+Train/validation 17
+Train/validation
+Test
+Test
+13
+
+17
+13
+
+Peak Q (m3 /s)
+
+Peak AID (m)
+
+Peak Q (m3/s)
+Peak AID (m)
+Min Max
+Max Min Min Max Max
+Min
+238.6 83.6
+83.6 294.9
+294.9 0.13 0.13 1.39 1.39
+84.1 84.1 238.6
+95.2
+246.9
+64.1
+274.9 0.06 0.06 1.52 1.52
+95.2
+246.9
+64.1
+274.9
+
+Figure 5.Figure
+AID timeseries
+of the rainfall-runoff
+events selected
+to compose
+the train/validation
+(left) (left)
+5. AID timeseries
+of the rainfall-runoff
+events selected
+to compose
+the train/validation
+and testand
+(right)
+datasets.
+Highlighted
+timeseries
+are
+from
+events
+selected
+as
+study
+cases.
+test (right) datasets. Highlighted timeseries are from events selected as study cases.
+
+4.2. Assessment
+of theModels
+SOM Models
+4.2. Assessment
+of the SOM
+TrainedTrained
+As discussed
+in Section
+3.2,
+ninenetworks
+SOM networks
+were trained
+using
+the cross
+k-fold cross
+As discussed
+in Section
+3.2, nine
+SOM
+were trained
+using the
+k-fold
+validation
+approach,
+of which
+3 × 4 topological
+dimension
+and output
+validation
+approach,
+each ofeach
+which
+have 3 have
+× 4 topological
+dimension
+and output
+node node
+representing
+thedepth
+waterat
+depth
+at individual
+of the
+2D predicted
+inundation
+weightsweights
+representing
+the water
+individual
+cells of cells
+the 2D
+predicted
+inundation
+map. 6Figure
+6 presents
+the topological
+nodes
+of the
+onenine
+of the
+ninetrained
+SOMs trained
+to illustrate
+map. Figure
+presents
+the topological
+nodes of
+one of
+SOMs
+to illustrate
+their overall
+organization.
+As expected,
+can be observed
+a gradual
+of the flood
+their overall
+organization.
+As expected,
+it can beit observed
+a gradual
+increaseincrease
+of the flood
+extension
+and
+overall
+water
+depth
+from
+the
+map
+with
+virtually
+no
+flooding
+(node
+extension and overall water depth from the map with virtually no flooding (node 1 × 3) to 1 × 3)
+the map
+related
+the most
+extreme conditions
+(node
+4 × 1). Theof
+consistency
+the maptorelated
+to the
+mosttoextreme
+conditions
+(node 4 × 1).
+The consistency
+the inun- of the
+mapsdemonstrate
+obtained demonstrate
+SOM
+able to properly
+cluster high-resolution
+dation inundation
+maps obtained
+that SOM that
+is able
+to isproperly
+cluster high-resolution
+grids
+(i.e.,
+high number
+of features)
+with a relatively
+of inundation
+grids (i.e.,
+high
+number
+of features)
+with a relatively
+limitedlimited
+numbernumber
+of inundation
+maps maps
+used
+as
+samples
+for
+training
+(1320
+IMs)
+and
+validating
+(176
+IMs).
+Linear
+discontinuities
+used as samples for training (1320 IMs) and validating (176 IMs). Linear discontinuities
+the inundated
+area
+andpath
+river
+to the existence
+of crossing
+throughthrough
+the inundated
+area and
+river
+arepath
+dueare
+to due
+the existence
+of crossing
+bridges,bridges,
+which
+are
+modeled
+in
+SWMM
+as
+closed
+conduits
+to
+represent
+their
+underneath
+which are modeled in SWMM as closed conduits to represent their underneath water water
+pathways
+of that
+nodes
+are interpreted
+as floodable
+pathways
+insteadinstead
+of nodes
+arethat
+interpreted
+as floodable
+cells. cells.
+It
+is
+also
+interesting
+to
+note
+that
+the
+four
+maps
+in
+left of
+corner
+of 5Figure
+It is also interesting to note that the four maps in the top the
+lefttop
+corner
+Figure
+may 5 may
+beastaken
+as scenarios
+of concern
+for the
+POI 2all
+while
+all scenarios
+in columns
+and 4 may
+be taken
+scenarios
+of concern
+for the POI
+2 while
+scenarios
+in columns
+3 and 43may
+result
+in
+the
+need
+of
+actions
+for
+POI
+1.
+In
+an
+operational
+setting,
+such
+a
+configuration
+result in the need of actions for POI 1. In an operational setting, such a configuration could could
+as additional
+information
+to improve
+the perception
+of imminent
+risk through
+the
+be usedbe
+asused
+additional
+information
+to improve
+the perception
+of imminent
+risk through
+the
+interpretation that the topologically closer a predicted winner node is to these “clusters of
+interpretation that the topologically closer a predicted winner node is to these “clusters of
+clusters”, the higher should be the awareness level of the forecasters.
+clusters”, the higher should be the awareness level of the forecasters.
+
+Forecasting 2022, 44, FOR PEER REVIEW
+Forecasting
+
+14139
+
+Figure
+Figure6.6.Topological
+Topologicalmaps
+mapsofofone
+oneofofthe
+theSOMs
+SOMstrained.
+trained.
+
+4.3.Assessment
+Assessmentofofthe
+theNARX
+NARXModels
+ModelsTrained
+Trained
+4.3.
+Asdiscussed
+discussedininSection
+Section3.3,
+3.3,eight
+eightNARX
+NARXmodels
+modelswere
+weretrained
+trained
+each
+the
+lead
+As
+forfor
+each
+ofof
+the
+1717
+lead
+times
+predicted
+for
+each
+of
+the
+nine
+folding
+groups,
+resulting
+in
+a
+total
+of
+1224
+models
+times predicted for each of the nine folding groups, resulting in a total of 1224 models
+trained, 153
+153 of
+of which
+which were
+were selected
+selected as
+as the
+the ones
+ones with
+with the
+the best
+best performance.
+performance. There
+Therewas
+wasnot
+not a
+trained,
+hyperparameter
+values
+in in
+thethe
+selected
+models,
+which
+corroborates
+with
+apredominant
+predominantset
+setofof
+hyperparameter
+values
+selected
+models,
+which
+corroborates
+the general
+concept
+that that
+eacheach
+independent
+problem
+may
+have
+different
+optimal
+network
+with
+the general
+concept
+independent
+problem
+may
+have
+different
+optimal
+netstructures.
+work
+structures.
+Theaccuracy
+accuracyofofthe
+theselected
+selectedNARX
+NARXmodels
+modelsonon
+predicting
+the
+correct
+topological
+node
+The
+predicting
+the
+correct
+topological
+node
+of
+its
+related
+SOM
+out
+of
+the
+hydrological
+features
+is
+presented
+in
+Figure
+7.
+As
+expected,
+of its related SOM out of the hydrological features is presented in Figure 7. As expected,
+the predictive
+predictiveperformance
+performance
+training
+dataset
+is superior
+toperformance
+the performance
+the
+onon
+thethe
+training
+dataset
+is superior
+to the
+on theon
+the
+validation
+dataset,
+but
+the
+relatively
+small
+difference
+between
+their
+accuracy
+values
+validation dataset, but the relatively small difference between their accuracy values indiindicates
+an acceptable
+degree
+of generalization.
+As expected,
+also expected,
+the overall
+performance
+cates
+an acceptable
+degree
+of generalization.
+As also
+the overall
+performance
+of
+of the
+classifier
+decreases
+as lead
+the lead
+the prediction
+increases
+from
+the lowest
+the
+classifier
+decreases
+as the
+time time
+of theofprediction
+increases
+from the
+lowest
+lead
+leadup
+time
+to time
+a lead
+of 2which
+h, after
+the performance
+only
+oscillates
+around
+time
+to aup
+lead
+of 2time
+h, after
+thewhich
+performance
+only oscillates
+around
+a constant
+a
+constant
+value.
+As
+the
+response
+time
+of
+the
+catchment
+is
+also
+in
+the
+order
+of
+2
+h, the
+value. As the response time of the catchment is also in the order of 2 h, the discontinuity
+discontinuity
+can
+be
+explained
+by
+the
+influence
+of
+precipitation
+and
+discharge
+in
+the
+earlier
+can be explained by the influence of precipitation and discharge in the earlier lead times,
+lead times,
+whilelead
+for times
+longerthe
+lead
+times the performance
+influenced
+almostby
+completely
+while
+for longer
+performance
+is influencedisalmost
+completely
+the recur-by
+the
+recurrent
+variable
+of
+AID.
+The
+performance
+obtained
+was
+superior
+to
+80%
+fortimes;
+all lead
+rent variable of AID. The performance obtained was superior to 80% for all lead
+times;
+however,
+such
+a
+result
+must
+be
+observed
+with
+discretion
+as
+the
+AID
+values
+used
+however, such a result must be observed with discretion as the AID values used as part as
+part
+the predictive
+feature
+calculated
+from
+simulated
+physically
+of
+theofpredictive
+feature
+sets sets
+werewere
+calculated
+from
+the the
+IMsIMs
+simulated
+by by
+thethe
+physically
+based
+model
+instead
+of
+being
+derived
+from
+estimations
+of
+the
+outputs
+from
+the
+surrogate
+based model instead of being derived from estimations of the outputs from the surrogate
+model for previous time steps. Such a configuration represents an ideal scenario in which
+the surrogate model reproduces with perfection the physically based model.
+
+Forecasting 2022, 4, FOR PEER REVIEW
+
+Forecasting 2022, 4
+
+15
+
+model for previous time steps. Such a configuration represents an ideal scenario in which 140
+the surrogate model reproduces with perfection the physically based model.
+It is worth noting that a misclassification may still be considered a useful classification if the
+TN neighbored
+the correct TN,
+resulta useful
+in a low
+overall
+It ispredicted
+worth noting
+that a misclassification
+may which
+still bewould
+considered
+classification
+error
+due
+to
+their
+similarities.
+The
+global
+error
+of
+the
+combined
+model
+is
+explored
+in Secif the predicted TN neighbored the correct TN, which would result in a low overall
+error
+tiondue
+4.4.to their similarities. The global error of the combined model is explored in Section 4.4.
+
+Figure 7. Accuracy of the NARX model in predicting the topological node of the SOM network in the
+Figure 7. Accuracy of the NARX model in predicting the topological node of the SOM network in
+cross-validation datasets.
+the cross-validation datasets.
+
+4.4. Assessment of the Hybrid Model
+4.4.4.4.1.
+Assessment
+the Hybrid Model
+GlobalofPerformance
+4.4.1. Global
+AfterPerformance
+both SOM and NARX models were trained using the train/validation dataset,
+the
+effective
+of themodels
+hybridwere
+model
+was assessed
+using
+the testing dataset
+in an
+After
+both performance
+SOM and NARX
+trained
+using the
+train/validation
+dataset,
+setup, i.e., with
+thehybrid
+value of
+the recurrent
+feature
+AIDthe
+being
+obtained
+from
+theoperational
+effective performance
+of the
+model
+was assessed
+using
+testing
+dataset
+inthe
+inundation map
+latest
+predicted
+in previous
+steps. feature AID being obtained from
+an operational
+setup,
+i.e., with
+the value
+of the recurrent
+Figure 8map
+shows
+thepredicted
+performance
+of the forecasts
+the inundation
+latest
+in previous
+steps. in terms of R2 , RMSE and bias for the
+different
+times
+higher
+degradation
+Figure 8lead
+shows
+the considered.
+performanceThe
+of the
+forecasts
+in terms in
+of performance
+R2, RMSE andwith
+bias respect
+for the to
+the lead
+time
+when
+comparedThe
+to the
+NARX
+analysis isindue
+the cumulative
+error carried
+different
+lead
+times
+considered.
+higher
+degradation
+performance
+with respect
+to
+sequential
+estimation
+of AID
+values.
+Results
+were
+acceptable
+for the
+thewith
+lead the
+time
+when compared
+to the
+NARX
+analysis
+is due
+theconsidered
+cumulative
+error carried
+lead
+of up toestimation
+2 h (120 min)
+in terms
+of both
+R2 were
+(above
+0.8) and RMSE
+(bellow
+with
+thetime
+sequential
+of AID
+values.
+Results
+considered
+acceptable
+for0.25
+the m).
+2
+All
+lead
+times
+presented
+low
+overall
+bias;
+however,
+the
+significant
+spread
+for
+lead
+times
+lead time of up to 2 h (120 min) in terms of both R (above 0.8) and RMSE (bellow 0.25 m).
+longer
+than
+1.5
+h
+(90
+min)
+indicates
+a
+high
+level
+of
+uncertainty
+that
+can
+be
+considered
+All lead times presented low overall bias; however, the significant spread for lead times a
+constraint
+forh decision
+slight
+trend
+overestimation
+can be induced
+longer
+than 1.5
+(90 min)makers.
+indicatesThe
+a high
+level
+of towards
+uncertainty
+that can be considered
+a
+by the loss
+function makers.
+used during
+the training
+of the NARX
+models, which
+prioritizes
+constraint
+for decision
+The slight
+trend towards
+overestimation
+can be
+inducedthe
+correct
+of during
+less recurrent
+(in ourofcase,
+intense)
+events
+over
+more common
+by the
+lossclassification
+function used
+the training
+the more
+NARX
+models,
+which
+prioritizes
+the
+(and
+thus
+less
+intense)
+events.
+correct classification of less recurrent (in our case, more intense) events over more comThe
+forecasts
+were able
+to satisfactorily predict the occurrence of flood conditions at
+mon (and
+thus
+less intense)
+events.
+different
+depths
+on
+both
+POIs
+(Tables 3 and
+4). The
+tendency
+to overestiThe forecasts were able to satisfactorily
+predict
+theaforementioned
+occurrence of flood
+conditions
+at
+mate
+the
+forecast
+is
+reflected
+in
+highs
+level
+of
+sensitivity
+(POD),
+allowing
+the
+early
+detection
+different depths on both POIs (Tables 3 and 4). The aforementioned tendency to overestiof the
+more
+than 90%
+of the upcoming
+events
+most of the
+casesallowing
+and increasing
+with
+longer
+mate
+forecast
+is reflected
+in highs level
+of in
+sensitivity
+(POD),
+the early
+deteclead times. However, as the sensitivity increases with longer lead times, the number of
+tion of more than 90% of the upcoming events in most of the cases and increasing with
+false alarms issued also increases, which disproportionately decreases the reliability (SR) of
+longer lead times. However, as the sensitivity increases with longer lead times, the numthe predictions and consequently reduces the overall skill of the model (CSI). CSI is higher
+ber of false alarms issued also increases, which disproportionately decreases the reliability
+than 0.8 for maximum lead times ranging from 30 min (POI 1 for a threshold of 50 cm)
+(SR) of the predictions and consequently reduces the overall skill of the model (CSI). CSI
+up to 150 min (POI 1 for threshold of 25 cm), which indicates that the proposed system
+is higher than 0.8 for maximum lead times ranging from 30 min (POI 1 for a threshold of
+can be useful to forecasters. The overall better performance to detect events in the POIS
+50 cm) up to 150 min (POI 1 for threshold of 25 cm), which indicates that the proposed
+2 for early lead times when compared to the POIS 1 (Figure 9) can be explained by the
+system can be useful to forecasters. The overall better performance to detect events in the
+different location and surrounding areas of each point. POIS 2 is located close to the margin
+POIS 2 for early lead times when compared to the POIS 1 (Figure 9) can be explained by
+of stream and is not subject to pounded water, which leads to its water depth to be highly
+the different location and surrounding areas of each point. POIS 2 is located close to the
+correlated to the instantaneous river water depth. Conversely, the POIS 1 has its behavior
+margin of stream and is not subject to pounded water, which leads to its water depth to
+more correlated to longstanding flow conditions due to its longer distance from the stream
+be highly
+to the instantaneous
+river
+depth.
+Conversely,
+thewhich
+POISresults
+1 has in
+margincorrelated
+and its surrounding
+micro-relief
+to bewater
+subject
+to pounded
+water,
+its behavior
+more
+correlated
+to
+longstanding
+flow
+conditions
+due
+to
+its
+longer
+distance
+better prediction performances at longer lead times.
+from the stream margin and its surrounding micro-relief to be subject to pounded water,
+which results in better prediction performances at longer lead times.
+
+Forecasting
+2022,
+4, FOR
+PEER
+REVIEW
+Forecasting
+2022,
+4, FOR
+PEER
+REVIEW
+Forecasting 2022, 4
+
+16 16
+141
+
+Figure
+8. Overall
+performance
+of the
+hybrid
+model
+for the
+test
+dataset.
+Values
+were
+calculated
+for
+Figure
+Overall
+performance
+hybrid
+model
+test
+dataset.
+Values
+were
+calculated
+Figure
+8. 8.
+Overall
+performance
+of of
+thethe
+hybrid
+model
+forfor
+thethe
+test
+dataset.
+Values
+were
+calculated
+forfor
+each
+event
+independently.
+each
+event
+independently.
+each
+event
+independently.
+
+Figure
+CSI
+values
+on
+predicting
+the
+exceedance
+water
+depth
+over
+different
+thresholds
+at
+Figure
+9.9.9.
+CSI
+values
+on
+predicting
+the
+exceedance
+thethe
+water
+depth
+over
+different
+thresholds
+Figure
+CSI
+values
+on
+predicting
+the
+exceedance
+of of
+the
+water
+depth
+over
+different
+thresholds
+atat
+the
+the
+two
+POISs.
+A
+threshold
+of
+0.8
+CSI
+is
+considered
+as
+minimal
+for
+a forecasting
+system
+to
+be
+the
+two
+POISs.
+A
+threshold
+of
+0.8
+CSI
+is
+considered
+as
+minimal
+for
+a
+forecasting
+system
+to
+be
+two POISs. A threshold of 0.8 CSI is considered as minimal for a forecasting system to be considered
+considered useful.
+considered
+useful. useful.
+
+4.4.2.
+Performance
+on
+Selected
+Events
+4.4.2.
+Performance
+Selected
+Events
+4.4.2.
+Performance
+onon
+Selected
+Events
+The
+two
+most
+extreme
+events
+of
+the
+testing
+dataset
+(highlighted
+in
+Figure
+5)
+were
+The
+two
+most
+extreme
+events
+the
+testing
+dataset
+(highlighted
+Figure
+were
+The
+two
+most
+extreme
+events
+ofof
+the
+testing
+dataset
+(highlighted
+inin
+Figure
+5)5)
+were
+selected
+study
+cases.
+The
+first
+event
+(e32-r-x10)
+refers
+the
+storm
+event
+observed
+durselected
+study
+cases.
+The
+first
+event
+(e32-r-x10)
+refers
+tostorm
+the
+storm
+event
+observed
+selected
+asas
+study
+cases.
+The
+first
+event
+(e32-r-x10)
+refers
+toto
+the
+event
+observed
+during
+the
+night
+29
+May
+2013,
+which
+caused
+aatemporary
+interruption
+the
+train
+during
+the
+night
+29
+May
+2013,
+which
+caused
+temporary
+interruption
+of
+urbantrain
+train
+ing
+the
+night
+ofof
+29of
+May
+2013,
+which
+caused
+a temporary
+interruption
+ofof
+the
+urban
+operations
+and
+submersion
+cars
+due
+inundations
+POIs
+[50].
+Such
+operations
+and
+the
+partial
+of
+cars
+due
+to
+inundations
+inthe
+the
+POIs
+[50].
+Such
+operations
+and
+the
+partial
+submersion
+ofof
+cars
+due
+toto
+inundations
+inin
+the
+POIs
+[50].
+Such
+aa
+rainfall
+event
+has
+a
+magnitude
+below
+the
+most
+extreme
+event
+in
+the
+train/validation
+daa
+rainfall
+event
+has
+a
+magnitude
+below
+the
+most
+extreme
+event
+in
+the
+train/validation
+rainfall event has a magnitude below the most extreme event in the train/validation dataset,
+thus
+expected
+be
+reproduced
+the
+hybrid
+model
+from
+the
+interpolation
+dataset,
+thus
+it
+is
+expected
+be
+reproduced
+by
+the
+hybrid
+model
+from
+the
+interpolation
+taset,
+thus
+it it
+is is
+expected
+toto
+beto
+reproduced
+byby
+the
+hybrid
+model
+from
+the
+interpolation
+ofof
+its
+“known”
+events.
+The
+second
+event
+(e41-r-x11)
+simulates
+the
+storm
+event
+that
+was
+its
+“known”
+events.
+The
+second
+event
+(e41-r-x11)
+simulates
+the
+storm
+event
+that
+was
+obitsof
+“known”
+events.
+The
+second
+event
+(e41-r-x11)
+simulates
+the
+storm
+event
+that
+was
+obobserved
+less
+than
+two
+months
+after
+the
+first
+one,
+on
+9
+July
+when
+several
+passengers
+served
+less
+than
+two
+months
+after
+the
+first
+one,
+on
+9
+July
+2013,
+several
+passengers
+served less than two months after the first one, on 9 July 2013, when several passengers
+had
+from
+an
+urban
+train
+strained
+inthe
+the
+POI
+1,
+and
+the
+road
+traffic
+was
+had
+to
+rescued
+from
+urban
+train
+strained
+POI
+and
+the
+road
+traffic
+was
+inhad
+toto
+bebe
+rescued
+from
+anan
+urban
+train
+strained
+inin
+the
+POI
+1, 1,
+and
+the
+road
+traffic
+was
+ininterrupted
+in
+the
+POI
+2
+due
+to
+river
+overbank
+conditions
+It
+above
+the
+terrupted
+in
+the
+POI
+2
+due
+to
+river
+overbank
+conditions
+[51].
+It
+has
+a
+magnitude
+above
+the
+terrupted in the POI 2 due to river overbank conditions [51]. It has a magnitude above the
+most
+extreme
+scenario
+the
+train/validation
+dataset,
+thus
+serves
+assess
+the
+capabilities
+most
+extreme
+scenario
+of
+the
+train/validation
+dataset,
+thus
+serves
+to
+assess
+the
+capabilities
+most
+extreme
+scenario
+ofof
+the
+train/validation
+dataset,
+thus
+serves
+toto
+assess
+the
+capabilities
+of
+the
+hybrid
+model
+to
+perform
+predictions
+through
+extrapolation
+of
+learned
+patterns.
+the
+hybrid
+model
+perform
+predictions
+through
+extrapolation
+learned
+patterns.
+ofof
+the
+hybrid
+model
+toto
+perform
+predictions
+through
+extrapolation
+ofof
+learned
+patterns.
+
+Forecasting 2022, 4
+
+142
+
+Table 3. Contingency metrics at different lead times for the POI 1.
+Lead Time (minutes)
+
+Metric
+
+Water
+Depth (cm)
+
+0
+
+30
+
+60
+
+90
+
+120
+
+150
+
+180
+
+240
+
+POD
+
+10
+25
+50
+100
+
+0.97
+0.98
+0.97
+0.91
+
+0.97
+0.98
+0.98
+0.93
+
+0.98
+0.99
+0.98
+0.95
+
+0.98
+0.99
+0.99
+0.96
+
+0.99
+0.99
+0.99
+0.97
+
+0.99
+0.99
+0.99
+0.97
+
+0.99
+0.99
+0.99
+0.97
+
+1.00
+0.99
+0.99
+0.97
+
+SR
+
+10
+25
+50
+100
+
+0.86
+0.93
+0.94
+0.99
+
+0.87
+0.85
+0.84
+0.98
+
+0.89
+0.85
+0.79
+0.97
+
+0.86
+0.85
+0.75
+0.94
+
+0.80
+0.85
+0.73
+0.85
+
+0.73
+0.83
+0.71
+0.81
+
+0.68
+0.79
+0.68
+0.79
+
+0.65
+0.70
+0.61
+0.76
+
+CSI
+
+10
+25
+50
+100
+
+0.83
+0.91
+0.91
+0.90
+
+0.85
+0.84
+0.82
+0.91
+
+0.87
+0.84
+0.78
+0.92
+
+0.85
+0.84
+0.74
+0.91
+
+0.80
+0.85
+0.72
+0.83
+
+0.72
+0.83
+0.70
+0.78
+
+0.68
+0.79
+0.68
+0.77
+
+0.65
+0.69
+0.60
+0.75
+
+Table 4. Contingency metrics at different lead times for the POI 2.
+Lead Time (minutes)
+
+Metric
+
+Water
+Depth (cm)
+
+0
+
+30
+
+60
+
+90
+
+120
+
+150
+
+180
+
+240
+
+POD
+
+10
+25
+50
+100
+
+1.00
+0.97
+1.00
+0.97
+
+0.99
+0.99
+1.00
+1.00
+
+1.00
+0.99
+1.00
+1.00
+
+1.00
+0.99
+1.00
+1.00
+
+1.00
+0.99
+1.00
+1.00
+
+1.00
+0.99
+1.00
+1.00
+
+1.00
+0.99
+1.00
+1.00
+
+1.00
+1.00
+1.00
+1.00
+
+SR
+
+10
+25
+50
+100
+
+0.95
+1.00
+0.99
+0.97
+
+0.90
+0.97
+0.94
+0.89
+
+0.81
+0.95
+0.90
+0.85
+
+0.74
+0.88
+0.87
+0.78
+
+0.71
+0.82
+0.82
+0.71
+
+0.68
+0.79
+0.74
+0.64
+
+0.66
+0.75
+0.71
+0.60
+
+0.58
+0.70
+0.68
+0.58
+
+CSI
+
+10
+25
+50
+100
+
+0.95
+0.97
+0.99
+0.95
+
+0.89
+0.96
+0.94
+0.89
+
+0.81
+0.94
+0.90
+0.85
+
+0.74
+0.88
+0.87
+0.78
+
+0.71
+0.81
+0.82
+0.71
+
+0.68
+0.78
+0.74
+0.64
+
+0.66
+0.75
+0.71
+0.60
+
+0.58
+0.69
+0.68
+0.58
+
+A comparison between IMs produced by the physically based model for the event
+e32-r-x10 and the respective predictions generated by the surrogate model at a fixed issue
+time is shown in Figure 10. It is possible to observe that there is little deviation from the
+simulation in the estimation for the present-moment condition, and as that the error due
+to overestimation tends to increase as lead time increases. Despite such errors, the overall
+development of the inundation is properly reproduced, and decision makers responsible
+for closing (or not) the road at the POI 2 would be properly informed that a minor to
+moderate inundation scenario would occur in the upcoming 30 min, while a moderate to
+major condition would be attained within 60 min. A similar result can be observed at the
+POI 1 in spite of its early underestimation of the water depth.
+The overall maps issued at different lead times for the peak inundation condition of
+the event e41-r-x11 and their comparison with the maps produced by the physically based
+model are shown in Figure 11. As it can be observed, IMs with high overall similarity
+are forecasted up to 2 h ahead of the most extreme condition despite some significant
+underestimation. Figure 12 shows a local view of the POI 2 with the maps produced
+directly by PCSWMM and by the surrogate model, illustrating how the overall inundation
+pattern is properly reproduced, and how the forecasters would be notified that the roads
+along the riverbank would have points in which water height ranges between 1 to 2 m. As
+the lead time decreases (i.e., as the issue time approximates the peak inundation time) and
+more precipitation and discharge data become available, the overall underestimation of
+the water depth also gradually significantly decreases, thus illustrating the effects of recent
+data on “correcting” previously issued predictions (Figure 11b,c,e,f).
+
+Forecasting
+2022,PEER
+4
+Forecasting
+2022, 4, FOR
+REVIEW
+
+18
+
+143
+
+Figure
+10. Inundation
+maps produced
+by PCSWWM
+as reference
+compared
+the maps
+Figure 10.
+Inundation
+maps produced
+by PCSWWM
+used as used
+reference
+compared
+with thewith
+maps
+forecasted
+by the NARX-SOM
+surrogate
+modelon
+issued
+on 150the
+before
+peak inundation
+forecasted
+by the NARX-SOM
+surrogate
+model issued
+150 before
+peakthe
+inundation
+time of time of
+event e32-r-x10.
+event e32-r-x10.
+
+The overall maps issued at different lead times for the peak inundation condition of
+the event e41-r-x11 and their comparison with the maps produced by the physically based
+model are shown in Figure 11. As it can be observed, IMs with high overall similarity are
+forecasted up to 2 h ahead of the most extreme condition despite some significant underestimation. Figure 12 shows a local view of the POI 2 with the maps produced directly by
+PCSWMM and by the surrogate model, illustrating how the overall inundation pattern is
+properly reproduced, and how the forecasters would be notified that the roads along the
+
+Forecasting 2022, 4
+
+riverbank
+would
+have
+points
+in in
+which
+water
+height
+riverbank
+would
+have
+points
+which
+water
+heightranges
+rangesbetween
+between11to
+to22m.
+m.As
+As the
+the lead
+lead
+timetime
+decreases
+(i.e.,
+as
+the
+issue
+time
+approximates
+the
+peak
+inundation
+time)
+and
+decreases (i.e., as the issue time approximates the peak inundation time) and more
+more
+precipitation
+andand
+discharge
+data
+become
+available,
+the
+precipitation
+discharge
+data
+become
+available,
+theoverall
+overallunderestimation
+underestimationof
+of the
+the wawa144
+ter depth
+also
+gradually
+significantly
+decreases,
+thus
+illustrating
+the
+effects
+of
+recent
+data
+ter depth also gradually significantly decreases, thus illustrating the effects of recent data
+on “correcting”
+previously
+issued
+predictions
+(Figure
+on “correcting”
+previously
+issued
+predictions
+(Figure11b,c,e,f).
+11b,c,e,f).
+
+Figure11.
+11.Flood
+Flood inundation
+inundation maps
+maps predicted
+toto
+thethe
+same
+instant
+Figure
+predictedby
+bythe
+theNARX-SOM
+NARX-SOMsurrogate
+surrogatemodel
+model
+same
+instant
+Figure
+11. Flood
+inundation
+maps(a–c)
+predicted
+by the
+NARX-SOM
+surrogate
+model
+the same
+instant
+issued
+at different
+lead times
+with their
+respective
+differences
+(d–f)
+to thetomap
+produced
+by
+issued at different lead times (a–c) with their respective differences (d–f) to the map produced by
+the
+issued
+different model
+lead times
+with their
+respective
+(d–f) toevent.
+the map produced by
+theat
+PCSWMM
+used (a–c)
+as reference
+(g) for
+the peak differences
+of the e41-vDr_x11
+PCSWMM
+model
+used
+as
+reference
+(g)
+for
+the
+peak
+of
+the
+e41-vDr_x11
+event.
+the PCSWMM model used as reference (g) for the peak of the e41-vDr_x11 event.
+
+Figure 12. Flood inundation maps centered in the POI 2 of the Figure 11g (a) and of the Figure 11a
+(b) applied to a Google Earth satellite image (© 2021 Google).
+Figure
+12.12.
+Flood
+inundation
+maps
+centered
+in the
+POIPOI
+2 of2 the
+Figure
+11g11g
+(a) (a)
+andand
+of the
+Figure
+11a11a
+Figure
+Flood
+inundation
+maps
+centered
+in the
+of the
+Figure
+of the
+Figure
+(b)(b)
+applied
+to
+a
+Google
+Earth
+satellite
+image
+(©
+2021
+Google).
+applied
+to aComparison
+Google Earth satellite image (© 2021 Google).
+4.5.
+Runtime
+
+A computer
+with the following specifications was used to compare the runtime of
+Runtime
+Comparison
+4.5.4.5.
+Runtime
+Comparison
+both the hydrologic-hydraulic model and its surrogate counterpart: CPU Intel I9 with 3.6
+computer
+withthe
+the followingspecifications
+specifications was used
+compare
+the
+runtime
+of of
+both
+AA
+computer
+with
+usedtoto
+compare
+the
+runtime
+GHz,
+eight cores
+and 16following
+logical processors; 64 GBwas
+memory
+RAM.
+The execution
+of the
+thethe
+hydrologic-hydraulic
+model
+andand
+its surrogate
+counterpart:
+CPU
+Intel
+I9 with
+3.6 3.6
+GHz,
+both
+hydrologic-hydraulic
+model
+its surrogate
+counterpart:
+CPU
+Intel
+I9 with
+eight
+corescores
+and 16
+processors;
+64 GB64
+memory
+RAM. The
+execution
+of the physically
+GHz,
+eight
+andlogical
+16 logical
+processors;
+GB memory
+RAM.
+The execution
+of the
+based hydraulic model for a simulation time of 4 h took 4.5 h to complete, confirming its
+unsuitability for real-time operational purposes. On the other hand, the generation of the
+inundation maps for all lead times up to 4 h ahead of the same event took the order of 11 to
+15 min, which can be considered compatible to operational forecasting setups. It is worth
+mentioning that the hybrid models were executed without parallel processing and thus
+have the potential to have their execution time reduced if such techniques are applied.
+
+Forecasting 2022, 4
+
+145
+
+4.6. Contraints and Limitations of the Methodology
+As a surrogate model, the operational adoption of the proposed methodology depends
+on a pre-existing hydrological/hydraulic model to be available and properly configured.
+The implementation of such models, however, depends on the availability of detailed
+information of the study area, such as high-resolution DEMs and drainage systems, which
+may not be guaranteed for specific locations.
+To maintain a proper replication of the physically based model used as reference, the
+surrogate model needs to be retrained every time the physically based model is modified.
+Such updates may be performed with certain recurrence to include, for example, significant
+structural changes in the covered domain (such as changes in the land use) or recalibrations
+to consider changes in the rainfall regimes induced by climate change.
+5. Conclusions and Future Works
+This work presents evidence that hybrid NARX-SOM models can be effective in
+predicting inundation maps for flash floods caused by river overflow of catchments with
+short response time. The promising results were obtained using a restrict number of
+training events, which can be considered an appealing feature as eventual retraining of
+the hybrid models would require limited re-simulations of the hydraulic model. Forecast
+products were considered valuable for decision makers for lead times ranging from 30 min
+to 2.5 h, which can be considered acceptable for the purposes of closing streets to traffic
+and stopping the operation of trains. To increase the lead time, the use of precipitation
+forecasts should be considered and are the potential subject of future studies. In the current
+study, multiple predictors were trained independently using the cross-fold approach and a
+simple aggregation of their predictions was used as deterministic forecasts. The production
+of probabilistic flood inundation maps [13] is of continued interest, and future works will
+explore the potentials of the dual NARX-SOM approach to produce inundation maps
+accompanied with consistent uncertainties. In addition, the presented results are limited
+to a single study scope and further experiments are expected to be developed to further
+assess its applicability to other scenarios.
+Author Contributions: Conceptualization, implementation, and writing—original draft preparation,
+A.D.L.Z.; writing—review and editing, supervision, project administration, funding acquisition,
+P.C.; all authors contributed equally to the discussion over the results and contributed to the final
+manuscript. All authors have read and agreed to the published version of the manuscript.
+Funding: This research was supported by the Natural Science and Engineering Research Council
+(NSERC) of Canada, grant NSERC Canadian FloodNet (NETGP-451456).
+Data Availability Statement: Publicly available datasets were analyzed in this study. This data can
+be found at: https://data.trca.ca/dataset (accessed on 19 January 2022). The hydrological-hydraulic
+model used in this work is not publicly available as it is a property of the Toronto and Region
+Conservation Authority (TRCA).
+Acknowledgments: The authors would like to thank the Toronto and Region Conservation Authority
+(TRCA) for providing the original hydrological model and the data used in this work, and Computational Hydraulics International (CHI) for providing an academic license of PCSWMM software for
+this study.
+Conflicts of Interest: The authors declare no conflict of interest.
+
+Forecasting 2022, 4
+
+146
+
+Abbreviations
+Acronyms
+AID
+CMMF
+CSI
+DEM
+DRB
+EP
+NARX
+POD
+POI
+RE-O
+RE-OH
+RE-SS
+RE-SE
+RMSE
+SOM
+SR
+SWMM
+TN
+
+Meaning
+Average inundation depth
+Conditional Median/Mean Function
+Critical Success Index
+Digital Elevation Model
+Don River Basin
+Estimated probability
+Nonlinear Autoregressive neural network with exogenous inputs
+Probability of detection
+Point of interest
+Rainfall Events—Observations
+Rainfall Events—Observations (Highest)
+Rainfall Events—Synthetic by Shuffling
+Rainfall Events—Synthetic by Extrapolation
+Root mean square error
+Self-Organizing Maps
+Success Ratio
+Storm Water Management Model
+Topological node
+
+References
+1.
+2.
+3.
+4.
+5.
+
+6.
+7.
+8.
+9.
+10.
+11.
+
+12.
+13.
+14.
+
+15.
+16.
+17.
+
+WMO—World Meteorological Organization. Climate and Water; WMO: Geneva, Switzerland, 2020; Volume 69.
+Lehmann, J.; Coumou, D.; Frieler, K. Increased Record-Breaking Precipitation Events under Global Warming. Clim. Chang. 2015,
+132, 501–515. [CrossRef]
+Zhao, G.; Gao, H.; Cuo, L. Effects of Urbanization and Climate Change on Peak Flows over the San Antonio River Basin, Texas. J.
+Hydrometeorol. 2016, 17, 2371–2389. [CrossRef]
+Sofia, G.; Roder, G.; Dalla Fontana, G.; Tarolli, P. Flood Dynamics in Urbanised Landscapes: 100 Years of Climate and Humans’
+Interaction. Sci. Rep. 2017, 7, 40527. [CrossRef] [PubMed]
+Modrick, T.M.; Graham, R.; Shamir, E.; Jubach, R.; Spencer, C.R.; Sperfslage, J.A.; Georgakakos, K.P. Operational Flash Flood
+Warning Systems with Global Applicability. In Bold Visions for Environmental Modeling, Proceedings of the 7th International Congress
+on Environmental Modelling and Software (iEMSs 2014), San Diego, CA, USA, 15–19 June 2014; Brigham Young University: Provo,
+UT, USA; pp. 694–701.
+Hapuarachchi, H.A.P.; Wang, Q.J.; Pagano, T.C. A Review of Advances in Flash Flood Forecasting. Hydrol. Process. 2011, 25,
+2771–2784. [CrossRef]
+Zanchetta, A.D.L.; Coulibaly, P. Recent Advances in Real-Time Pluvial Flash Flood Forecasting. Water 2020, 12, 570. [CrossRef]
+Costabile, P.; Costanzo, C.; de Lorenzo, G.; Macchione, F. Is Local Flood Hazard Assessment in Urban Areas Significantly
+Influenced by the Physical Complexity of the Hydrodynamic Inundation Model? J. Hydrol. 2020, 580, 124231. [CrossRef]
+Nobre, A.D.; Cuartas, L.A.; Hodnett, M.; Rennó, C.D.; Rodrigues, G.; Silveira, A.; Waterloo, M.; Saleska, S. Height Above the
+Nearest Drainage—A Hydrologically Relevant New Terrain Model. J. Hydrol. 2011, 404, 13–29. [CrossRef]
+Follum, M.L.; Tavakoly, A.A.; Niemann, J.D.; Snow, A.D. AutoRAPID: A Model for Prompt Streamflow Estimation and Flood
+Inundation Mapping over Regional to Continental Extents. J. Am. Water Resour. Assoc. 2017, 53, 280–299. [CrossRef]
+Samela, C.; Persiano, S.; Bagli, S.; Luzzi, V.; Mazzoli, P.; Humer, G.; Reithofer, A.; Essenfelder, A.; Amadio, M.; Mysiak, J.; et al.
+Safer_RAIN: A DEM-Based Hierarchical Filling-&-Spilling Algorithm for Pluvial Flood Hazard Assessment and Mapping across
+Large Urban Areas. Water 2020, 12, 1514. [CrossRef]
+Hu, A.; Demir, I. Real-Time Flood Mapping on Client-Side Web Systems Using Hand Model. Hydrology 2021, 8, 65. [CrossRef]
+Teng, J.; Jakeman, A.J.; Vaze, J.; Croke, B.F.W.; Dutta, D.; Kim, S. Flood Inundation Modelling: A Review of Methods, Recent
+Advances and Uncertainty Analysis. Environ. Model. Softw. 2017, 90, 201–216. [CrossRef]
+Hocini, N.; Payrastre, O.; Bourgin, F.; Gaume, E.; Davy, P.; Lague, D.; Poinsignon, L.; Pons, F.; Bouguenais, F.; Rennes, G.; et al.
+Performance of Automated Methods for Flash Flood Inundation Mapping: A Comparison of a Digital Terrain Model (DTM)
+Filling and Two Hydrodynamic Methods. Hydrol. Earth Syst. Sci. 2021, 25, 2979–2995. [CrossRef]
+Jan, A.; Coon, E.T.; Graham, J.D.; Painter, S.L. A Subgrid Approach for Modeling Microtopography Effects on Overland Flow.
+Water Resour. Res. 2018, 54, 6153–6167. [CrossRef]
+Cao, X.; Ni, G.; Qi, Y.; Liu, B. Does Subgrid Routing Information Matter for Urban Flood Forecasting? A Multiscenario Analysis at
+the Land Parcel Scale. J. Hydrometeorol. 2020, 21, 2083–2099. [CrossRef]
+Nkwunonwo, U.C.; Whitworth, M.; Baily, B. Urban Flood Modelling Combining Cellular Automata Framework with SemiImplicit Finite Difference Numerical Formulation. J. Afr. Earth Sci. 2019, 150, 272–281. [CrossRef]
+
+Forecasting 2022, 4
+
+18.
+19.
+20.
+21.
+22.
+23.
+24.
+25.
+26.
+27.
+28.
+29.
+30.
+31.
+32.
+
+33.
+34.
+35.
+36.
+37.
+38.
+39.
+
+40.
+41.
+42.
+43.
+44.
+45.
+46.
+47.
+
+147
+
+Dazzi, S.; Vacondio, R.; Dal Palù, A.; Mignosa, P. A Local Time Stepping Algorithm for GPU-Accelerated 2D Shallow Water
+Models. Adv. Water Resour. 2018, 111, 274–288. [CrossRef]
+Ming, X.; Liang, Q.; Xia, X.; Li, D.; Fowler, H.J. Real-Time Flood Forecasting Based on a High-Performance 2-D Hydrodynamic
+Model and Numerical Weather Predictions. Water Resour. Res. 2020, 56, e2019WR025583. [CrossRef]
+Razavi, S.; Tolson, B.A.; Burn, D.H. Review of Surrogate Modeling in Water Resources. Water Resour. Res. 2012, 48, 7401.
+[CrossRef]
+Bermúdez, M.; Cea, L.; Puertas, J. A Rapid Flood Inundation Model for Hazard Mapping Based on Least Squares Support Vector
+Machine Regression. J. Flood Risk Manag. 2019, 12, e12522. [CrossRef]
+Berkhahn, S.; Fuchs, L.; Neuweiler, I. An Ensemble Neural Network Model for Real-Time Prediction of Urban Floods. J. Hydrol.
+2019, 575, 743–754. [CrossRef]
+Chang, L.-C.; Amin, M.; Yang, S.-N.; Chang, F.-J. Building ANN-Based Regional Multi-Step-Ahead Flood Inundation Forecast
+Models. Water 2018, 10, 1283. [CrossRef]
+Kim, H.I.; Keum, H.J.; Han, K.Y. Real-Time Urban Inundation Prediction Combining Hydraulic and Probabilistic Methods. Water
+2019, 11, 293. [CrossRef]
+Kim, H.I.; Han, K.Y. Data-Driven Approach for the Rapid Simulation of Urban Flood Prediction. KSCE J. Civ. Eng. 2020, 24,
+1932–1943. [CrossRef]
+Ontario Ministry of Natural Resources and Forestry. Ontario Land Cover Compilation Data Specifications Version 2.0; Ontario Ministry
+of Natural Resources and Forestry: Peterborough, ON, Canada, 2014.
+Nirupama, N.; Armenakis, C.; Montpetit, M. Is Flooding in Toronto a Concern? Nat. Hazards 2014, 72, 1259–1264. [CrossRef]
+Devlin, M. Rain Causes Flooding on Low-Lying Toronto Highway Ramps. DailyHive News, 2 August 2020. Available online:
+https://dailyhive.com/toronto/highway-ramp-flooding-rain (accessed on 15 December 2021).
+Rossman, L.A. Storm Water Management Model User’s Manual Version 5.1; USA Environmental Protection Agency: Cincinnati, OH,
+USA, 2015.
+CHI; PCSWMM. Available online: https://www.pcswmm.com/ (accessed on 22 July 2021).
+Meesuk, V.; Vojinovic, Z.; Mynett, A.E.; Abdullah, A.F. Urban Flood Modelling Combining Top-View LiDAR Data with GroundView SfM Observations. Adv. Water Resour. 2015, 75, 105–117. [CrossRef]
+Diakakis, M.; Andreadakis, E.; Nikolopoulos, E.I.; Spyrou, N.I.; Gogou, M.E.; Deligiannakis, G.; Katsetsiadou, N.K.; Antoniadis,
+Z.; Melaki, M.; Georgakopoulos, A.; et al. An Integrated Approach of Ground and Aerial Observations in Flash Flood Disaster
+Investigations. The Case of the 2017 Mandra Flash Flood in Greece. Int. J. Disaster Risk Reduct. 2019, 33, 290–309. [CrossRef]
+Ricketts, J.; Loftin, M.K.; Merritt, F. Standard Handbook for Civil Engineers, 5th ed.; McGraw-Hill Education: New York, NY, USA,
+2004; ISBN 0071364730.
+Kohonen, T. Self-Organized Formation of Topologically Correct Feature Maps. Biol. Cybern. 1982, 43, 59–69. [CrossRef]
+Ultsch, A.; Lötsch, J. Machine-Learned Cluster Identification in High-Dimensional Data. J. Biomed. Inform. 2017, 66, 95–104.
+[CrossRef] [PubMed]
+Araújo, A.F.R.; Antonino, V.O.; Ponce-Guevara, K.L. Self-Organizing Subspace Clustering for High-Dimensional and Multi-View
+Data. Neural Netw. 2020, 130, 253–268. [CrossRef] [PubMed]
+Koua, E.L.; Maceachren, A.; Kraak, M.J. Evaluating the Usability of Visualization Methods in an Exploratory Geovisualization
+Environment. Int. J. Geogr. Inf. Sci. 2006, 20, 425–448. [CrossRef]
+Belkhiri, L.; Mouni, L.; Tiri, A.; Narany, T.S.; Nouibet, R. Spatial Analysis of Groundwater Quality Using Self-Organizing Maps.
+Groundw. Sustain. Dev. 2018, 7, 121–132. [CrossRef]
+Farsadnia, F.; Rostami Kamrood, M.; Moghaddam Nia, A.; Modarres, R.; Bray, M.T.; Han, D.; Sadatinejad, J. Identification of
+Homogeneous Regions for Regionalization of Watersheds by Two-Level Self-Organizing Feature Maps. J. Hydrol. 2014, 509,
+387–397. [CrossRef]
+Li, M.; Jiang, Z.; Zhou, P.; Le Treut, H.; Li, L. Projection and Possible Causes of Summer Precipitation in Eastern China Using
+Self-Organizing Map. Clim. Dyn. 2020, 54, 2815–2830. [CrossRef]
+Rodríguez-Alarcón, R.; Lozano, S. SOM-Based Decision Support System for Reservoir Operation Management. J. Hydrol. Eng.
+2017, 22, 04017012. [CrossRef]
+Clark, S.; Sisson, S.A.; Sharma, A. Tools for Enhancing the Application of Self-Organizing Maps in Water Resources Research and
+Engineering. Adv. Water Resour. 2020, 143, 103676. [CrossRef]
+Kohonen, T. MATLAB Implementations and Applications of the Self-Organizing Map; Unigrafia Oy: Helsinki, Finland, 2014;
+ISBN 9789526036786.
+Vettigli, G. MiniSom: Minimalistic and NumPy-Based Implementation of the Self Organizing Map; Release 2.2.9. Available online:
+https://github.com/JustGlowing/minisom (accessed on 15 December 2021).
+Coulibaly, P.; Anctil, F.; Bobée, B. Daily Reservoir Inflow Forecasting Using Artificial Neural Networks with Stopped Training
+Approach. J. Hydrol. 2000, 230, 244–257. [CrossRef]
+Fukushima, K. Visual Feature Extraction by a Multilayered Network of Analog Threshold Elements. IEEE Trans. Syst. Sci. Cybern.
+1969, 5, 322–333. [CrossRef]
+Bridle, J.S. Probabilistic Interpretation of Feedforward Classification Network Outputs, with Relationships to Statistical Pattern
+Recognition. In Neurocomputing; Springer: Berlin/Heidelberg, Germany, 1990; pp. 227–236. [CrossRef]
+
+Forecasting 2022, 4
+
+48.
+49.
+50.
+
+51.
+
+148
+
+Jung, Y. Multiple Predicting K-Fold Cross-Validation for Model Selection. J. Nonparametr. Stat. 2018, 30, 197–215. [CrossRef]
+Erechtchoukova, M.; Khaiter, P.; Saffarpour, S. Short-Term Predictions of Hydrological Events on an Urbanized Watershed Using
+Supervised Classification. Water Resour. Manag. 2016, 30, 4329–4343. [CrossRef]
+CBC News. Toronto’s Don Valley Parkway Reopens after Severe Flooding. CBC News, 29 May 2013. Available online: https:
+//www.cbc.ca/news/canada/toronto/toronto-s-don-valley-parkway-reopens-after-severe-flooding-1.1361421 (accessed on 15
+December 2021).
+CBC News. Toronto’s All Wet: Some Images From The Flash Floods That Hit T.O. Last Nigh. CBC News, 9 July 2013. Available online: https://www.cbc.ca/strombo/news/torontos-all-wet-some-images-from-the-flash-floods-that-hit-to-last-night.h
+(accessed on 15 December 2021).
+
+

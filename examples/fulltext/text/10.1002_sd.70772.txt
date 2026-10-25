@@ -1,0 +1,1618 @@
+Sustainable Development
+
+RESEARCH ARTICLE
+
+OPEN ACCESS
+
+From Prediction to Prevention: An Explainable GeoAI
+Framework for Flood Susceptibility and Urban Exposure
+Assessment Using Machine and Deep Learning Models
+Abdulwaheed Tella1,2
+
+| Izni Zahidi1,2
+
+| Chow Ming Fai1,2,3 | Chukwuma Okolie4 | Quoc Bao Pham5
+
+1Department of Civil Engineering, School of Engineering, Monash University Malaysia, Bandar Sunway, Selangor, Malaysia
+
+| 2Monash Climate-­Resilient
+Infrastructure Research Hub (M-­CRInfra), School of Engineering, Monash University Malaysia, Bandar Sunway, Selangor, Malaysia | 3Centre for Net-­Zero
+Technology, Monash University Malaysia, Jalan Lagoon Selatan, Bandar Sunway, Selangor, Malaysia | 4African Centre for Cities, School of Architecture,
+Planning and Geomatics, University of Cape Town, Cape Town, South Africa | 5Faculty of Natural Sciences, Institute of Earth Sciences, University of
+Silesia in Katowice, Sosnowiec, Poland
+Correspondence: Abdulwaheed Tella (abdulwaheed.tella@monash.edu) | Izni Zahidi (izni.mohdzahidi@monash.edu)
+Received: 4 November 2025 | Revised: 15 January 2026 | Accepted: 27 January 2026
+Keywords: accumulated local effects (ALE) | explainable artificial intelligence (XAI) | flood susceptibility mapping | GeoAI | SHAP
+
+ABSTRACT
+
+Rapid urbanisation and intensifying rainfall have increased cities' vulnerability to flooding, posing major challenges to sustainable development. Although machine learning models have improved flood prediction accuracy, most remain limited by their
+black-­box nature and lack of actionable insights. This study integrates geospatial techniques with explainable artificial intelligence (XAI) to create a transparent, prevention-­oriented framework for flood susceptibility mapping. Five ensemble models (random forest, extremely randomised trees, extreme gradient boosting, light gradient boosting machine, and categorical boosting)
+and two deep learning models (convolutional neural network and deep neural network) were developed using topographical,
+hydrological, climatic, and anthropogenic predictors. Model performance was assessed using AUC, accuracy, precision, recall,
+F1-­score, Brier score, and Matthews correlation coefficient (MCC). CatBoost performed best, achieving a cross-­validation AUC
+of 0.975 ± 0.005 and an independent test AUC of 0.956, with strong calibration (Brier score = 0.075) and high accuracy (0.904).
+XGBoost (0.949), LightGBM (0.948), Random Forest (0.948), and Extra Trees (0.945) followed closely, whereas CNN and DNN
+achieved test AUCs of 0.928 and 0.927. To enhance model interpretability, SHapley Additive exPlanations and Accumulated Local
+Effects analyses were compared in their ability to characterise susceptibility-­relevant response patterns. Elevation, Normalised
+Difference Vegetation Index, and proximity to rivers emerged as key drivers, with values of < 50 m, < 0.15, and < 525 m delineating high-­susceptibility zones. Combining predictive precision with interpretability, the proposed explainable GeoAI framework
+bridges the gap between flood prediction and prevention, enabling data-­driven planning for resilient, climate-­adaptive cities.
+
+1   |   Introduction
+Flooding is among the most catastrophic natural disasters
+worldwide, causing extensive damage to lives and property
+(Quang et al. 2025). Over 1.5 billion people worldwide are
+exposed to severe flood risk, a figure projected to reach 2.3
+billion by 2050, with annual damages rising from USD 105
+
+billion in 2020 to USD 150 billion (Kennedy 2022; Rentschler
+et al. 2022). Although floods are inevitable, their impacts
+are better managed in developed countries through resilient infrastructure and data-­
+d riven policies (Waleed and
+Sajjad 2025). In contrast, developing nations remain disproportionately vulnerable due to limited resources, inadequate
+infrastructure, and dense populations in flood-­prone areas
+
+This is an open access article under the terms of the Creative Commons Attribution License, which permits use, distribution and reproduction in any medium,
+provided the original work is properly cited.
+© 2026 The Author(s). Sustainable Development published by ERP Environment and John Wiley & Sons Ltd.
+
+Sustainable Development, 2026; 0:1–20
+https://doi.org/10.1002/sd.70772
+
+1
+
+FSM has been developed using parametric and data-­driven models (He et al. 2025; Schweidtmann et al. 2024). Parametric models, such as the Hydrologic Engineering Centre's River Analysis
+System (HEC-­R AS) (Peker et al. 2024) and the Soil and Water
+Assessment Tool (SWAT) (Busico et al. 2020), are physically
+based and robust but have certain limitations. These include
+high computational demands, large data requirements, and difficulty in accurately representing dynamic urban environments
+(Kumar et al. 2023; Mudashiru et al. 2021). On the other hand,
+data-­driven models such as statistical analysis, machine learning (ML), and deep learning (DL) (Saleh et al. 2025) do not rely
+heavily on physical processes, but when provided with relevant
+data, have shown robustness in reducing uncertainties and produced strong results in practical applications (Guo et al. 2021;
+Hu et al. 2021).
+Previous studies have also used multicriteria decision-­
+making (MCDM) methods, such as the Analytical Hierarchy
+Process (AHP) and Fuzzy-­A HP (Tella and Balogun 2020).
+However, MCDM approaches often rely on subjective weight
+assignments, making them uncertain and less reliable. Even
+with advances such as fuzzy and adaptive AHP methods,
+MCDM remains limited by its dependence on expert judgement, which can introduce subjectivity and inconsistency
+in complex decision-­making problems (Meng and Jin 2023).
+Statistical models, such as the frequency ratio (FR) and logistic regression (LR) (Brahim et al. 2024) have also been applied, whether in multivariate or bivariate settings. However,
+FR does not account for interactions among variables, while
+LR assumes linearity and struggles when predictors are correlated (Hussain et al. 2025). Moreover, Rahman et al. (2025)
+found that ensemble models, such as Random Forest (RF) and
+eXtreme Gradient Boosting (XGBoost), outperformed traditional models, including Logistic Regression (LR), Artificial
+Neural Networks (ANN), K-­Nearest Neighbours (KNN), and
+Naïve Bayes (NB).
+In recent years, deep learning models have garnered increasing attention for FSM due to their ability to manage
+large, complex datasets with higher accuracy and efficiency.
+This is particularly important for FSM prediction, which requires integrating multiple, often large datasets. For example, Youssef et al. (2022) reported that CNN outperformed
+Support Vector Machines (SVMs) by approximately 15% in
+accuracy, demonstrating stronger agreement with real flood
+events. Similarly, deep belief networks have been shown to
+outperform both traditional and ensemble models (Shahabi
+et al. 2021). Notwithstanding these benefits, deep learning
+models are significantly reliant on large datasets, susceptible
+to overfitting with insufficient sample sizes, and lack interpretability. Consequently, most existing FSM studies remain
+prediction-­
+oriented rather than prevention-­
+oriented, focusing on accuracy while offering limited translation of model
+2
+
+outputs into planning-­relevant susceptibility thresholds for
+flood risk mitigation.
+To bridge this gap, the present study integrates geospatial analysis with explainable artificial intelligence (XAI) to establish
+an interpretable GeoAI framework that facilitates the transition from flood prediction to prevention. Five ensemble ML
+models, Random Forest (RF), Extremely Randomised Trees
+(Extra Trees), Extreme Gradient Boosting (XGBoost), Light
+Gradient Boosting Machine (LightGBM), and Categorical
+Boosting (CatBoost), and two DL models, Convolutional
+Neural Network (CNN) and Deep Neural Network (DNN),
+were developed using topographical, hydrological, climatic,
+and anthropogenic predictors. To enhance interpretability,
+SHapley Additive exPlanations (SHAP) and Accumulated
+Local Effects (ALE) were compared to identify key drivers
+of flood susceptibility and to derive susceptibility thresholds relevant for spatial risk zoning. Elevation, Normalised
+Difference Vegetation Index, and proximity to rivers emerged
+as dominant factors, with thresholds of < 50 m, < 0.15, and
+< 525 m delineating high-­
+susceptibility zones. By coupling
+predictive precision with explainability, this study offers a
+transparent, data-­d riven pathway from flood prediction to
+prevention, enabling informed urban planning and climate
+adaptation strategies.
+
+2   |   Materials and Methods
+2.1   |   Description of the Study Area
+Kuala Lumpur, the capital of Malaysia, is one of the world's
+fastest-­
+g rowing cities (Ghalehteimouri et al. 2024) and is
+located in Selangor, within central–western Peninsular
+Malaysia. It is the most densely populated and urbanised area
+in the country (Bunnell et al. 2002), situated between the
+Titiwangsa mountains to the east and the Strait of Malacca to
+the west. The topography is mostly flat to undulating, ranging from 10 to 100 m above sea level (Affandi et al. 2023), and
+influences its geology and geomorphology (Leslie et al. 2020).
+The city faces environmental issues such as heavy rainfall,
+flooding, and unstable slopes, worsened by rapid urbanisation
+and topography, thereby increasing vulnerability to climate
+hazards. The Klang River, flowing through the city, has been
+crucial to its development and is central to urban renewal
+projects. According to Bhuiyan et al. (2022), flash floods
+are common, especially along the Klang and Gombak rivers
+and tributaries. Figure 1 shows Kuala Lumpur's location in
+Malaysia and the study area map.
+
+2.2   |   Flood Inventory Data
+A reliable flood inventory is crucial for data-­driven flood susceptibility analysis, linking observed floods to environmental
+and human factors (Zerouali et al. 2025). Its accuracy directly
+affects model calibration and prediction (Navarro et al. 2025).
+This study developed an inventory using official flood records
+and satellite water indices to achieve complete coverage across
+the Kuala Lumpur metropolitan area. Flood data were obtained
+from Malaysia's Department of Irrigation and Drainage (DID),
+Sustainable Development, 2026
+
+10991719, 0, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/sd.70772, Wiley Online Library on [02/07/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+(Devitt et al. 2023). Therefore, effective flood risk monitoring
+and management are essential. Nevertheless, mitigation and
+preparedness are impossible without identifying areas prone
+to flooding. Flood susceptibility mapping (FSM) thus serves
+as a vital first step, supporting risk reduction, disaster preparedness, and timely interventions before floods occur (He
+et al. 2025).
+
+providing official flood records. To address spatial resolution
+limitations and incomplete flood extent data, satellite-­
+based
+flood delineation was incorporated. The Modified Normalised
+Difference Water Index (MNDWI), derived from Landsat 8 OLI
+imagery using Google Earth Engine, was employed to complement the flood dataset. Pixels with positive MNDWI values were
+classified as flooded, following the approach described in Tella
+et al. (2025). The integrated flood extent was converted into a binary flood inventory comprising flooded and non-­f looded locations. A total of 450 flood-­affected and 450 non-­f looded control
+points were used in this study. This balanced sampling strategy
+reduced class bias during model training and improved model
+generalisation.
+
+2.3   |   Flood Conditioning Factors
+A total of 12 flood conditioning factors were selected and
+grouped into four thematic categories: topographic, hydrological, anthropogenic, and climatic (Figure 2–4). These factors
+represent the principal environmental and human influences
+on flood susceptibility. A Digital Elevation Model (DEM) obtained from the Department of Survey and Mapping Malaysia
+(JUPEM) served as the primary source for terrain-­derived
+variables. All conditioning factors were resampled to a spatial
+resolution of 30 m (538 columns × 780 rows) to ensure spatial
+consistency.
+
+Sustainable Development, 2026
+
+2.3.1   |   Topographic Factors
+Topographic variables included elevation, slope, and terrain
+ruggedness index (TRI), which describe terrain controls on
+flood processes (Figure 2a–c). Elevation and slope influence
+flow direction, velocity, and water accumulation, while TRI
+characterises surface roughness and local elevation variability
+affecting runoff behaviour. All topographic factors were derived
+from the DEM.
+2.3.2   |   Climatic Factor
+Rainfall was included as the climatic factor, representing the
+primary meteorological driver of flooding (Figure 2d). Rainfall
+data were obtained from the Department of Irrigation and
+Drainage Malaysia (DID).
+2.3.3   |   Hydrological Factors
+Figure 3e–h illustrates hydrological factors including drainage
+density, distance to river, topographic wetness index (TWI), and
+stream power index (SPI), which are essential for understanding surface runoff and water accumulation processes. Drainage
+density reflects the efficiency of surface water conveyance,
+while distance to river captures exposure to riverine flooding.
+TWI and SPI indicate potential soil moisture accumulation and
+
+3
+
+10991719, 0, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/sd.70772, Wiley Online Library on [02/07/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+FIGURE 1    |    Study area map.
+
+flow erosive power, respectively. These indices were also derived
+from the DEM.
+2.3.4   |   Anthropogenic Factors
+Anthropogenic variables included land cover, distance to
+roads, normalised difference vegetation index (NDVI), and
+normalised difference built-­
+up index (NDBI), which represent land-­use and human influences on flood generation
+(Figure 4i–l). Land cover data were obtained from the Global
+Land Cover dataset (GLC_FCS30D) (Zhang et al. 2024),
+whereas NDVI and NDBI were derived from Landsat 8 imagery. These factors capture the effects of vegetation density, impervious surfaces, and infrastructure on runoff and
+infiltration.
+
+2.4   |   Multicollinearity Analysis
+Multicollinearity among flood conditioning factors was evaluated using the Variance Inflation Factor (VIF) and Pearson
+4
+
+correlation coefficients. VIF indicates the extent of inflation in
+regression coefficient variances caused by linear dependencies
+among predictors, with values over 10 signifying serious multicollinearity (Kim 2019). Additionally, pairwise relationships
+among conditioning factors were assessed using the Pearson
+correlation coefficient, with correlations above 0.8 considered
+indicative of redundancy (Sharma et al. 2024). Although ensemble models are generally robust to multicollinearity, deep
+learning models such as CNNs and DNNs can be affected by
+highly correlated inputs. Therefore, this analysis aimed to select
+relevant, independent variables to enhance model stability, performance, and interpretability.
+
+2.5   |   Machine and Deep Learning Algorithms
+Five tree-­based ensemble algorithms, Random Forest (RF), Extra
+Trees (ET), XGBoost (XGB), LightGBM, and CatBoost, along
+with two deep learning models (CNN and DNN), were employed
+to compare predictive performance across classical ensemble
+and neural network paradigms. These algorithms were selected
+due to their demonstrated effectiveness in handling non-­linear
+Sustainable Development, 2026
+
+10991719, 0, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/sd.70772, Wiley Online Library on [02/07/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+FIGURE 2    |    The topographical and climatic factors used (a) Elevation, (b) TRI, (c) Slope, (d) Annual rainfall.
+
+relationships, feature interactions, and high-­dimensional data
+in flood susceptibility modelling.
+2.5.1   |   Tree-­Based Ensemble Models
+Random Forest (RF) constructs an ensemble of decision trees
+using bootstrap sampling and random feature selection, reducing overfitting and improving generalisation (Breiman 2001;
+Biau and Scornet 2016). Extra Trees (ET) further increases
+randomness by selecting split thresholds at random, thereby
+enhancing variance reduction and computational efficiency
+(Okoro et al. 2022; Yousefi et al. 2024).
+Boosting-­
+based models were also implemented to iteratively
+minimise prediction errors. XGBoost employs second-­order gradient optimisation and regularisation to improve predictive accuracy and scalability (Chen and Guestrin 2016; Díez-­Sanmartín
+et al. 2021). LightGBM enhances training efficiency through
+gradient-­based one-­sided sampling and exclusive feature bundling, making it suitable for large and high-­dimensional datasets (Rufo et al. 2021; Safaei et al. 2022). CatBoost was included
+Sustainable Development, 2026
+
+for its robust handling of categorical features and its ordered
+boosting strategy, which mitigates target leakage and prediction
+shift (Prokhorenkova et al. 2018; Guan et al. 2025).
+2.5.2   |   Deep Learning Models
+2.5.2.1   |   Convolutional Neural Network (CNN). A
+convolutional neural network (CNN) is a deep learning model
+widely used for feature extraction and classification, capable
+of automatically learning hierarchical feature representations
+from input data (Maddah et al. 2025; Tsangaratos et al. 2023).
+By applying local convolutional filters, CNNs effectively capture
+spatial or sequential dependencies among input features (Soni
+and Kumar 2022).
+In this study, a one-­dimensional CNN (1D-­CNN) was implemented using the TensorFlow and Keras libraries in Python
+to model flood susceptibility, as the predictor variables were
+represented as one-­dimensional feature vectors. The network
+consisted of two convolutional layers followed by batch normalisation, max pooling, and dropout layers. ReLU activation
+5
+
+10991719, 0, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/sd.70772, Wiley Online Library on [02/07/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+FIGURE 3    |    Hydrological factors (e) TWI (f) SPI (g) distance to river (h) drainage density.
+
+functions were used to introduce non-­linearity, whereas batch
+normalization enhanced training stability. Max pooling reduced feature dimensionality, and dropout regularization mitigated overfitting (Zhao et al. 2024). The extracted features were
+flattened and passed to a fully connected layer with ReLU activation, followed by an output layer with a single neuron and
+sigmoid activation to produce probabilistic flood susceptibility
+estimates. The model was trained using the Adam optimizer
+and binary cross-­entropy loss function.
+2.5.2.2   |   Deep Neural Network (DNN). A deep neural network (DNN) is an artificial neural network composed
+of multiple hidden layers that enable the learning of complex,
+non-­
+linear relationships and hierarchical feature representations (Gopinath and Sethuraman 2023). Due to this capability,
+DNNs have been widely applied in flood susceptibility prediction and environmental modelling (Salvi et al. 2021).
+In this study, a feedforward DNN implemented as a Multilayer
+Perceptron (MLP) was developed using the TensorFlow and
+Keras libraries in Python. The network comprised three fully
+connected layers, with standardised predictor variables supplied
+6
+
+to the input layer, followed by two hidden layers activated using
+the Rectified Linear Unit (ReLU) function. Batch normalisation
+was applied after each dense layer to improve training stability,
+while dropout regularisation was used to reduce overfitting and
+enhance generalisation.
+The output layer consisted of a single neuron with a sigmoid activation function, yielding probabilistic flood susceptibility estimates. Model training was performed using the Adam optimizer
+with a binary cross-­entropy loss function.
+2.5.3   |   Machine Learning Model Optimisation
+Hyperparameter optimisation for all machine learning and deep
+learning models, including ensemble algorithms and CNN/
+DNN architectures, was conducted using Randomised Search
+Cross-­
+Validation (RandomizedSearchCV). This approach explores hyperparameter space efficiently while balancing cost
+and performance. The Area Under the ROC Curve (AUC-­ROC)
+was used as the criterion because of its robustness in binary classification and insensitivity to class imbalance.
+Sustainable Development, 2026
+
+10991719, 0, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/sd.70772, Wiley Online Library on [02/07/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+FIGURE 4    |    Anthropogenic factors (i) distance to road (j) LULC (k) NDBI (l) NDVI.
+
+I. Random forest (RF) and extra trees (ET): number
+of estimators (200–600), maximum tree depth (10–30
+or unlimited), minimum samples per split (2–10), minimum samples per leaf (1–4), and feature selection strategy (“sqrt” or “log2”).
+II. XGBoost (XGB): number of estimators (200–600), maximum depth (3–7), learning rate (0.01–0.1), subsample
+ratio (0.8–1.0), and column sampling rate (0.8–1.0).
+III. LightGBM (LGBM): number of estimators (200–600),
+maximum depth (3–5 or unlimited), learning rate (0.01–
+0.1), subsample ratio (0.8–1.0), and column sampling
+rate (0.8–1.0).
+IV. CatBoost (CB): number of estimators (200–600), tree
+depth (4–8), learning rate (0.01–0.1), and L2 regularisation term (1–5).
+V. CNN: number of convolutional filters (32, 64, or 128), kernel sizes (2, 3, or 5), dense layer units (32, 64, or 128),
+dropout rates (0.3–0.5), learning rates (0.001 or 0.0005),
+batch sizes (32 or 64), and training epochs (50 or 100).
+VI. DNN: number of neurons (32, 64, or 128), dropout rate
+(0.3, 0.5, or 0.7), learning rate (0.001 or 0.0005), batch
+size (32 or 64), and training epochs (50 or 100).
+Each algorithm was fitted using its respective library's ensemble
+or boosting framework, with a random seed of 42 fixed to ensure
+reproducibility.
+
+2.6   |   Model Validation and Performance
+Evaluation
+All machine learning and deep learning models were trained,
+tuned, and evaluated using a consistent validation framework.
+The dataset was split into training (70%) and testing (30%)
+subsets, a standard approach in flood susceptibility modelling
+(Mosavi et al. 2018). The training set was used for model calibration and hyperparameter optimisation, whereas the independent test set was reserved for final performance evaluation.
+Internal validation and model optimisation were conducted
+using repeated stratified 10-­fold cross-­validation with five repetitions. Stratification ensured balanced representation of flood
+and non-­f lood samples in each fold, reducing bias due to class
+imbalance (Bhattarai et al. 2025). Performance metrics were averaged across the 50 validation runs to obtain robust estimates
+of model stability (Sadaiyandi et al. 2023).
+Model performance was assessed using multiple complementary metrics. The area under the ROC curve (AUC) was
+adopted as the primary indicator of discriminative ability.
+Additional metrics included accuracy, precision, recall, F1-­
+score, and Matthews Correlation Coefficient (MCC), the latter
+providing a balanced evaluation under imbalanced data conditions (Chicco and Jurman 2020). The Brier Score (BS) was
+also computed to evaluate the calibration quality of probabilistic predictions (Yang et al. 2022). Following hyperparameter
+tuning, the optimal configuration of each model was retrained
+Sustainable Development, 2026
+
+on the full training dataset and evaluated on the independent
+test set, providing an unbiased assessment of generalisation
+performance.
+
+2.7   |   Explainable Artificial Intelligence (XAI)
+Analysis
+To improve model interpretability and transparency, two
+post hoc explainable artificial intelligence (XAI) techniques
+(Molnar 2020), SHapley Additive exPlanations (SHAP) and
+Accumulated Local Effects (ALE), were applied. Both methods were implemented for the best-­performing model, selected
+based on discrimination, calibration, and stability metrics,
+ensuring that interpretability analyses focused on the most
+reliable flood susceptibility model. SHAP, based on cooperative game theory, was used to quantify the contribution, direction, and magnitude of individual predictor variables to
+model outputs (Lundberg and Lee 2017). Feature importance
+was summarized using mean absolute SHAP values, whereas
+beeswarm and dependence plots were employed to examine
+the distribution of feature impacts and non-­linear relationships with predicted flood susceptibility.
+ALE was applied as a complementary technique to assess
+feature effects while accounting for inter-­
+feature correlations and avoiding extrapolation beyond the data distribution
+(Apley and Zhu 2020). ALE plots were analysed alongside
+SHAP dependence plots to compare feature responses and
+confirm interpretability consistency. These XAI methods provided robust insights into the drivers of flood susceptibility in
+the selected model.
+
+2.8   |   Assessment of Building Exposure Across
+Flood Susceptibility Classes
+An exposure analysis using Google Open Building Footprint
+data (Sirko et al. 2021) for Kuala Lumpur was conducted to assess the impact of flood susceptibility on the built environment.
+The high-­resolution building polygons, derived from satellite
+imagery and Google's deep learning models, were clipped to the
+study area and overlaid onto the flood susceptibility map from
+the best-­performing model. Each polygon intersected with flood
+zones to determine the proportion and distribution of exposed
+structures. The total number and area of buildings in each class
+were calculated to quantify exposure. This spatial overlay technique objectively assesses how urban development overlaps with
+flood-­prone zones, highlighting areas that need risk mitigation
+and planning. Figure 5 shows the methodology flow chart for
+this study.
+
+3   |   Results and Discussion
+3.1   |   Multicollinearity Test
+Multicollinearity among predictor variables was examined
+using the correlation matrix and the Variance Inflation Factor
+(VIF) (Figure 6). The correlation matrix (Figure 6a) shows
+that most predictor pairs exhibit moderate to low correlations,
+7
+
+10991719, 0, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/sd.70772, Wiley Online Library on [02/07/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+The hyperparameter search spaces were defined as follows:
+
+FIGURE 6    |    Multicollinearity analysis results (a) correlation matrix (b) VIF.
+
+with values generally below 0.7. This indicates limited redundancy among variables, although some associations are
+evident, such as between vegetation-­related indices (NDVI
+and NDBI) and terrain-­derived factors (slope and TRI). To
+further validate these findings, VIF values were computed
+for each variable (Figure 6b). All predictors recorded VIF values below the threshold of 5, which is commonly considered
+8
+
+acceptable for multicollinearity analysis. The highest VIF was
+observed for TRI (2.8), followed by the spectral indices (NDBI
+and NDVI), whereas rainfall, distance to road, and drainage
+density exhibited the lowest values (< 1.0). These results confirm that no predictor variable posed a significant multicollinearity problem; therefore, all were retained for subsequent
+modelling.
+Sustainable Development, 2026
+
+10991719, 0, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/sd.70772, Wiley Online Library on [02/07/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+FIGURE 5    |    Methodology flow chart.
+
+The predictive performance of all trained models was evaluated
+using the Area Under the Receiver Operating Characteristic
+Curve (AUC), a widely accepted metric for assessing binary
+classification tasks (Richardson et al. 2024). Model robustness and stability were assessed using a 10 × 5 repeated k-­fold
+cross-­validation (CV) procedure on the training data (Jiang and
+
+Wang 2017; Yates et al. 2023), whereas generalisation capability
+was examined using an independent 30% test set. This approach
+ensured that the evaluation captured both within-­sample consistency and out-­of-­sample predictive ability (Band et al. 2020;
+Kurugama et al. 2024).
+The models demonstrated excellent discriminatory power
+on the independent test set (Table 1 and Figure 7). Among all
+
+TABLE 1    |    Comparative model performance based on cross-­validation and independent test set results.
+
+Model
+
+Mean AUC ± 95% CI (10 × 5 CV)
+
+Final 30% test set AUC
+
+Performance gap (CV—Test)
+
+CatBoost
+
+0.975 ± 0.005
+
+0.956
+
+0.019
+
+XGBoost
+
+0.975 ± 0.005
+
+0.949
+
+0.026
+
+RandomForest
+
+0.973 ± 0.005
+
+0.948
+
+0.025
+
+LightGBM
+
+0.973 ± 0.005
+
+0.948
+
+0.025
+
+ExtraTrees
+
+0.972 ± 0.005
+
+0.945
+
+0.027
+
+CNN
+
+0.957 ± 0.006
+
+0.928
+
+0.029
+
+DNN
+
+0.953 ± 0.007
+
+0.927
+
+0.026
+
+FIGURE 7    |    ROC curves with 95% confidence intervals for all models on the 30% independent test set.
+Sustainable Development, 2026
+
+9
+
+10991719, 0, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/sd.70772, Wiley Online Library on [02/07/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+3.2   |   Model Performance and Validation
+
+The cross-­validation results further confirmed the robustness
+and reliability of the trained models across different data partitions. The mean CV AUC values for the top-­performing ensemble classifiers ranged from 0.972 to 0.975, underscoring
+their consistent performance across folds. Moreover, the 95%
+confidence intervals were exceptionally narrow (±0.005), indicating low variance and strong stability of model performance.
+This statistical consistency demonstrates that the predictive outcomes are not sensitive to variations in data partitioning, reinforcing the overall reliability of the models.
+A comparison between cross-­validation and independent test
+performance suggests successful generalisation with minimal
+overfitting. The differences between mean CV AUC and test
+AUC across models were small; for instance, CatBoost exhibited a marginal reduction of 0.019 (0.975–0.956). Such a slight
+decline in performance on unseen data is expected in generalisation assessments and indicates that the models were appropriately regularised. Therefore, the results collectively confirm that
+the trained classifiers achieved both high accuracy and stability,
+demonstrating strong predictive capability and generalisation
+performance in the independent test set.
+
+3.3   |   Model Performance on the Independent
+Test Set
+To further assess the predictive capability of the trained
+models, additional evaluation metrics were computed on
+the 30% independent test set, including accuracy, precision,
+recall, F1-­
+score, Matthews Correlation Coefficient (MCC),
+
+Brier score, and AUC (Table 2). These metrics collectively
+capture different aspects of model performance, discrimination, calibration, and overall reliability, thereby providing a
+more comprehensive assessment beyond AUC alone. MCC is
+preferred over accuracy and F1 when classes are imbalanced
+or costs are asymmetric because it synthesises all cells of the
+confusion matrix into a correlation coefficient (Chicco and
+Jurman 2020). Although the dataset for this study is balanced
+(50%–50%), MCC still provides a robust single-­number check
+that corroborates AUC and F1.
+As summarised in Table 2, the ensemble-­based models again
+exhibited superior and balanced performance across all metrics. CatBoost achieved the highest overall accuracy (0.904) and
+AUC (0.956), along with strong precision (0.936), recall (0.867),
+and F1 Score (0.900), indicating excellent classification performance. LightGBM and XGBoost followed closely, both yielding
+accuracy scores around 0.900 and F1-­scores near 0.899, reflecting stable precision–recall trade-­offs. Random Forest and Extra
+Trees also performed comparably, though with slightly lower
+calibration accuracy as indicated by marginally higher Brier
+scores (0.082–0.089).
+In contrast, the CNN and DNN models achieved lower performance across most indicators, with accuracies of 0.859 and 0.867
+and AUCs of 0.928 and 0.927, respectively. Their comparatively
+higher Brier scores (0.103–0.105) suggest reduced calibration
+reliability relative to the ensemble models. Nonetheless, their
+MCC values (0.720–0.734) indicate moderate-­to-­strong correlation between predicted and observed outcomes, confirming that
+the deep learning models still maintained acceptable predictive
+competence. Thus, these findings reaffirm that ensemble-­based
+learners achieved the best balance among accuracy, precision,
+and calibration, offering robust, reliable predictions on unseen data.
+
+3.4   |   Flood Susceptibility Mapping and Validation
+With Past Flood Events
+Having established CatBoost as the best-­
+performing model
+in terms of discrimination, calibration, and stability, the final
+flood susceptibility map was generated to provide spatially explicit insights into flood-­prone areas within the study region
+(Figure 8). The spatial pattern reveals a varied distribution of
+flood susceptibility, with high and very high susceptibility zones
+
+TABLE 2    |    Performance comparison of all models on the independent 30% test set.
+
+Model
+
+Accuracy
+
+Precision
+
+Recall
+
+F1-­score
+
+MCC
+
+Brier
+
+Random forest
+
+0.900
+
+0.929
+
+0.867
+
+0.897
+
+0.802
+
+0.082
+
+ExtraTrees
+
+0.896
+
+0.921
+
+0.867
+
+0.893
+
+0.794
+
+0.089
+
+XGBoost
+
+0.900
+
+0.935
+
+0.859
+
+0.896
+
+0.803
+
+0.077
+
+LightGBM
+
+0.904
+
+0.943
+
+0.859
+
+0.899
+
+0.811
+
+0.077
+
+CatBoost
+
+0.904
+
+0.936
+
+0.867
+
+0.900
+
+0.810
+
+0.075
+
+CNN
+
+0.859
+
+0.882
+
+0.830
+
+0.855
+
+0.720
+
+0.105
+
+DNN
+
+0.867
+
+0.884
+
+0.844
+
+0.864
+
+0.734
+
+0.103
+
+10
+
+Sustainable Development, 2026
+
+10991719, 0, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/sd.70772, Wiley Online Library on [02/07/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+algorithms, tree-­based ensemble classifiers consistently outperformed deep learning models (CNN and DNN). The CatBoost
+classifier achieved the highest generalisation performance,
+with a test AUC of 0.956, indicating superior classification capability. Closely following CatBoost were XGBoost, RF, and
+LightGBM, each attaining test AUC values between 0.948 and
+0.949. Although the deep learning models performed slightly
+lower, their predictive strength remained high, with the CNN
+and DNN models achieving test AUCs of 0.928 and 0.927, respectively. These results are consistent with prior evidence
+showing that gradient-­boosting and other tree-­based ensembles
+often outperform deep neural networks on structured or tabular
+data (Borisov et al. 2022; Razavi-­Termeh et al. 2025; Yildiz and
+Kalayci 2024).
+
+Flood classes
+
+103.56
+13.35
+9.63
+24.94
+90.76
+0.00
+
+20.00
+
+40.00
+
+Very High
+
+60.00
+80.00
+Area covered (km2)
+High
+
+Moderate
+
+Low
+
+100.00
+
+120.00
+
+Very low
+
+FIGURE 9    |    Area covered of flood susceptibility map.
+
+predominantly concentrated along the central and eastern parts
+of the study area, especially near drainage networks and low-­
+lying urbanised areas, as shown in Figure 8. In contrast, the
+very low and low susceptibility zones are mainly distributed
+across the northern and western areas, characterised by elevated
+terrain, permeable surfaces, and improved drainage conditions,
+which coincide with the terrain characteristics of the study area.
+The area statistics (Figure 9) show that approximately 42.75%
+(103.56 km2) of the total area falls within the very high flood
+Sustainable Development, 2026
+
+susceptibility class, whereas 37.47% (90.76 km2) falls within
+the very low class. The high and low categories cover 5.51%
+(13.35 km2) and 10.30% (24.94 km2) respectively, whereas only
+3.97% (9.63 km2) of the area is classified as moderate. This distribution shows that much of the study area, particularly built-­up
+zones, faces high flood risk due to urban densification and reduced infiltration. Such findings are consistent with previous
+studies that highlight the influence of land-­use intensification
+and terrain modification on the increase in flood susceptibility in rapidly urbanising environments (Bai et al. 2025; Wan
+Ahmad Tajuddin et al. 2025).
+The concentration of very high flood susceptibility zones
+underscores the need to integrate predictive modelling into
+urban planning and resilience frameworks. Similar applications of machine learning and ensemble-­based approaches,
+such as CatBoost and XGBoost, have demonstrated superior
+predictive accuracy and interpretability in flood risk modelling across Asia and Europe (Chen et al. 2025; Khosravi
+and Ouarda 2025; Ullah et al. 2025; Yang et al. 2025). The
+robustness of CatBoost lies in its ability to effectively capture
+complex, nonlinear interactions between topographical, hydrological, and anthropogenic factors influencing flood occurrence (Segoni et al. 2025; Wei et al. 2025). Hence, the model's
+11
+
+10991719, 0, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/sd.70772, Wiley Online Library on [02/07/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+FIGURE 8    |    Flood susceptibility map.
+
+3.5   |   Assessment of Building Exposure Across
+Flood Susceptibility Classes
+The distribution of building areas across flood susceptibility
+classes (Figure 10) provides an exposure-­based plausibility assessment of the CatBoost-­generated flood susceptibility map.
+The results indicate that the very high flood susceptibility zone
+accounts for the largest share of built-­up area (22.87 km2), followed by the very low (15.86 km2) and low (6.04 km2) classes.
+In contrast, the high and moderate categories occupy relatively
+smaller portions of 2.82 and 2.18 km2 , respectively. This uneven
+distribution indicates that a significant proportion of the current
+built-­up footprints is concentrated within areas designated as
+highly susceptible to flooding.
+The dominance of built-­up areas in the very high susceptibility zone underscores the vulnerability of urbanised landscapes,
+particularly in Kuala Lumpur's densely developed central and
+downstream regions (Figure 11). The higher impervious surface
+coverage in these areas can restrict natural infiltration, accelerate
+
+Flood classes
+
+Very High
+
+22.87
+
+High
+
+2.82
+
+Moderate
+
+2.18
+
+Low
+
+6.04
+
+Very Low
+
+15.86
+0
+
+5
+
+10
+15
+Area covered (km2)
+
+20
+
+25
+
+FIGURE 10    |    Distribution of building areas across flood susceptibility classes.
+
+runoff accumulation, and disrupt local drainage capacity, conditions that exacerbate pluvial flooding during intense rainfall
+events (Bibi et al. 2023). The presence of buildings in both very
+low and very high classes also indicates spatial heterogeneity in
+flood exposure, reflecting the interplay among topographic gradients, drainage density, and land-­development intensity.
+Therefore, this validation highlights that the flood susceptibility model aligns well with actual built-­up distribution patterns.
+The concentration of structures within the high-­risk zones supports the model's spatial accuracy and emphasises the pressing
+need for adaptive urban flood management strategies, including
+improved drainage infrastructure, sustainable urban planning,
+and enforcement of development control in high-­risk zones.
+
+3.6   |   Feature Importance Assessment
+and Comparison—Comparative Explainability
+Analysis Using SHAP and ALE
+To complement model performance evaluation, explainable AI
+(XAI) techniques were employed to interpret the influence of each
+predictor variable on flood susceptibility. Two complementary
+XAI approaches were adopted, which are SHAP and ALE. SHAP
+provides local and additive explanations by quantifying each feature's contribution to the predicted probability for every observation (Lundberg and Lee 2017), whereas ALE summarises the
+global main effect of a feature by averaging its marginal influence
+across the data distribution, mitigating biases from correlated predictors (Apley and Zhu 2020). By comparing these two methods,
+the study aimed to examine the consistency, complementarity, and
+interpretability stability in the context of flood susceptibility.
+3.6.1   |   Feature Importance Using SHAP
+The SHAP interpretation reveals the contribution and direction of influence for each predictor for the CatBoost flood
+susceptibility model (Figure 12). The outcome reveals that
+
+FIGURE 11    |    Photographic evidence of past flood events in Kuala Lumpur, illustrating the extent of inundation and its impacts on urban
+infrastructure. Source: (Nizam 2023; Rozani 2022; TheStar, 2024).
+
+12
+
+Sustainable Development, 2026
+
+10991719, 0, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/sd.70772, Wiley Online Library on [02/07/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+outputs provide not only accurate delineation of flood-­prone
+areas but also actionable insights for proactive mitigation and
+emergency preparedness.
+
+elevation, NDVI, and distance to the river are the most influential variables controlling flood susceptibility spatially. The
+elevation exhibits the highest mean absolute value among
+the SHAP values (Figure 12a), highlighting its dominant role
+in the model prediction. Areas with low elevation are characterised by a positive SHAP test value, indicating a strong
+association with increased flood susceptibility. In contrast,
+heightened elevation is associated with a decline in flood
+probability, as shown in Figure 12b.
+Likewise, pixels with low NDVI values are associated with positive SHAP values, thereby highlighting that these areas are at
+higher risk of flooding due to their lower infiltration capacity. In
+contrast, regions with high NDVI values exhibit negative SHAP
+values, reflecting the mitigating influence of vegetation on flood
+risk. The variable distance to the river also shows an apparent
+pattern: closer distances to the river exhibit positive SHAP effects, indicating greater flood potential. In contrast, pixels farther away, denoting a higher distance to the river, have negative
+SHAP contributions.
+The other factors, including TWI, land coverage, and TRI,
+have a moderate influence, highlighting the impact of terrain
+wetness, surface attributes, and land-­use transformations on
+surface runoff and accumulation. For example, as shown in
+Figure 12b, a higher TWI contributes to flooding by indicating
+water accumulation and the study area's saturation characteristics. Parameters such as rainfall, NDBI, and drainage density,
+although they show a low impact, indirectly influence flood susceptibility, especially regarding local variations.
+
+Sustainable Development, 2026
+
+Although the SHAP beeswarm and box plots (Figure 12) enabled
+this study to elucidate the ranking of flood conditioning factors
+and their contributions to the final prediction, they only provide
+a general understanding of feature importance. The beeswarm
+plot further reveals whether high or low values of each factor increase or decrease flood susceptibility through their influence on
+the model output. However, this information alone is insufficient.
+To move from prediction to prevention, it is essential to identify
+susceptibility thresholds at which individual flood conditioning
+factors increase or decrease the model's predicted susceptibility.
+These thresholds support spatial planning and flood risk mitigation rather than operational early warning. Accordingly, SHAP
+dependence plots (Figure 13) are employed, as they provide an
+effective means of interpreting such threshold effects.
+Figure 13 shows SHAP dependence plots illustrating how variations in the three most influential features, elevation, NDVI,
+and distance to river, affect the model's predicted flood susceptibility. For elevation (Figure 13a), SHAP values decrease
+significantly with increasing elevation, with a clear transition
+around 50 m. Locations below this elevation show predominantly positive SHAP values, indicating higher susceptibility
+associated with low-­lying terrain prone to water accumulation. Above this elevation, SHAP values become negative or
+remain close to zero, suggesting reduced flood susceptibility
+at higher altitudes. NDVI shows a similarly inverse relationship with flood susceptibility (Figure 13b). Low NDVI values
+(below approximately 0.15) correspond to higher SHAP values, indicating increased susceptibility in sparsely vegetated
+areas. As NDVI increases beyond approximately 0.2, SHAP
+
+13
+
+10991719, 0, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/sd.70772, Wiley Online Library on [02/07/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+FIGURE 12    |    Feature importance and feature impact distribution for flood susceptibility modelling using the CatBoost algorithm based on SHAP
+analysis. (a) Ranks the predictors by their mean absolute SHAP values, indicating their relative importance in the model. (b) Illustrates the distribution of SHAP values for each feature, where the colour represents the feature value (high in red and low in blue), highlighting how each variable
+affects flood susceptibility across the study area.
+
+values become negative, reflecting the mitigating role of dense
+vegetation through enhanced infiltration and reduced surface
+runoff.
+The SHAP dependence plot for distance to river (Figure 13c)
+shows a gradual decline in SHAP values with increasing distance. Areas within approximately 500 m of river channels
+have positive SHAP values, indicating higher susceptibility
+due to proximity to flood sources, whereas locations farther
+from rivers show lower susceptibility. Although SHAP dependence plots are effective at identifying susceptibility-­relevant
+transition ranges for individual variables, they must be generated separately for each feature and can be influenced by
+feature correlations. In contrast, Accumulated Local Effects
+(ALE) plots provide a more robust alternative for interpreting such transition behaviour, as they reduce correlation bias
+while efficiently characterising the marginal effects of multiple predictors.
+
+3.6.2   |   Feature Importance Using ALE
+After identifying key variables and susceptibility-­
+relevant
+thresholds using SHAP analysis, the Accumulated Local
+Effects (ALE) method was applied to provide a more generalised understanding of how these factors influence modelled
+flood susceptibility. The ALE plot summarises the marginal
+effects of individual predictors within a single composite visualisation, facilitating interpretation while reducing bias
+arising from correlated features. As shown in Figure 14,
+the centred ALE curves illustrate the direction and relative
+magnitude of each variable's effect on flood susceptibility,
+with vertical dashed lines indicating susceptibility-­relevant
+transition points and bars representing the underlying data
+distribution.
+Overall, the ALE results are consistent with those from SHAP
+dependence plots, while exhibiting smoother, more generalisable response patterns. For rainfall, flood susceptibility increases markedly beyond approximately 3400 mm, indicating
+a strong association between higher accumulated rainfall and
+increased susceptibility. Similarly, the influence of proximity
+to rivers diminishes significantly beyond approximately 500 m.
+Elevation also exhibits a clear transition around 50 m, below
+
+14
+
+which flood susceptibility is higher due to the dominance of
+low-­lying terrain, and above which susceptibility decreases.
+Consistent with SHAP results, ALE further indicates that low
+NDVI values (< 0.15) are associated with higher flood susceptibility, whereas higher NDVI values (> 0.15), representing denser vegetation cover, are associated with reduced susceptibility through
+enhanced infiltration and reduced surface runoff. Other topographic and hydrological variables, including slope, Topographic
+Wetness Index (TWI), and Terrain Ruggedness Index (TRI), also
+display interpretable susceptibility-­relevant transition behaviour.
+Gentle slopes (< 4°) are associated with increased flood susceptibility due to enhanced water accumulation. Higher TWI values
+(> 8) correspond to areas with greater soil moisture potential and
+a higher likelihood of saturation, making them more prone to
+flooding. TRI results indicate that increased terrain ruggedness is
+associated with higher susceptibility, likely due to reduced runoff
+efficiency and greater local water retention, consistent with the
+slope-­related patterns (Singha et al. 2025).
+Although SHAP dependence plots provide detailed, feature-­
+specific insights into susceptibility transitions, ALE offers a more
+integrated and robust overview of how multiple predictors influence the model's behaviour under reduced correlation bias. Thus,
+SHAP and ALE form a complementary interpretability framework.
+SHAP identifies influential variables and directional threshold
+behaviour, whereas ALE generalises these effects into smoother,
+correlation-­adjusted marginal relationships that support spatial
+flood risk assessment and prevention-­oriented planning.
+
+4   |   Discussion
+This study investigated flood susceptibility mapping using a
+combination of ensemble learning and deep neural networks,
+evaluated through rigorous cross-­validation and explainable AI
+methods. The results demonstrate that ensemble-­
+based algorithms, particularly CatBoost, outperform neural networks in
+terms of discrimination, calibration, and stability, thereby confirming the robustness of tree-­based approaches for tabular datasets. The subsequent spatial and explainability analyses further
+revealed meaningful relationships between topographic, hydrological, and land-­use variables, aligning well with both theoretical expectations and empirical findings from prior studies.
+
+Sustainable Development, 2026
+
+10991719, 0, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/sd.70772, Wiley Online Library on [02/07/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+FIGURE 13    |    SHAP dependence plots for the three most influential features: (a) Elevation, (b) NDVI, and (c) Distance to River, illustrating the relationship between feature values and their corresponding SHAP contributions to flood susceptibility, and highlighting the value ranges over which
+each variable's contribution changes.
+
+4.1   |   Model Performance and Comparative
+Insights
+Across both cross-­validation and independent test evaluations,
+the ensemble-­
+based gradient boosting models demonstrated
+superior and consistent performance. CatBoost achieved the
+highest mean AUC during cross-­
+validation (0.975 ± 0.005)
+and retained strong generalisation on the unseen 30% test set
+(AUC = 0.956), with minimal performance gap (Δ = 0.019).
+Comparable performance was observed for XGBoost, LightGBM,
+and Random Forest, all yielding test AUCs above 0.94 and high
+accuracy (0.896–0.904). These results reaffirm the robustness
+of gradient boosting approaches for structured environmental
+prediction, particularly in flood susceptibility mapping (Imani
+et al. 2025; Martinović et al. 2025). The strong agreement between cross-­validation and test results also suggests that the
+models were not overfitted and maintained stable predictive capability across data partitions.
+The superior performance of ensemble tree models can be attributed to their ability to capture complex nonlinear interactions, manage mixed-­t ype predictors, and maintain calibration
+integrity, as reflected in their low Brier scores (0.075–0.089) and
+high Matthews Correlation Coefficients (MCC ≈ 0.80). Similar
+findings have been consistently reported in recent flood susceptibility studies across Asia, where gradient boosting ensembles
+outperform single learners and deep networks (Ahn et al. 2023;
+Grinsztajn et al. 2022).
+
+Sustainable Development, 2026
+
+In contrast, the CNN and DNN models achieved lower yet credible generalisation performance, with test AUCs of 0.928 and
+0.927, respectively, and F1-­scores ranging from 0.855 to 0.864.
+Although these models demonstrated reasonable classification accuracy, their relative underperformance highlights the
+structural limitations of deep neural networks when applied to
+medium-­sized, tabular geospatial datasets lacking spatial continuity. This observation aligns with previous work by Borisov
+et al. (2022) and Shwartz-­Ziv and Armon (2022), who noted that
+deep networks often struggle with tabular data compared to gradient boosting decision trees (GBDTs). Deep architectures excel
+in domains characterised by high-­dimensional and spatially
+correlated data, such as imagery or temporal sequences, but may
+not generalise as effectively in structured, non-­spatial datasets
+(Champahom et al. 2025; Neverov et al. 2023). Moreover, extensive empirical benchmarks have repeatedly shown that GBDT
+ensembles, such as Catboost and XGBoost, consistently outperform complex deep neural networks across a wide variety of tabular datasets (Holmberg and Wesslund 2024; Shwartz-­Ziv and
+Armon 2022). The reasons for this are inherent in the data and
+the models themselves. Tree-­based models are exceptionally
+well-­suited to handle the heterogeneous features and discrete
+categorical values that are common in FSM without requiring
+extensive preprocessing (Shmuel et al. 2025).
+Nevertheless, the competitive performance of CNN and DNN,
+with accuracies exceeding 85% and F1-­
+scores above 0.85,
+indicates their potential for future flood modelling tasks,
+
+15
+
+10991719, 0, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/sd.70772, Wiley Online Library on [02/07/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+FIGURE 14    |    Accumulated local effects (ALE) plot illustrating the marginal effects and susceptibility-­relevant transition ranges of the most influential flood conditioning factors.
+
+4.2   |   Flood Susceptibility Mapping and Spatial
+Validation
+The CatBoost-­derived flood susceptibility map revealed that
+approximately 42.75% of the study area falls under very high
+susceptibility, concentrated primarily in low-­lying urban zones
+and near river networks (Islam et al. 2025). This spatial distribution aligns with findings from earlier flood studies in urban
+settings, such as Kuala Lumpur and similar urban catchments,
+which associate urban densification, development of impervious surfaces, and inadequate drainage efficiency with heightened flood risk (Ibrahim et al. 2024; Massam et al. 2023; Tella
+et al. 2023). The alignment between the predicted susceptibility
+zones and observed flood records further confirms the model's
+spatial reliability.
+Furthermore, validation against the built-­up footprint showed
+that a significant portion of existing urban structures (22.87 km2)
+is located within the very high flood-­susceptible zones. This
+supports prior findings by (D'Ayala et al. 2020), who highlighted
+that unregulated urban growth, the establishment of buildings
+in floodplains, and inadequate drainage systems to support
+these buildings exacerbate flood exposure in Malaysian megacities. Moreover, a study by (Bhuiyan et al. 2021), which examined
+the effect of socioeconomic factors such as building characteristics, found a strong correlation between flooding and building
+damage, with a significant p value of 0.001 and a t-­value of 7.358.
+The study indicated that increased flood intensity is associated
+with a corresponding rise in building damage. Similarly, the
+findings of the present study underscore the pressing need to integrate data-­driven susceptibility mapping into urban planning
+and land-­use zoning to guide adaptive infrastructure design and
+mitigate future flood risks.
+
+4.3   |   Explainability, Thresholds, and Practical
+Implications
+Combining SHAP and Accumulated Local Effects (ALE) provided a transparent interpretation of the CatBoost model by
+translating complex, non-­linear predictions into physically interpretable susceptibility patterns. SHAP analysis identified elevation, NDVI, and distance to river as the three most influential
+predictors, consistent with established evidence that low elevation, sparse vegetation, and proximity to river channels are key
+contributors to flood susceptibility (Tella and Balogun 2020).
+SHAP dependence plots further revealed susceptibility-­relevant
+transition ranges, approximately below 50 m elevation, NDVI
+values below 0.15, and distances within 500 m of rivers, beyond
+which predicted flood susceptibility increases markedly.
+Although the specific numerical values of these susceptibility
+thresholds depend on the study area and data resolution, the
+16
+
+relative relationships and their conceptual alignment with flood-­
+generating mechanisms are well documented in the urban flood
+modelling literature (Anis-­Athirah et al. 2021; Arora et al. 2025;
+Wei et al. 2025). This consistency supports the broader relevance
+of the identified susceptibility patterns across diverse hydroclimatic and urban contexts.
+Although SHAP provides detailed, feature-­
+specific local explanations, ALE offers a more global, correlation-­
+adjusted
+perspective on how multiple predictors jointly influence flood
+susceptibility. The smoother, more generalisable response patterns in the ALE plots highlight its robustness to feature interdependence, which can bias SHAP-­based interpretations (Apley
+and Zhu 2020). The agreement between SHAP and ALE increases confidence in the derived susceptibility thresholds and
+supports their use in spatial flood-­risk zoning, mitigation planning, and prevention-­oriented decision-­making.
+
+4.4   |   Limitations and Future Directions
+Although the analysis relies on static environmental predictors and does not facilitate operational early warning, trigger
+definition, or emergency alerting, it offers a solid and interpretable evaluation of spatial flood susceptibility. By integrating
+CatBoost with SHAP and Accumulated Local Effects analyses,
+the study delivers transparent, data-­driven insights into how key
+factors affect flood susceptibility and pinpoints relevant thresholds that can be directly applied in spatial planning, risk zoning, and flood prevention efforts. Consequently, this framework
+provides a robust methodological basis for future enhancements
+that include temporal dynamics, while already delivering practical benefits for urban flood risk assessment.
+
+5   |   Conclusion
+This study demonstrated the effectiveness of integrating ensemble learning algorithms with explainable artificial intelligence
+(XAI) techniques for urban flood susceptibility mapping. Among
+the evaluated models, CatBoost achieved superior discrimination, calibration, and spatial stability, confirming its robustness
+for flood susceptibility assessment in complex tropical environments. The application of SHAP and Accumulated Local Effects
+(ALE) provided complementary interpretive insights: SHAP elucidated both local and global feature importance, revealing how
+individual and aggregated predictors influence flood susceptibility, while ALE highlighted correlation-­adjusted global effects
+across the predictor space. This dual-­interpretability framework
+increased model transparency and facilitated a clearer understanding of how topographic, hydrological, and anthropogenic
+factors jointly shape flood susceptibility.
+Beyond predictive accuracy, the proposed explainable GeoAI
+framework supports prevention-­oriented flood management by
+translating model outputs into planning-­relevant susceptibility insights that can inform spatial zoning and infrastructure
+planning. The results identified urban expansion, elevation,
+and proximity to rivers as dominant risk drivers, reinforcing the
+importance of spatially guided mitigation strategies in rapidly
+urbanising regions.
+Sustainable Development, 2026
+
+10991719, 0, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/sd.70772, Wiley Online Library on [02/07/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+particularly when larger, spatiotemporally continuous datasets
+become available. These results suggest that while ensemble
+methods remain the benchmark for tabular flood susceptibility
+modelling, deep learning approaches could offer greater adaptability in data-­rich or hybrid frameworks that integrate spatial
+and temporal dynamics.
+
+Author Contributions
+Abdulwaheed Tella: conceptualisation; data curation; formal analysis; methodology; software; validation; visualisation; writing – original
+draft; writing – review and editing. Izni Zahidi: conceptualisation;
+validation; supervision; writing – review and editing. Chow Ming Fai:
+conceptualisation; validation; supervision; writing – review and editing.
+Chukwuma Okolie: methodology; writing – review and editing. Quoc
+Bao Pham: methodology; validation; writing – review and editing.
+Acknowledgements
+The authors acknowledge the use of the Google Open Building Footprint
+dataset for the building exposure analysis. Rainfall data were provided
+by the Department of Irrigation and Drainage (DID), Malaysia, while
+topographic data were obtained from the Department of Survey and
+Mapping Malaysia (JUPEM). The authors sincerely appreciate these institutions for their valuable data contributions, which were essential to
+the successful completion of this study. Open access publication of this
+work was supported by the CAUL Open Access Agreement and Monash
+University's Open Access Fund. Open access publishing facilitated by
+Monash University, as part of the Wiley -­Monash University agreement
+via the Council of Australasian University Librarians.
+Conflicts of Interest
+
+Bai, Y., S. Sun, Y. Xu, et al. 2025. “Exploring the Dynamic Impact of
+Future Land Use Changes on Urban Flood Disasters: A Case Study in
+Zhengzhou City, China.” Geography and Sustainability 6, no. 4: 100287.
+https://​doi.​org/​10.​1016/j.​geosus.​2 025.​100287.
+Band, S. S., S. Janizadeh, S. Chandra Pal, et al. 2020. “Flash Flood
+Susceptibility Modeling Using New Approaches of Hybrid and
+Ensemble Tree-­Based Machine Learning Algorithms.” Remote Sensing
+12, no. 21: 3568.
+Bhattarai, Y., V. Chaudhary, C. Walker, R. Talchabhadel, and S. Sharma.
+2025. “Ensemble Learning for Enhancing Critical Infrastructure
+Resilience to Urban Flooding.” Scientific Reports 15, no. 1: 36901.
+https://​doi.​org/​10.​1038/​s 4159​8-­​025-­​2 0970​-­​2 .
+Bhuiyan, T. R., A. C. Er, N. Muhamad, and J. J. Pereira. 2021. “The
+Socioeconomic Impact of Climate-­Related Hazards: Flash Flood Impact
+Assessment in Kuala Lumpur, Malaysia.” Natural Hazards 109, no. 2:
+1509–1538. https://​doi.​org/​10.​1007/​s1106​9 -­​021-­​0 4887​-­​3.
+Bhuiyan, T. R., A. C. Er, N. Muhamad, and J. J. Pereira. 2022. “Evaluating
+the Cumulative Costs of Small-­Scale Flash Floods in Kuala Lumpur,
+Malaysia.” Journal of Hydrology 612: 128181. https://​doi.​org/​10.​1016/j.​
+jhydr​ol.​2 022.​128181.
+Biau, G., and E. Scornet. 2016. “A Random Forest Guided Tour.” TEST
+25, no. 2: 197–227. https://​doi.​org/​10.​1007/​s1174​9 -­​016-­​0 481-­​7.
+Bibi, T. S., D. Reddythta, and A. S. Kebebew. 2023. “Assessment of the
+Drainage Systems Performance in Response to Future Scenarios and
+Flood Mitigation Measures Using Stormwater Management Model.”
+City and Environment Interactions 19: 100111. https://​doi.​org/​10.​1016/j.​
+cacint.​2 023.​100111.
+Borisov, V., T. Leemann, K. Seßler, J. Haug, M. Pawelczyk, and G.
+Kasneci. 2022. “Deep Neural Networks and Tabular Data: A Survey.”
+IEEE Transactions on Neural Networks and Learning Systems 35, no. 6:
+7499–7519.
+Brahim, Z., R. Boualem, and M. Azzeddine. 2024. “Flood Risk
+Assessment using Modern Models Integrated with GIS for Susceptibility
+Mapping of the M’zab Valley Watershed (Algeria).” Water Science &
+Technology 90, no. 8: 2352–2366. https://​doi.​org/​10.​2166/​wst.​2 024.​3 43.
+
+The authors declare no conflicts of interest.
+
+Breiman, L. 2001. “Random Forests.” Machine Learning 45, no. 1: 5–32.
+https://​doi.​org/​10.​1023/a:​10109​33404324.
+
+References
+
+Bunnell, T., P. A. Barter, and S. Morshidi. 2002. “Kuala Lumpur
+Metropolitan Area: A Globalizing City–Region.” Cities 19, no. 5: 357–
+370. https://​doi.​org/​10.​1016/​S 0264​-­​2751(02)​0 0036​-­​7.
+
+Affandi, E., T. F. Ng, J. J. Pereira, F. Ahmad, and V. J. Banks. 2023.
+“Revalidation Technique on Landslide Susceptibility Modelling: An
+Approach to Local Level Disaster Risk Management in Kuala Lumpur,
+Malaysia.” Applied Sciences 13, no. 2: 768.
+Ahn, J. M., J. Kim, and K. Kim. 2023. “Ensemble Machine Learning
+of Gradient Boosting (XGBoost, LightGBM, CatBoost) and Attention-­
+Based CNN-­L STM for Harmful Algal Blooms Forecasting.” Toxins 15,
+no. 10: 608. https://​doi.​org/​10.​3390/​toxin​s1510​0 608.
+Anis-­Athirah, B. N., A. R. Mohd-­Fariz, H. N. R. Bam, S. Majid, M.
+Muhammad, and N. J. N. Jemali. 2021. “Delineation of Flood-­Prone
+Areas Using Digital Elevation Model (DEM) in Kuala Krai, Kelantan.”
+In IOP Conference Series: Earth and Environmental Science, vol. 842,
+012045. IOP Publishing. https://​doi.​org/​10.​1088/​1755-­​1315/​8 42/1/​
+012045.
+
+Busico, G., N. Colombani, D. Fronzi, M. Pellegrini, A. Tazioli, and M.
+Mastrocicco. 2020. “Evaluating SWAT Model Performance, Considering
+Different Soils Data Input, to Quantify Actual and Future Runoff
+Susceptibility in a Highly Urbanized Basin.” Journal of Environmental
+Management 266: 110625. https://​doi.​org/​10.​1016/j.​jenvm​an.​2 020.​
+110625.
+Champahom, T., C. Banyong, T. Janhuaton, et al. 2025. “Deep Learning
+vs. Gradient Boosting: Optimizing Transport Energy Forecasts in
+Thailand Through LSTM and XGBoost.” Energies 18, no. 7: 1685.
+Chen, L., S. S. Tiang, K. S. Chong, A. Sharma, T. Berghout, and W. H.
+Lim. 2025. “Predicting Construction Costs With Machine Learning:
+A Comparative Study on Ensemble and Linear Models.” Journal of
+Electronics, Electromedical Engineering, and Medical Informatics 7, no.
+3: 624–645.
+
+Apley, D. W., and J. Zhu. 2020. “Visualizing the Effects of Predictor
+Variables in Black Box Supervised Learning Models.” Journal of the
+Royal Statistical Society. Series B, Statistical Methodology 82, no. 4:
+1059–1086. https://​doi.​org/​10.​1111/​rssb.​12377​.
+
+Chen, T., and C. Guestrin. 2016. “XGBoost: A Scalable Tree Boosting
+System.” In Proceedings of the 22nd ACM SIGKDD International
+Conference on Knowledge Discovery and Data Mining, San Francisco,
+California, USA. ACM. https://​doi.​org/​10.​1145/​29396​72.​2939785.
+
+Arora, A., P. Durga G, M. Pandey, and A. Arabameri. 2025. “Machine
+Learning Model Optimization for Flood Susceptibility Zonation Over
+the Kosi Megafan, Himalayan Foreland Basin, India.” Scientific Reports
+15, no. 1: 32757. https://​doi.​org/​10.​1038/​s 4159​8-­​025-­​07403​-­​w.
+
+Chicco, D., and G. Jurman. 2020. “The Advantages of the Matthews
+Correlation Coefficient (MCC) Over F1 Score and Accuracy in Binary
+Classification Evaluation.” BMC Genomics 21, no. 1: 6. https://​doi.​org/​
+10.​1186/​s1286​4 -­​019-­​6 413-­​7.
+
+Sustainable Development, 2026
+
+17
+
+10991719, 0, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/sd.70772, Wiley Online Library on [02/07/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+Although the static formulation of the model precludes operational early warning or trigger-­based alerting, it enables a
+robust and interpretable assessment of spatial flood susceptibility. Future work could extend this framework by incorporating
+temporal validation, multi-­hazard integration, and near-­real-­
+time hydrometeorological data to support dynamic flood forecasting and proactive risk prevention. By coupling predictive
+precision with interpretability, this study contributes to a data-­
+driven pathway from flood prediction to prevention, aligning
+GeoAI innovation with sustainable and climate-­resilient urban
+planning.
+
+Devitt, L., J. Neal, G. Coxon, J. Savage, and T. Wagener. 2023. “Flood
+Hazard Potential Reveals Global Floodplain Settlement Patterns.”
+Nature Communications 14, no. 1: 2801. https://​doi.​org/​10.​1038/​s 4146​
+7-­​023-­​38297​-­​9.
+Díez-­Sanmartín, C., A. Sarasa-­Cabezuelo, and A. Andrés Belmonte.
+2021. “The Impact of Artificial Intelligence and Big Data on End-­Stage
+Kidney Disease Treatments.” Expert Systems With Applications 180:
+115076. https://​doi.​org/​10.​1016/j.​eswa.​2 021.​115076.
+Ghalehteimouri, K. J., F. C. Ros, and S. Rambat. 2024. “Flood Risk
+Assessment Through Rapid Urbanization LULC Change With Destruction
+of Urban Green Infrastructures Based on NASA Landsat Time Series
+Data: A Case of Study Kuala Lumpur Between 1990–2021.” Ecological
+Frontiers 44, no. 2: 289–306. https://​doi.​org/​10.​1016/j.​chnaes.​2023.​06.​0 07.
+Gopinath, M., and S. C. Sethuraman. 2023. “A Comprehensive Survey
+on Deep Learning Based Malware Detection Techniques.” Computer
+Science Review 47: 100529.
+Grinsztajn, L., E. Oyallon, and G. Varoquaux. 2022. “Why do Tree-­
+Based Models Still Outperform Deep Learning on Typical Tabular
+Data?” In Proceedings of the 36th International Conference on Neural
+Information Processing Systems. ACM.
+Guan, X., R. Xue, Z. He, S. Chen, and X. Chen. 2025. “CatBoost-­
+Optimized Hyperspectral Modeling for Accurate Prediction of Wood
+Dyeing Formulations.” Forests 16, no. 8: 1279.
+Guo, Z., J. P. Leitão, N. E. Simões, and V. Moosavi. 2021. “Data-­Driven
+Flood Emulation: Speeding Up Urban Flood Predictions by Deep
+Convolutional Neural Networks.” Journal of Flood Risk Management
+14, no. 1: e12684. https://​doi.​org/​10.​1111/​jfr3.​12684​.
+He, F., S. Liu, X. Mo, and Z. Wang. 2025. “Interpretable Flash Flood
+Susceptibility Mapping in Yarlung Tsangpo River Basin Using H2O
+Auto-­ML.” Scientific Reports 15, no. 1: 1702. https://​doi.​org/​10.​1038/​
+s4159​8- ­​024-­​8 4655 ​-­​y.
+Holmberg, A., and D. Wesslund. 2024. “Comparative Analysis of
+Gradient Boosting Decision Trees and Deep Neural Networks for
+Tabular Data.”
+Hu, X., L. Shi, G. Lin, and L. Lin. 2021. “Comparison of Physical-­Based,
+Data-­Driven and Hybrid Modeling Approaches for Evapotranspiration
+Estimation.” Journal of Hydrology 601: 126592. https://​doi.​org/​10.​1016/j.​
+jhydr​ol.​2 021.​126592.
+Hussain, M. A., Z. Chen, Y. Zhou, H. Ullah, and M. Ying. 2025. “Spatial
+Analysis of Flood Susceptibility in Coastal Area of Pakistan Using
+Machine Learning Models and SAR Imagery.” Environmental Earth
+Sciences 84, no. 5: 120. https://​doi.​org/​10.​1007/​s1266​5 - ­​025-­​12129​-­​z.
+
+Kennedy, J. 2022. “WMO Provisional State of the Global Climate
+2022.”
+Khosravi, Y., and T. B. M. J. Ouarda. 2025. “Drought Risks Are Projected
+to Increase in the Future in Central and Southern Regions of the Middle
+East.” Communications Earth & Environment 6, no. 1: 384. https://​doi.​
+org/​10.​1038/​s 4324​7-­​025-­​02359​-­​1.
+Kim, J. H. 2019. “Multicollinearity and Misleading Statistical Results.”
+Korean Journal of Anesthesiology 72, no. 6: 558–569. https://​doi.​org/​10.​
+4097/​kja.​19087​.
+Kumar, V., K. V. Sharma, T. Caloiero, D. J. Mehta, and K. Singh. 2023.
+“Comprehensive Overview of Flood Modeling Approaches: A Review of
+Recent Advances.” Hydrology 10, no. 7: 141.
+Kurugama, K. M., S. Kazama, Y. Hiraga, and C. Samarasuriya. 2024.
+“A Comparative Spatial Analysis of Flood Susceptibility Mapping Using
+Boosting Machine Learning Algorithms in Rathnapura, Sri Lanka.”
+Journal of Flood Risk Management 17, no. 2: e12980. https://​doi.​org/​10.​
+1111/​jfr3.​12980​.
+Leslie, A. G., M. R. Dobbs, N. T. Fatt, et al. 2020. “The Ukay Perdana
+Shear Zone in Kuala Lumpur: A Crustal-­Scale Marker of Early Jurassic
+Orogenic Deformation in Peninsular Malaysia.”
+Lundberg, S. M., and S.-­I. Lee. 2017. “A Unified Approach to Interpreting
+Model Predictions. Advances in Neural Information Processing
+Systems, 30.”
+Maddah, S., B. Mojaradi, and H. Alizadeh. 2025. “Enhancing Flood
+Susceptibility Modeling Using Integration of Multi-­
+Source Satellite
+Imagery and Multi-­
+Input Convolutional Neural Network.” Natural
+Hazards 121, no. 3: 2801–2824. https://​doi.​org/​10.​1007/​s1106​9 -­​024-­​
+06764​-­​1.
+Martinović, M., K. Dokic, and D. Pudić. 2025. “Comparative Analysis
+of Machine Learning Models for Predicting Innovation Outcomes: An
+Applied AI Approach.” Applied Sciences 15, no. 7: 3636.
+Massam, A., H. Smith, V. Filipova, S. Waller, N. Muhamad, and
+J. J. Pereira. 2023. “Flood Risk in Kuala Lumpur, Malaysia: A
+Consideration of Flood Defences in a Broadscale Hydraulic Model.”
+Journal of Flood Risk Management 16, no. 3: e12907. https://​doi.​org/​
+10.​1111/​jfr3.​12907​.
+Meng, C., and H. Jin. 2023. “A Comparison of Machine Learning Models
+for Predicting Flood Susceptibility Based on the Enhanced NHAND
+Method.” Sustainability 15, no. 20: 14928.
+Molnar, C. 2020. Interpretable Machine Learning. Lulu. com.
+Mosavi, A., P. Ozturk, and K.-­w. Chau. 2018. “Flood Prediction Using
+Machine Learning Models: Literature Review.” Water 10, no. 11: 1536.
+Mudashiru, R. B., N. Sabtu, I. Abustan, and W. Balogun. 2021. “Flood
+Hazard Mapping Methods: A Review.” Journal of Hydrology 603:
+126846. https://​doi.​org/​10.​1016/j.​jhydr​ol.​2 021.​126846.
+
+Ibrahim, I., N. A. Ghani, and M. Z. Asmawi. 2024. “Flood Susceptibility
+Assessment Using Multi-­Criteria Analysis: Case Study in Selangor,
+Putrajaya, and Kuala Lumpur.” IOP Conference Series: Earth and
+Environmental Science 1412, no. 1: 012009. https://​doi.​org/​10.​1088/​
+1755-­​1315/​1412/1/​012009.
+
+Navarro, J. S., R. Zhuang, C. Albertini, and S. Manfreda. 2025.
+“Mapping Flood Susceptibility Using Random Forest Exploiting
+Satellite Observations and Geomorphic Features.” Science of the Total
+Environment 1002: 180592. https://​doi.​org/​10.​1016/j.​scito​tenv.​2 025.​
+180592.
+
+Imani, M., A. Beikmohammadi, and H. R. Arabnia. 2025.
+“Comprehensive Analysis of Random Forest and XGBoost Performance
+With SMOTE, ADASYN, and GNUS Under Varying Imbalance Levels.”
+Technologies 13, no. 3: 88.
+
+Neverov, E. A., I. I. Viksnin, and S. S. Chuprov. 2023. “The Research of
+AutoML Methods in the Task of Wave Data Classification.” 2023 XXVI
+International Conference on Soft Computing and Measurements (SCM).
+
+Islam, T., E. B. Zeleke, M. Afroz, and A. M. Melesse. 2025. “A Systematic
+Review of Urban Flood Susceptibility Mapping: Remote Sensing,
+Machine Learning, and Other Modeling Approaches.” Remote Sensing
+17, no. 3: 524.
+
+Okoro, E. E., T. Obomanu, S. E. Sanni, D. I. Olatunji, and P. Igbinedion.
+2022. “Application of Artificial Intelligence in Predicting the Dynamics
+of Bottom Hole Pressure for Under-­
+Balanced Drilling: Extra Tree
+Compared With Feed Forward Neural Network Model.” Petroleum 8,
+no. 2: 227–236. https://​doi.​org/​10.​1016/j.​petlm.​2 021.​03.​0 01.
+
+Jiang, G., and W. Wang. 2017. “Error Estimation Based on Variance
+Analysis of k-­Fold Cross-­Validation.” Pattern Recognition 69: 94–106.
+https://​doi.​org/​10.​1016/j.​patcog.​2 017.​03.​025.
+
+Peker, İ. B., S. Gülbaz, V. Demir, O. Orhan, and N. Beden. 2024.
+“Integration of HEC-­R AS and HEC-­H MS With GIS in Flood Modeling
+and Flood Hazard Mapping.” Sustainability 16, no. 3: 1226.
+
+18
+
+Sustainable Development, 2026
+
+10991719, 0, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/sd.70772, Wiley Online Library on [02/07/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+D'Ayala, D., K. Wang, Y. Yan, et al. 2020. “Flood Vulnerability and Risk
+Assessment of Urban Traditional Buildings in a Heritage District of
+Kuala Lumpur, Malaysia.” Natural Hazards and Earth System Sciences
+20, no. 8: 2221–2241. https://​doi.​org/​10.​5194/​nhess​-­​2 0-­​2221-­​2 020.
+
+Quang, N. H., L. N. Hanh, and N. Van An. 2025. “Boosting vs. Traditional
+Machine Learning Models for Flood Susceptibility Mapping: Insights
+From a Case Study in Central Vietnam.” Advances in Space Research 76:
+105. https://​doi.​org/​10.​1016/j.​asr.​2 025.​07.​105.
+Rahman, Z. U., M. Zhang, F. Chen, et al. 2025. “Flood Susceptibility
+Mapping Using Supervised Machine Learning Models: Insights Into
+Predictors' Significance and Models' Performance.” Geomatics, Natural
+Hazards and Risk 16, no. 1: 2516728. https://​doi.​org/​10.​1080/​19475​705.​
+2025.​2516728.
+Razavi-­Termeh, S. V., A. Sadeghi-­Niaraki, S. I. Abba, J. Hussain, and
+S.-­
+M. Choi. 2025. “Flood-­
+Prone Area Mapping Using a Synergistic
+Approach With Swarm Intelligence and Gradient Boosting Algorithms.”
+Scientific Reports 15, no. 1: 27924. https://​doi.​org/​10.​1038/​s 4159​8-­​025-­​
+12022​- ­​6.
+
+for Regression and Classification.” Neurocomputing 655: 131337. https://​
+doi.​org/​10.​1016/j.​neucom.​2 025.​131337.
+Shwartz-­Ziv, R., and A. Armon. 2022. “Tabular Data: Deep Learning
+Is Not All You Need.” Information Fusion 81: 84–90. https://​doi.​org/​10.​
+1016/j.​inffus.​2 021.​11.​011.
+Singha, C., N. Chakraborty, S. Sahoo, Q. B. Pham, and Y. Xuan. 2025.
+“A Novel Framework for Flood Susceptibility Assessment Using Hybrid
+Analytic Hierarchy Process-­
+Based Machine Learning Methods.”
+Natural Hazards 121, no. 11: 13765–13810. https://​doi.​org/​10.​1007/​
+s1106​9 -­​025-­​07335​-­​8.
+Sirko, W., S. Kashubin, M. Ritter, et al. 2021. Continental-­
+S cale
+Building Detection from High Resolution Satellite Imagery.
+arXiv:2107.12283.
+Soni, D., and N. Kumar. 2022. “Machine Learning Techniques in
+Emerging Cloud Computing Integrated Paradigms: A Survey and
+Taxonomy.” Journal of Network and Computer Applications 205: 103419.
+https://​doi.​org/​10.​1016/j.​jnca.​2 022.​103419.
+
+Rentschler, J., M. Salhab, and B. A. Jafino. 2022. “Flood Exposure and
+Poverty in 188 Countries.” Nature Communications 13, no. 1: 3527.
+https://​doi.​org/​10.​1038/​s 4146​7-­​022-­​30727​- ­​4.
+
+Tella, A., and A.-­L . Balogun. 2020. “Ensemble Fuzzy MCDM for Spatial
+Assessment of Flood Susceptibility in Ibadan, Nigeria.” Natural Hazards
+104, no. 3: 2277–2306. https://​doi.​org/​10.​1007/​s1106​9 -­​020-­​0 4272​- ­​6.
+
+Richardson, E., R. Trevizani, J. A. Greenbaum, H. Carter, M. Nielsen,
+and B. Peters. 2024. “The Receiver Operating Characteristic Curve
+Accurately Assesses Imbalanced Datasets.” Patterns 5, no. 6: 100994.
+https://​doi.​org/​10.​1016/j.​patter.​2 024.​100994.
+
+Tella, A., M. R. U. Mustafa, A. O. Balogun, C. J. Okolie, I. Bello Yamusa,
+and M. Ibrahim. 2023. “Spatial Prediction of Flood in Kuala Lumpur
+City of Malaysia Using Logistic Regression.” International Archives of
+the Photogrammetry, Remote Sensing and Spatial Information Sciences
+48: 363–369.
+
+Rufo, D. D., T. G. Debelee, A. Ibenthal, and W. G. Negera. 2021.
+“Diagnosis of Diabetes Mellitus Using Gradient Boosting Machine
+(LightGBM).” Diagnostics 11, no. 9: 1714. https://​doi.​org/​10.​3390/​diagn​
+ostic​s1109​1714.
+Sadaiyandi, J., P. Arumugam, A. K. Sangaiah, and C. Zhang. 2023.
+“Stratified Sampling-­
+Based Deep Learning Approach to Increase
+Prediction Accuracy of Unbalanced Dataset.” Electronics 12, no. 21: 4423.
+Safaei, N., B. Safaei, S. Seyedekrami, et al. 2022. “E-­CatBoost: An
+Efficient Machine Learning Framework for Predicting ICU Mortality
+Using the eICU Collaborative Research Database.” PLoS One 17, no. 5:
+e0262895. https://​doi.​org/​10.​1371/​journ​al.​pone.​0262895.
+Saleh, A., M. L. Tan, F. Mohamed Nazri, Z. M. Yaseen, and F. Zhang. 2025.
+“Advancing Tropical Flood Susceptibility Mapping With Multi-­
+Head
+Attention Mechanism and Deep Learning Models.” Advances in Space
+Research 76, no. 6: 3402–3429. https://​doi.​org/​10.​1016/j.​asr.​2025.​07.​022.
+Salvi, M., U. R. Acharya, F. Molinari, and K. M. Meiburger. 2021. “The
+Impact of Pre-­and Post-­Image Processing Techniques on Deep Learning
+Frameworks: A Comprehensive Review for Digital Pathology Image
+Analysis.” Computers in Biology and Medicine 128: 104129. https://​doi.​
+org/​10.​1016/j.​compb​iomed.​2 020.​104129.
+
+Tella, A., I. Zahidi, C. M. Fai, and Q. B. Pham. 2025. “Uncovering
+Spatiotemporal Urban Flood Dynamics: An Explainable GeoAI
+Approach to Land Cover Change Over Two Decades.” Earth Systems
+and Environment. https://​doi.​org/​10.​1007/​s 4174​8-­​025-­​0 0878​-­​7.
+Tsangaratos, P., I. Ilia, A.-­A . Chrysafi, I. Matiatos, W. Chen, and H.
+Hong. 2023. “Applying a 1D Convolutional Neural Network in Flood
+Susceptibility Assessments—The Case of the Island of Euboea, Greece.”
+Remote Sensing 15, no. 14: 3471.
+Ullah, M., H. Qiu, W. Huangfu, D. Yang, Y. Wei, and B. Tang. 2025.
+“Integrated Machine Learning Approaches for Landslide Susceptibility
+Mapping Along the Pakistan–China Karakoram Highway.” Land 14,
+no. 1: 172.
+Waleed, M., and M. Sajjad. 2025. “Advancing Flood Susceptibility
+Prediction: A Comparative Assessment and Scalability Analysis of
+Machine Learning Algorithms via Artificial Intelligence in High-­R isk
+Regions of Pakistan.” Journal of Flood Risk Management 18, no. 1:
+e13047. https://​doi.​org/​10.​1111/​jfr3.​13047​.
+
+Schweidtmann, A. M., D. Zhang, and M. von Stosch. 2024. “A Review
+and Perspective on Hybrid Modeling Methodologies.” Digital Chemical
+Engineering 10: 100136. https://​doi.​org/​10.​1016/j.​dche.​2 023.​100136.
+
+Wan Ahmad Tajuddin, W. A. N., Z. Sa'adi, N. E. Alias, et al. 2025.
+“Integrating Climate Scenarios, Land Use Projections, and Flood
+Modelling Into Water-­Sensitive Planning Framework in Kota Tinggi,
+Johor: Addressing Climate Uncertainties.” Theoretical and Applied
+Climatology 156, no. 7: 380. https://​doi.​org/​10.​1007/​s 0070​4 -­​025-­​
+05579​-­​9.
+
+Segoni, S., N. Nocentini, R. S. Ajin, A. Gatto, and R. Fanti. 2025.
+“Understanding the Spatial Patterns of Major Geo-­Hydrological Disasters
+in Italy Using the CatBoost Algorithm.” Science of the Total Environment
+999: 180355. https://​doi.​org/​10.​1016/j.​scito​tenv.​2025.​180355.
+
+Wei, Q., H. Zhang, Y. Chen, Y. Xie, H. Yin, and Z. Xu. 2025. “City Scale
+Urban Flooding Risk Assessment Using Multi-­Source Data and Machine
+Learning Approach.” Journal of Hydrology 651: 132626. https://​doi.​org/​
+10.​1016/j.​jhydr​ol.​2 024.​132626.
+
+Shahabi, H., A. Shirzadi, S. Ronoud, et al. 2021. “Flash Flood Susceptibility
+Mapping Using a Novel Deep Learning Model Based on Deep Belief
+Network, Back Propagation and Genetic Algorithm.” Geoscience Frontiers
+12, no. 3: 101100. https://​doi.​org/​10.​1016/j.​gsf.​2020.​10.​0 07.
+
+Yang, L., Z. Chen, and G. Li. 2025. “Satellite Image Price Prediction
+Based on Machine Learning.” Remote Sensing 17, no. 12: 1960.
+
+Sharma, A., T. H. Priya, and V. P. S. Naidu. 2024. “Optimizing Bearing
+Health Condition Monitoring: Exploring Correlation Feature Selection
+Algorithm.” Engineering Research Express 6, no. 2: 025511. https://​doi.​
+org/​10.​1088/​2631-­​8695/​ad3380.
+Shmuel, A., O. Glickman, and T. Lazebnik. 2025. “A Comprehensive
+Benchmark of Machine and Deep Learning Models on Structured Data
+Sustainable Development, 2026
+
+Yang, W., J. Jiang, E. M. Schnellinger, S. E. Kimmel, and W. Guo. 2022.
+“Modified Brier Score for Evaluating Prediction Accuracy for Binary
+Outcomes.” Statistical Methods in Medical Research 31, no. 12: 2287–
+2296. https://​doi.​org/​10.​1177/​0 9622​80222​1122391.
+Yates, L. A., Z. Aandahl, S. A. Richards, and B. W. Brook. 2023.
+“Cross Validation for Model Selection: A Review With Examples From
+Ecology.” Ecological Monographs 93, no. 1: e1557. https://​doi.​org/​10.​
+1002/​ecm.​1557.
+
+19
+
+10991719, 0, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/sd.70772, Wiley Online Library on [02/07/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+Prokhorenkova, L., G. Gusev, A. Vorobev, A. V. Dorogush, and
+A. Gulin. 2018. “CatBoost: Unbiased Boosting With Categorical
+Features.” Proceedings of the 32nd International Conference on Neural
+Information Processing Systems, Montréal, Canada.
+
+Yousefi, M., V. Oskoei, H. R. Esmaeli, and M. Baziar. 2024. “An
+Innovative Combination of Extra Trees Within Adaboost for Accurate
+Prediction of Agricultural Water Quality Indices.” Results in Engineering
+24: 103534. https://​doi.​org/​10.​1016/j.​rineng.​2 024.​103534.
+Youssef, A. M., B. Pradhan, A. Dikshit, and A. M. Mahdi. 2022.
+“Comparative Study of Convolutional Neural Network (CNN) and
+Support Vector Machine (SVM) for Flood Susceptibility Mapping: A
+Case Study at Ras Gharib, Red Sea, Egypt.” Geocarto International 37,
+no. 26: 11088–11115. https://​doi.​org/​10.​1080/​10106​0 49.​2 022.​2 046866.
+Zerouali, B., A. H. Almaliki, and C. A. G. Santos. 2025. “Flood
+Susceptibility Mapping in Arid Urban Areas Using SHAP-­Enhanced
+Stacked Ensemble Learning: A Case Study of Jeddah.” Journal of
+Environmental Management 393: 127128. https://​doi.​org/​10.​1016/j.​
+jenvm​an.​2 025.​127128.
+Zhang, X., T. Zhao, H. Xu, et al. 2024. “GLC_FCS30D: The First
+Global 30 m Land-­Cover Dynamics Monitoring Product With a Fine
+Classification System for the Period From 1985 to 2022 Generated Using
+Dense-­
+Time-­
+Series Landsat Imagery and the Continuous Change-­
+Detection Method.” Earth System Science Data 16, no. 3: 1353–1381.
+https://​doi.​org/​10.​5194/​essd-­​16-­​1353-­​2 024.
+Zhao, X., L. Wang, Y. Zhang, X. Han, M. Deveci, and M. Parmar. 2024.
+“A Review of Convolutional Neural Networks in Computer Vision.”
+Artificial Intelligence Review 57, no. 4: 99. https://​doi.​org/​10.​1007/​s1046​
+2-­​024-­​10721​-­​6.
+Supporting Information
+Additional supporting information can be found online in the
+Supporting Information section. Figure S1: Best parameters.
+
+20
+
+Sustainable Development, 2026
+
+10991719, 0, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/sd.70772, Wiley Online Library on [02/07/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+Yildiz, A. Y., and A. Kalayci. 2024. “Gradient Boosting Decision Trees
+on Medical Diagnosis Over Tabular Data.” In 2025 IEEE International
+Conference on AI and Data Analytics (ICAD), 1–8. IEEE.
+
+

@@ -1,0 +1,1138 @@
+Geomatics, Natural Hazards and Risk
+ISSN: 1947-5705 (Print) 1947-5713 (Online) Journal homepage: www.tandfonline.com/journals/tgnh20
+Integrating machine learning and physically
+based hydrodynamic modeling for flood hazard
+mapping: a case study of the Takkalasi watershed,
+Indonesia
+Andang Suryana Soma, Munajat Nursaputra, Syaeful Rahmat, Abdul
+Rachman Rasyid, Chairil A & Jun Sakamoto
+To cite this article: Andang Suryana Soma, Munajat Nursaputra, Syaeful Rahmat, Abdul
+Rachman Rasyid, Chairil A & Jun Sakamoto (2026) Integrating machine learning and
+physically based hydrodynamic modeling for flood hazard mapping: a case study of the
+Takkalasi watershed, Indonesia, Geomatics, Natural Hazards and Risk, 17:1, 2659164, DOI:
+10.1080/19475705.2026.2659164
+To link to this article: https://doi.org/10.1080/19475705.2026.2659164
+© 2026 The Author(s). Published by Informa
+UK Limited, trading as Taylor & Francis
+Group.
+Published online: 13 Apr 2026.
+Submit your article to this journal
+Article views: 419
+View related articles
+View Crossmark data
+Full Terms & Conditions of access and use can be found at
+https://www.tandfonline.com/action/journalInformation?journalCode=tgnh20
+GEOMATICS, NATURAL HAZARDS AND RISK
+2026, VOL. 17, NO. 1, 2659164
+https://doi.org/10.1080/19475705.2026.2659164
+RESEARCH ARTICLE
+Integrating machine learning and physically based hydrodynamic
+modeling for flood hazard mapping: a case study of the Takkalasi
+watershed, Indonesia
+Andang Suryana Somaa,b , Munajat Nursaputrab,c , Syaeful Rahmatb,d , Abdul Rachman Rasyide ,
+Chairil Ac and Jun Sakamotof
+aWatershed Management Laboratory, Faculty of Forestry, Hasanuddin University, Makassar, Indonesia; bForest Hydrology and
+Watershed Management Research Group, Hasanuddin University, Makassar, Indonesia; cForestry Planning and Information
+System Laboratory, Faculty of Forestry, Hasanuddin University, Makassar, Indonesia; dRemote Sensing and Geographic
+Information Systems Study Program, Vocational Faculty, Hasanuddin University, Makassar, Indonesia; eUrban and Regional
+Planning Department, Faculty of Engineering, Hasanuddin University, Makassar, Indonesia; fUrban Planning and Disaster
+Management Laboratory, Faculty of Science and Engineering, Kochi University, Kochi, Japan
+ABSTRACT ARTICLE HISTORY
+Received 3 November 2025
+Floods are among the most frequent and damaging natural disasters in Indonesia, with
+Accepted 8 April 2026
+increasing intensity and frequency driven by climate and land cover changes. Physically
+based hydrodynamic models such as HEC-RAS 2D Rain-on-Grid can simulate flood KEYWORDS
+processes accurately but require extensive data and computational resources, limiting Flood hazard;
+their application in data-scarce regions. This study develops an integrated framework hydrology–hydrodynamics
+that combines HEC-RAS 2D Rain-on-Grid simulations with the Random Forest (RF) integration; random forest;
+HEC-RAS 2D; Takkalasi
+algorithm for flood hazard mapping in the Takkalasi watershed, South Sulawesi,
+watershed
+Indonesia. Flood depth and inundation maps from the 21 December 2024 flood
+event simulated by HEC-RAS were used as training data for RF classification and
+regression models. The models achieved high predictive accuracy and low flood-
+depth error, producing flood probability, susceptibility, and depth maps. The results
+show that upstream–downstream rainfall synchronization, flat downstream topogra-
+phy, limited drainage capacity, and land cover changes strongly influence flood extent
+and depth. This integrated approach enables rapid flood hazard mapping using readily
+available spatial data and can be applied to other watersheds. Its implementation
+supports adaptive spatial planning and disaster risk reduction, particularly in regions
+with limited hydrological observations.
+1. Introduction
+Global climate change has accelerated the hydrological cycle, triggering increases in both the intensity and
+frequency of flood events across various parts of the world (Chyon et al. 2023; Liu et al. 2023). According
+to the Intergovernmental Panel on Climate Change (IPCC) Sixth Assessment Report (AR6) (IPCC 2021),
+the increase in the Earth's average surface temperature enhances the atmosphere's capacity to retain water
+vapour, thereby increasing the likelihood of extreme rainfall events, which in turn generate excess runoff
+and increase flood risk (Nam et al. 2019). In Southeast Asia, regional climate model projections based on
+CMIP5 simulations under RCP scenarios indicate a significant increase in flood frequency, particularly
+during the Southwest Monsoon season and along the eastern coast of Australia, as a consequence of shifts
+in rainfall patterns (Power and Callaghan 2016; Cabrera and Lee 2018).
+Observational data from multiple river basins globally further suggest that recent flood events have
+surpassed historical records in terms of peak water levels and inundation extents (Najibi and Devineni
+2018; Ramachandran et al. 2019). In addition, probabilistic flood frequency analyses remain fundamental
+for estimating design discharge and return periods in major river basins under changing hydroclimatic
+regimes (Bhat et al. 2019). A similar phenomenon has been documented in urban areas of Burkina Faso,
+CONTACT Andang Suryana Soma s_andangs@unhas.ac.id
+© 2026 The Author(s). Published by Informa UK Limited, trading as Taylor & Francis Group.
+This is an Open Access article distributed under the terms of the Creative Commons Attribution License (http://creativecommons.org/licenses/by/4.0/), which permits
+unrestricted use, distribution, and reproduction in any medium, provided the original work is properly cited. The terms on which this article has been published allow
+the posting of the Accepted Manuscript in a repository by the author(s) or with their consent.
+2 A. S. SOMA ET AL.
+Key policy highlights
+• Integrating physically based hydrodynamic modeling (HEC-RAS 2D Rain-on-Grid) with the Random Forest (RF) algorithm
+enables high-accuracy flood hazard mapping in data-scarce tropical watersheds.
+• Using simulated flood depth and inundation maps as training data enhances the predictive reliability of the RF model for
+spatial flood susceptibility assessment.
+• The Random Forest approach demonstrates very high classification accuracy and low flood-depth prediction error,
+indicating strong spatial robustness across varied terrain and rainfall conditions.
+• The hybrid HEC-RAS–RF framework offers a cost-efficient and transferable tool for scenario-based flood risk assessment
+under land-use and climate change contexts.
+• The resulting flood probability, susceptibility, and depth maps can inform adaptive spatial planning and flood-mitigation
+strategies in rapidly developing sub-basins of South Sulawesi, Indonesia.
+where increases in rainfall intensity directly correlate with an increase in flood occurrence, posing new
+challenges for urban water management systems (Fowé et al. 2018). Recent global analyses using satellite-
+derived rainfall datasets have further demonstrated significant spatiotemporal variability and shifting
+precipitation trends in various climatic regions, reinforcing the importance of high-resolution rainfall
+products for hydrological assessment (Kumar et al. 2024).
+Disaster statistics from the Indonesian National Disaster Management Agency (BNPB 2025). indicate
+that floods are among the most frequent and impactful hazards in Indonesia. Between 2008 and 2025,
+more than 50,000 disaster events were recorded nationally, of which approximately one-third were flood-
+related. In terms of frequency and impact, floods exceed other natural hazards such as earthquakes and
+droughts. Beyond their high occurrence rate, floods generate substantial economic and infrastructural
+losses. In highly urbanised regions such as Jabodetabek, flood events have systemic impacts on productiv-
+ity, physical assets, and access to public services (Farid et al. 2017). Increasing urban population density
+and rapid land-use change further exacerbate vulnerability by reducing natural infiltration capacity
+(Marleny and Mambang 2022; Hikmah 2023).
+Regionally, South Sulawesi Province recorded 752 flood events between 2008 and 2025, the highest in
+Sulawesi Island compared with other provinces, such as Central Sulawesi (660), Gorontalo (311), Southeast
+Sulawesi (306), North Sulawesi (206), and West Sulawesi (160) (Figure 1a). This finding reinforces South
+Sulawesi’s position as the most flood‑prone province in the region. More specifically, in the western coastal
+districts/municipalities of South Sulawesi, Makassar city recorded the highest number of flood events, with
+26 incidents. Barru Regency ranked second, with 21 flood events affecting 80,304 people (including
+displaced and impacted populations) and inundating 4,167 units of facilities, which include houses, offices,
+and public infrastructure (Figure 1b). Barru’s position as the second‑highest flood‑affected region on the
+Figure 1. (a) Distribution of flood events across provinces in Sulawesi Island (2008–2025). (b) Number of flood events,
+affected persons, and affected facilities in selected districts and cities along the western coastal region of South Sulawesi
+(Source: https://dibi.bnpb.go.id/).
+GEOMATICS, NATURAL HAZARDS AND RISK 3
+western coast underscores its significant vulnerability to both social and infrastructural disruptions,
+requiring special attention in future mitigation strategies.
+Physically based hydrodynamic models, including HEC-RAS 1D/2D, MIKE 11/21, and TELEMAC-2D,
+are widely used for flood simulations and are typically based on the Saint-Venant equations. These models
+are capable of capturing complex flow mechanics and water‑depth interactions with topography but
+require high‑resolution digital elevation model (DEM) data, detailed land‑cover maps, and surface
+roughness parameters that are often difficult to obtain (Shabani et al. 2021; Devi and Kuiry 2024).
+Model calibration is time‑consuming because repeated simulations are necessary until flow parameters
+align with historical data (Ansori et al. 2023; Ennouini et al. 2024). Furthermore, when fine‑resolution
+grids are used, a single short‑duration rainfall scenario can take several hours to simulate, complicating the
+analysis of multiple land‑cover or future rainfall‑intensity scenarios (Elkhrachy et al., 2021; Hariri
+et al. 2022).
+These computational and data requirements have motivated the exploration of complementary data-
+driven approaches to improve efficiency and scalability in flood hazard assessment. As an alternative,
+machine‑learning methods, particularly random forest, can process hundreds of thousands of spatial
+samples with dozens of input variables, such as slope, elevation, NDVI, land‑cover type, drainage density,
+and historical hydrographs, in a relatively short time (Mobley et al. 2021; Leggesse et al. 2024). Random
+forest was selected in this study due to its robustness against overfitting, ability to handle nonlinear
+relationships and multicollinearity among predictors, relatively low hyperparameter sensitivity, and strong
+performance in spatial susceptibility mapping compared with more data-demanding algorithms such as
+deep neural networks.
+The random forest algorithm’s internal feature selection process automatically discards irrelevant
+variables and leverages parallel processing among decision trees to accelerate training (Li et al. 2019).
+From a spatial generalisation perspective, this ensemble approach produces stable and accurate predictions
+even when applied to areas not covered by the training data, making it suitable for mapping risk in
+data‑scarce regions (Bhuiyan et al. 2022; Mangkhaseum et al. 2024). Moreover, the model supports the
+simulation of various scenarios, including climate‑change and land‑cover‑change conditions, without
+requiring recalibration of hydrological parameters and only requires basic input data such as elevation
+and land‑cover maps (Composto et al. 2025).
+Nevertheless, machine-learning approaches are inherently data-intensive and highly dependent on the
+availability, representativeness, and quality of training datasets. In data-scarce regions, limited hydrological
+observations or biased training labels may affect model robustness, generalisability, and transferability.
+Therefore, careful dataset construction and validation remain essential when applying ML-based flood
+modelling frameworks.
+Applications have integrated HEC-RAS outputs or other physically based models with machine-
+learning techniques, typically by using hydrodynamic simulation outputs as training labels or validation
+references for data-driven models. For example, the integration of HEC‑RAS with the NDWI for the Baro
+River Basin in Ethiopia achieved up to 96% spatial agreement (Tamiru and Wagari 2021), whereas the
+integration of HEC‑RAS with Sentinel‑1 data in New Cairo City yielded an accuracy of 88.3% (Elkhrachy
+et al. 2021). Beyond hydrodynamic–machine learning integration, recent studies have also demonstrated
+the effectiveness of GIS-based multi-criteria flood hazard zonation and SAR-based validation approaches
+in monsoon-dominated basins (Taloor et al. 2024; Taloor et al. 2025). These approaches highlight the value
+of integrating thematic layers, remote sensing observations, and change-detection analysis in flood hazard
+mapping.
+However, the use of 2D Rain-on-Grid outputs as labels to train random forest models has received
+limited attention (Abdelkarim et al. 2019; Quang et al. 2019; Ramachandran et al. 2019). Existing studies
+also indicate ongoing challenges related to the dependence on hydrological data quality and the limited
+development of structured workflows that explicitly transform two-dimensional hydrodynamic outputs
+into machine-learning training labels. These limitations are particularly evident in data-scarce tropical
+watersheds, where observational data are often insufficient to support robust model training and
+validation.
+The high complexity of integrated tools also limits adoption by practitioners and policymakers. In this
+context, there remains a need for a clearly structured and operational hybrid workflow that explicitly
+4 A. S. SOMA ET AL.
+bridges fully distributed hydrodynamic simulations and machine learning–based spatial prediction in data-
+scarce tropical watersheds. Most existing studies focus either on validating hydrodynamic outputs with
+remote sensing data or on developing machine-learning flood susceptibility models based on historical
+inventories. Fewer studies demonstrate how two-dimensional Rain-on-Grid simulations can be systemati-
+cally transformed into structured training labels for ensemble learning models in rapidly developing
+regions. This study develops and evaluates a structured hybrid framework in the Takkalasi watershed of
+South Sulawesi, Indonesia, to operationalise the linkage between hydrodynamic simulation outputs and
+machine-learning-based spatial prediction in data-scarce environments. The proposed framework uses
+depth and inundation maps generated from HEC-RAS 2D Rain-on-Grid simulations as training labels for
+a random forest model and is evaluated across different watershed conditions to assess its ability to map
+flood hazards and support rapid application in other regions.
+2. Study area
+Barru Regency is one of the regencies with the second-highest number of flood events along the western
+coast of South Sulawesi Province, after Makassar city. According to data from the Indonesian National
+Disaster Management Agency, a total of 21 flood events were recorded in Barru Regency during the period
+2010–2024. The annual distribution of flood events shows considerable variability. The years 2015 and
+2019 were recorded as having the highest number of events, with 3 and 4 incidents, respectively. Moreover,
+2024 was recorded as the year with the most significant impact, affecting 66,913 people and inundating 286
+facilities.
+One of the river basins that plays a critical role in flood dynamics in Barru Regency is the Takkalasi
+watershed (Figure 2), which became a particular focus after a major flood on December 21, 2024, severely
+impacted downstream areas. The Takkalasi watershed has an elevation range of 0 to 1,300 m above sea
+level, reflecting topographic characteristics that vary from low-lying downstream plains to hilly upstream
+areas. In this study, the upstream zone refers to the higher-elevation headwater areas located in the eastern
+part of the watershed, whereas the downstream zone corresponds to the low-lying floodplain sections near
+the watershed outlet toward the western coastal area. The general flow direction follows the topographic
+gradient from the upland eastern hills toward the coastal plain in the west.
+On the basis of land cover data, the Takkalasi River Basin covers approximately 9,817.11 hectares, with
+land cover dominated by secondary dryland forest (54.0%) and rice fields (34.8%). Other land cover types
+include mixed dryland agriculture with shrubs (4.1%), fishponds (2.6%), shrubs (1.5%), settlements (1.0%),
+and the remainder consisting of primary dryland forest, plantations, dryland agriculture, and bare land.
+Although settlements represent only about 1% of the total watershed area, they are primarily concentrated
+in low-lying downstream zones where flood exposure is higher. In such areas, the presence of impervious
+surfaces may locally reduce infiltration capacity and enhance surface runoff generation. Overall, the spatial
+distribution of land cover types contributes to variations in infiltration and runoff processes across the
+watershed.
+The urgency of flood monitoring in the western coastal region of South Sulawesi is increasing in line
+with the extensive infrastructure development that may both influence and be influenced by flood events.
+One strategic project currently underway is the construction of the Sulawesi cross-island railway line,
+which passes through Barru Regency. Therefore, an in-depth understanding of flood characteristics is
+crucial to support the sustainability of development and minimise potential losses.
+3. Methodology
+The research methodology was designed to integrate the outputs of the HEC‑RAS 2D rain‑on‑grid physical
+model with the random forest machine learning algorithm for flood hazard mapping in the Takkalasi
+watershed. The research was carried out in four main steps. First, flood simulations using HEC‑RAS 2D
+Rain‑on‑Grid were conducted to generate flood depth and inundation maps, which were then used as
+training data. Second, a comprehensive dataset was compiled, and key flood‑influencing variables,
+including topography, land use, and hydrological characteristics, were mapped. The third step involved
+the development of the random forest machine learning model, which utilised training data to predict
+GEOMATICS, NATURAL HAZARDS AND RISK 5
+Figure 2. Map location of the Takkalasi watershed in Barru Regency.
+flood susceptibility at a broader spatial scale. Finally, the model’s performance was evaluated via a range of
+classification metrics to ensure its accuracy and reliability.
+3.1. Flood simulation via a physically based model
+Flood simulation was carried out via the HEC-RAS 2D Rain-on-Grid approach to reconstruct the flood
+event of 21 December 2024. This method requires a high-resolution digital elevation model (DEM) to
+accurately represent topography; in this study, the DEMNAS dataset was utilised. DEMNAS (National
+Digital Elevation Model) is produced by the Geospatial Information Agency of Indonesia and has a spatial
+resolution of approximately 0.27 arc-second (8 m). The DEMNAS dataset (released in 2018) represents the
+most recent nationally available elevation product and was accessed in 2024 for this study. The dataset was
+resampled and harmonised to match the computational grid resolution used in the hydrodynamic
+simulation.
+Land cover information was employed to determine Manning’s roughness coefficient (n) and the
+percentage of impervious surfaces, whereas the curve number (CN) was derived from the combination of
+land cover classes and hydrologic soil groups to estimate infiltration capacity (Ansori et al. 2023; Devi and
+Kuiry 2024). The rainfall input was obtained from Global Precipitation Measurement (GPM) satellite-
+based hourly estimates, which were directly applied to the 30 m computational mesh (Ramachandran et al.
+2019). The GPM dataset is provided by the National Aeronautics and Space Administration (NASA) and
+the Japan Aerospace Exploration Agency (JAXA). Using such a high-resolution grid enables improved
+6 A. S. SOMA ET AL.
+spatial detail of flood depth and extent; however, it also significantly increases computational time
+(Elkhrachy et al., 2021; Hariri et al. 2022). The computational time step used in the HEC-RAS 2D
+Rain-on-Grid simulation was set to 30 seconds to ensure numerical stability and consistency with the
+selected 30 m computational mesh resolution.
+The Rain-on-Grid approach was selected because it is capable of fully representing complex surface
+runoff dynamics without requiring predefined boundary hydrographs. Consequently, rainfall–runoff
+processes and flow routing can be solved in a fully distributed manner across the entire modelling domain
+(Shabani et al. 2021; Ennouini et al. 2024). The outputs of this physically based model, particularly flood
+depth and inundation extent, were subsequently used as training data in the machine learning model
+development stage. The reported flood depth map represents the maximum water depth recorded at each
+grid cell during the entire simulation period, rather than a single time step such as peak rainfall intensity.
+Manning’s roughness coefficients (n) were assigned based on land-cover classes using commonly
+reported ranges in the literature for comparable tropical catchments (Asante et al. 2008). Due to the
+limited availability of continuous discharge records and stage measurements in the Takkalasi watershed, a
+full multi-parameter calibration was not conducted. Instead, simulated inundation extents and depth
+patterns were qualitatively compared with post-event field observations, including identified flood marks
+in selected downstream locations. These observations confirmed the occurrence and approximate depth
+range of inundation in key areas. Therefore, the hydrodynamic simulation should be interpreted as a
+physically consistent event-based reconstruction rather than a fully calibrated multi-event hydrodynamic
+model.
+3.2. Feature engineering and data preparation
+This study employed two main dataset components: event-based flood inundation data derived from the
+HEC-RAS 2D Rain-on-Grid simulation, which served as classification labels, and flood-controlling
+parameters used as feature inputs in the machine learning model. The flood label dataset was derived
+from the HEC-RAS 2D Rain-on-Grid simulation of the 21 December 2024 flood event. The resulting flood
+depth raster at the time of maximum inundation was used to delineate flooded areas (assigned a value of 1)
+and non-flooded areas (assigned a value of 0). Grid cells with simulated water depth greater than 0 m were
+classified as flooded, whereas cells with zero simulated depth were classified as non-flooded. Sample points
+for each category were randomly selected via GIS tools, with 70% allocated for training and 30% allocated
+for testing to ensure robust model generalisability.
+On the basis of a review of previous studies (Tehrany et al. 2013; Khosravi et al. 2016; Rahman et al.
+2021) and data availability, this research utilised 13 parameters representing the topographic, hydrological,
+and land-use characteristics of the Takkalasi watershed (Figure 3a–m). Each parameter has a documented
+influence on flood susceptibility, as described below.
+Topography (elevation) (Figure 3a). The elevation determines the potential for flow accumulation and
+the duration of inundation. Low-lying areas are generally more susceptible to surface runoff accumulation,
+especially downstream floodplains and microtopographic depressions. The elevation was extracted from
+the DEMNAS dataset after projection and sink-filling. Numerous studies have reported an inverse
+relationship between elevation and flood susceptibility in various catchments (Tehrany et al. 2013;
+Youssef et al. 2015).
+Flow accumulation (Figure 3b). Flow accumulation represents the upstream flow contribution received
+by each cell and is often used as a proxy for surface discharge. This raster was derived from the D8 flow
+direction grid based on the DEMNAS, where higher values indicate concentrated flow paths that align
+spatially with river networks and lowland flood-prone areas (Glenn et al. 2012; Chapi et al. 2017).
+Slope (Figure 3c). Slope influences flow velocity and concentration time. Gentle slopes tend to increase
+the probability of inundation, whereas steep slopes accelerate surface runoff. Slope was derived from the
+DEMNAS via surface analysis tools in GIS, and its relationship with flooding and runoff has been widely
+documented (Bui et al. 2016; Khosravi et al. 2016).
+Aspect (Figure 3d). Aspect affects the solar radiation distribution, soil moisture, and vegetation
+patterns, which indirectly influence the hydrological response. This raster was calculated from the
+DEMNAS and classified into eight directional classes (N, NE, E, SE, S, SW, W, NW) for analysis.
+GEOMATICS, NATURAL HAZARDS AND RISK 7
+Figure 3. Flood influencing factors: (a) Elevation, (b) Flow Accumulation, (c) Slope, (d) Aspect, (e) Hillshade, (f) Drainage
+Density, (g) TWI, (h) SPI, (i) STI, (j) Rainfall, (k) Land Cover, (l) FlowdisH, (m) FlowdisV.
+8 A. S. SOMA ET AL.
+Although indirect, its role in modulating localised runoff is recognised (Rahmati et al. 2015; Choubin
+et al. 2019).
+Hillshade (Figure 3e). Hillshade serves as a morphological index representing topographic shading
+zones that may control surface flow convergence at a local scale. It was generated from the DEMNAS via
+standard azimuth and sun elevation parameters. Hillshades complement elevation and slope data to
+improve flood susceptibility mapping (Tien Bui et al. 2019).
+Drainage density (Figure 3f). The drainage density is defined as the ratio of the total stream length to
+the catchment area, reflecting the degree of drainage network development. This layer was derived from
+the official 1:25,000-scale national topographic river network dataset issued by the Geospatial Information
+Agency of Indonesia through stream ordering and line density analysis. Higher values are often associated
+with faster hydrological responses and proximity to flood pathways (Gigović et al. 2017; González-
+Arqueros et al. 2018).
+Topographic wetness index (TWI) (Figure 3g). The TWI quantifies the tendency of a location to retain
+soil moisture on the basis of upstream flow accumulation and the local slope. Higher TWI values are
+typically found in footslopes and lowlands prone to inundation. This parameter was computed from flow
+accumulation and slope rasters derived from the DEMNAS using the standard logarithmic formulation:
+A
+TWI = ln s
+tan
+i y
+w
+slo
+h
+p
+er
+e
+e
+a
+A
+n
+s
+g
+r
+le
+e p
+in
+re s
+r
+e
+a
+n
+d
+t
+i
+s
+a n
+th
+s
+e
+( T
+sp
+e
+e
+h
+c
+r
+i
+a
+fi
+n
+c
+y
+c a
+e
+t
+t
+c
+a
+h
+l
+m
+. 2
+e
+0
+n
+1
+t
+4
+a
+;
+r
+S
+ea
+h a
+(
+h
+fl
+a
+o
+b
+w
+i
+a
+e
+cjjjjjt c
+a
+u
+l
+m
+. 2
+u
+0
+zzzzz l
+2
+a
+1
+ti
+)
+o
+.
+n per unit width) and denotes the local
+k {
+Stream power index (SPI) (Figure 3h). The SPI measures the energy of flowing water available for
+erosion and scour. Higher SPI values indicate higher flow energy, which is typically associated with main
+river channels, whereas lower values are observed in low-velocity floodplain areas. The SPI was calcu-
+lated as:
+SPI = A. tan
+s
+where A is the specific catchment area and is the slope angle (Poudyal et al. 2010; Tehrany and
+s
+Kumar 2018).
+Sediment transport index (STI) (Figure 3i). Sediment transport index (STI). The STI evaluates the
+system’s capacity to transport sediment along slopes as a function of the contributing area and gradient. It
+was calculated using the widely adopted formulation:
+A m sin n
+STI = s
+22.13 0.0896
+w
+va
+h
+lu
+er
+e
+e
+s
+A
+co
+s
+m
+is
+m
+th
+on
+e
+l
+s
+y
+p
+r
+e
+e
+c
+p
+ifi
+o
+c
+r te
+c
+d
+at c
+in
+h m
+th
+e
+e
+n t
+l it
+a
+e
+r
+r
+e
+a
+a
+t
+,
+u re
+is
+( J
+i
+k
+jjj t
+e
+h
+b
+e
+u r
+s l
+e
+o
+t
+py
+{
+zzz
+a
+e
+l
+i
+k
+jjjj. a n
+20
+g
+1
+le
+4
+,
+;
+m
+M
+y
+{
+zzzze a
+r
+n
+a
+d
+j
+n
+et
+a
+a
+r
+l
+e
+. 2
+e
+0
+m
+1
+p
+9)
+ir
+.
+ical constants following
+Rainfall (Figure 3j). Rainfall is the primary trigger of flooding and represents the spatial gradient of
+water input during the analysed event. Hourly rainfall data from the Global Precipitation Measurement
+(GPM) mission were used in this study (Huffman et al. 2019). The dataset was clipped to the study area,
+projected, and standardised to the analysis resolution. The use of satellite-based rainfall products such as
+GPM is widely recognized for flood modelling in regions with limited ground-based observations (Nguyen
+et al. 2020).
+Land Cover (Figure 3k). Land cover influences infiltration, surface storage, and runoff coefficients. The
+official Ministry of Forestry land cover dataset (2024) was used and reclassified into seven categories:
+water, forest, flooded vegetation, agriculture, built-up area, bare land, and grassland, to match the
+analytical framework. Changes in land cover, particularly increases in impervious surfaces, have been
+shown to significantly affect flood risk (Rahman et al. 2021).
+Horizontal distance to river (FlowdisH) (Figure 3l). FlowdisH measures the horizontal distance from
+each cell to the nearest river network. It was derived via Euclidean distance analysis. Smaller values
+GEOMATICS, NATURAL HAZARDS AND RISK 9
+indicate closer proximity to river channels, which are generally associated with greater flood exposure
+(Glenn et al. 2012; Darabi et al. 2019).
+Vertical distance to river (FlowdisV) (Figure 3m). FlowdisV represents the relative elevation difference
+between each cell and the nearest river thalweg, which is calculated from the DEMNAS and the official
+1:25,000-scale national topographic river network dataset. Lower values indicate topographic depressions
+relative to the river level, which are more susceptible to inundation during peak discharge events (Predick
+and Turner 2008; Bui et al. 2018).
+All raster layers were projected to a uniform coordinate system, aligned to a consistent extent, and
+snapped to the DEMNAS grid to ensure spatial conformity. The spatial resolution of all the parameters was
+standardised to 10 m, minimising discrepancies between datasets. The NoData values were corrected
+according to the topographic context, and scale normalisation was applied where necessary to improve
+model stability. The selection of these parameters followed best practices in flood susceptibility mapping
+(FSM), emphasising hydrological relevance, data availability, and minimal feature redundancy (Kia et al.
+2012; Rahman et al. 2021). All spatial preprocessing, terrain derivative calculations, and sampling
+procedures were performed using ArcGIS Pro.
+3.3 Machine learning model development
+3.3.1 Random forest overview and model objectives
+The random forest (RF) algorithm was selected in this study because of its proven effectiveness in handling
+complex data-driven classification and prediction problems (Esfandiari et al. 2020; Schoppa et al. 2020). RF
+is an ensemble learning approach that combines bagging (Breiman 2001) and random subspaces (Tin Kam
+Ho 1998). The basic principle is to construct a number of diversified decision trees from different subsets
+of data and features and then produce a final prediction on the basis of majority voting (Pal 2005). This
+approach overcomes the weaknesses of single decision trees, which are highly sensitive to training data and
+prone to overfitting (Malekipirbazari and Aksakalli 2015).
+The main objective of developing the RF model in this study was to predict flood probability (binary:
+flood/non-flood) and map flood susceptibility levels. Additionally, an RF regression model was developed
+to predict flood depth. These two models were integrated to produce three primary outputs: a flood
+probability map, a flood susceptibility map, and a flood depth map. The overall methodology flowchart for
+model development is shown in Figure 4.
+3.3.2 Feature importance and selection of flood-influencing factors
+The initial stage of model development involved evaluating the relevance and independence of each flood-
+influencing factor. This analysis ensured that no variables exhibited excessive multicollinearity or very low
+information contribution, as such issues could reduce the model’s stability and accuracy (Bui et al. 2016;
+Khosravi et al. 2019; Shahabi et al. 2021).
+Three main approaches were used to assess variable relevance: the Spearman correlation coefficient, the
+variance inflation factor (VIF), and the information gain ratio (IGR). The Spearman coefficient was used to
+measure the strength of monotonic relationships between variables, whereas the variance inflation factor
+(VIF) was employed to detect multicollinearity. The IGR was applied to quantify the information
+contribution of each variable to the model’s target output (Quinlan 1986; Xu et al. 2013). The feature
+importance values derived from the RF model were then analysed to understand the relative contribution
+of each variable in influencing flood occurrence. The VIF and IGR analyses were conducted with respect to
+the classification model (flood/non-flood), as the primary objective of feature evaluation was to assess
+flood susceptibility prediction performance.
+3.3.3 Model training and prediction
+The model training process was carried out via two main RF schemes: a classification model to predict
+flood probability (binary: flood/non-flooded) and a regression model to predict flood depth. The input
+dataset consisted of 13 flood-influencing factors. Data preprocessing involved separating features and
+targets, splitting the data into training and validation sets, and normalising variable values via
+MinMaxScaler to prevent data leakage.
+10 A. S. SOMA ET AL.
+Figure 4. Methodology flowchart for machine learning-based flood mapping.
+Both RF models were subsequently built using initial parameters of 500 decision trees (n_estimators =
+500) and a maximum depth of 50 (max_depth = 50). The selected hyperparameters were chosen based on
+commonly recommended settings in the literature and preliminary sensitivity cheques to ensure stable
+model performance. Although a comprehensive hyperparameter optimisation using systematic search
+procedures was not the primary focus of this study, the 5-fold cross-validation results indicate that the
+model performance remained highly stable across different data splits.
+The classification model was trained with binary labels (flood/non-flooded) to generate the flood
+probability map, whereas the regression model was trained with flood depth targets in meters. Flood
+susceptibility was derived from the predicted flood probability generated by the RF classification model. It
+is important to note that the predicted flood probability represents the model-estimated likelihood of flood
+occurrence under the simulated event conditions, rather than a statistical return-period probability derived
+from multi-event frequency analysis. The model estimates the likelihood of flood occurrence for each pixel
+based on the combined influence of the 13 flood-controlling variables, and these probabilities represent the
+relative spatial susceptibility to flooding under the simulated event conditions. The predicted probabilities
+were subsequently categorised into five flood susceptibility classes (very low, low, medium, high, and very
+high) using a quantile-based classification approach. In this method, values were sorted and divided into
+five classes containing approximately equal numbers of pixels in each category. This approach ensures a
+balanced spatial distribution of susceptibility levels and reduces bias caused by skewed probability
+distributions. The final predictions from both models resulted in three main thematic maps: a flood
+probability map, a flood susceptibility map, and a flood depth map.
+3.4 Model evaluation and validation
+The evaluation of model performance was carried out to ensure the classification capability of the resulting
+flood hazard maps. One of the primary indicators used was the area under the curve (AUC) of the receiver
+operating characteristic (ROC) curve. The AUC-ROC value provides information on the model's ability to
+distinguish between flooded and non-flooded areas. A value close to 1 indicates that the model has a very
+strong predictive ability, whereas a value near 0.5 suggests a performance equivalent to random classifica-
+tion (Fawcett 2006; Tehrany et al. 2013).
+GEOMATICS, NATURAL HAZARDS AND RISK 11
+In addition to the AUC-ROC, several supplementary metrics were used to strengthen the evaluation of
+model performance, namely, accuracy, precision, recall (or sensitivity), and the F1 score. Accuracy
+measures the proportion of correctly classified instances out of all tested data, whereas precision describes
+the proportion of correctly predicted flooded areas relative to all predicted flooded areas. Recall that the
+model's ability to identify all truly flooded areas is evaluated, and the F1 score provides a balanced measure
+between precision and recall.
+4. Results and discussion
+4.1 Flood inundation simulation results (HEC-RAS)
+A flood simulation was carried out to evaluate the hydrological characteristics of the major flood event that
+occurred on December 21, 2024, in the Takkalasi watershed. This simulation utilised daily and subdaily
+rainfall data integrated into the HEC-RAS 2D Rain-on-Grid model, enabling a detailed representation of
+inundation dynamics in both the upstream and downstream areas of the watershed. This approach allowed
+the identification of relationships between extreme rainfall patterns, watershed physiographic conditions,
+and the resulting flood inundation distribution.
+Figure 5 shows that during the period from 15–21 December 2024, several rainfall episodes occurred,
+with a sharp increase in accumulation after December 18. Rainfall accumulation in the downstream area
+exceeded 420 mm, which was slightly greater than that in the upstream area, which reached approximately
+400 mm. The peak intensities in both areas occurred on December 20–21, exceeding 15 mm/h. The nearly
+synchronous rainfall peaks in the upstream and downstream areas indicate a high potential for generating
+significant runoff that reinforces flooding in the downstream floodplain. The spatial distribution of flood
+inundation generated by the model is shown in Figure 6. The inundation area extended along the main
+river channel and expanded into the relatively flat downstream floodplain. The flood depths ranged from
+shallow inundation (<1 m) along the riverbanks to more than 3 m in downstream areas, particularly near
+the river mouth.
+The visualisations in Figures 5 and 6 highlight that the near-synchronous rainfall in the upstream and
+downstream areas triggered the superposition of flood waves in the downstream floodplain. This amplified
+runoff, producing higher peak discharges and extensive inundation with depths exceeding 3 m. These
+phenomena are consistent with previous findings showing that the minimal lag time between upstream
+and downstream rainfall peaks can increase peak discharges and expand inundation areas (Zhong et al.
+2015; Gericke and Smithers 2017; El-Bagoury and Gad 2024).
+Figure 5. Dynamics of rainfall intensity and accumulation in the upstream and downstream areas of the Takkalasi
+watershed during the period of 15–21 December 2024.
+12 A. S. SOMA ET AL.
+Figure 6. Spatial distribution of flood inundation simulated by the HEC-RAS 2D Rain-on-Grid model during the December
+21, 2024 flood event in the Takkalasi watershed.
+In addition to temporal factors, the morphological conditions of the downstream area play a critical role
+in deepening and prolonging inundation. The relatively flat topography with low slopes in the Takkalasi
+downstream floodplain caused water to be retained longer (Vojtek and Vojteková 2019). High values of the
+topographic wetness index (TWI) in this area indicate greater potential for groundwater accumulation,
+increasing the risk of deeper inundation. Furthermore, the limited drainage network slows water convey-
+ance to the main river channel (Reddy and Bhavani 2023).
+Land-use aspects also contribute significantly. Paddy fields in several downstream areas serve as buffers
+that store rainwater, slightly reducing surface runoff. However, the dominance of settlements and
+impervious infrastructure in other parts reduces land retention capacity, increases runoff, and adds to
+the water volume that must be accommodated by the floodplain (Hao et al. 2015; Fitri et al. 2022: 20). The
+proximity of settlements to the main river channels accelerates inundation once the river’s capacity is
+exceeded (Imai et al. 2022). Overall, the flood event that occurred on December 21, 2024, in the Takkalasi
+watershed illustrates the complex interactions among upstream–downstream rainfall synchronisation, flat
+downstream topography, limited drainage networks, and land-use changes. This combination of factors
+explains why the downstream areas experienced extensive inundation, with flood depths generally ranging
+between approximately 1 and 3 m across the floodplain, depending on local topographic and hydraulic
+conditions. Field documentation (Figure 7a) shows the observed inundation during the 21 December 2024
+event, whereas the same location under non-flooded conditions in 2025 is presented in Figure 7b. These
+findings emphasise the importance of modelling approaches capable of capturing temporal dynamics
+within the analysed event as well as spatial variability, while acknowledging that broader temporal
+variability across multiple events is not represented in this study.
+4.2 Feature importance analysis
+The relevance and independence of each flood-influencing variable were evaluated before their use in
+model training. Three main approaches were used: the Spearman correlation coefficient, the variance
+GEOMATICS, NATURAL HAZARDS AND RISK 13
+Figure 7. Field documentation at the downstream area of the Takkalasi Watershed: (a) observed flooding during the 21
+December 2024 event (approximate water depth indicated), and (b) the same location under non-flooded conditions
+in 2025.
+Table 1. Spearman’s correlation matrix of flood-influencing variables used in the model.
+Drainage Land
+Topo Flow acc Slope Aspect Hillshade density TWI SPI STI Rainfall cover FlowdisH FlowdisV
+Topo 1
+Flow acc –0.21 1
+Slope 0.82 –0.29 1
+Aspect 0.53 –0.34 0.64 1
+Hillshade 0.08 0.01 0.08 0.43 1
+Drainage –0.24 –0.05 –0.27 –0.05 0.01 1
+density
+TWI –0.66 0.74 –0.81 –0.56 –0.03 0.18 1
+SPI 0.62 0.23 0.74 0.52 0.06 –0.19 –0.31 1
+STI 0.66 0.16 0.8 0.53 0.07 –0.22 –0.39 0.99 1
+Rainfall 0.43 –0.17 0.23 0.23 0.03 0.12 –0.22 0.21 0.21 1
+Land cover 0.02 –0.21 –0.11 0.1 –0.02 0.24 –0.00 –0.04 –0.07 0.42 1
+FlowdisH 0.28 –0.06 0.34 0.16 0.04 –0.57 –0.28 0.21 0.24 –0.07 –0.24 1
+FlowdisV 0.84 –0.31 0.88 0.56 0.07 –0.35 –0.75 0.61 0.66 0.23 –0.11 0.55 1
+inflation factor (VIF), and the information gain ratio (IGR). Spearman correlation was used to measure the
+strength of monotonic relationships between variables, whereas the variance inflation factor (VIF) was
+used to detect multicollinearity. Moreover, the IGR indicates the information contribution of each variable
+to the model’s output (Bui et al. 2016; Khosravi et al. 2019).
+Table 1 presents the Spearman correlation coefficients among the 13 input variables. No variables
+exhibited correlations greater than 0.9, meaning that all variables could be retained for the next evaluation
+step. However, some strong relationships were observed, such as between slope and STI (0.8) and between
+Topo and FlowdisV (0.84). These correlations need to be considered, as they may affect model stability if
+not properly addressed.
+The VIF analysis shown in Figure 8a indicated that all variables were below the threshold value of 5,
+with the highest values recorded for FlowdisV (4.86) and Topo (4.49). This suggests that none of the
+variables exhibited excessive multicollinearity, which could reduce model accuracy. On the other hand, the
+IGR analysis shown in Figure 8b revealed that FlowdisV (0.214), Topo (0.212), and Slope (0.173)
+contributed the most information to the model, whereas variables such as Flow acc (0.010) and
+FlowdisH (0.029) had relatively minor influences (Shahabi et al. 2021).
+All variables were retained in the model training process, as none of the variables exceeded the
+multicollinearity threshold or had near-zero information contributions. The feature importance values
+derived from the random forest model were then analysed to understand the relative contribution of each
+variable to flood occurrence, the results of which are discussed in the following section.
+14 A. S. SOMA ET AL.
+Figure 8. Analysis of influencing factors: (a) VIF and (b) IGR.
+Table 2. Statistical parameters
+used for the model performance
+evaluation.
+Criterion Train Test
+Accuracy 0.98 0.982
+Precision 0.996 0.853
+Recall 0.963 0.91
+F1_score 0.979 0.88
+AUC 0.999 0.996
+4.3 Performance of the machine learning model
+Model evaluation was carried out to assess the performance of the random forest (RF) algorithm developed
+to predict flood probability (classification) and flood depth (regression). The assessment used key statistical
+metrics, namely, the accuracy, precision, recall, F1 score, and area under the curve (AUC) for the
+classification model, as well as the mean absolute error (MAE), mean squared error (MSE), and root
+mean square error (RMSE), for the flood depth model.
+Table 2 presents a summary of the classification performance metrics for the model built on the test
+data. The test dataset consisted of X flood samples and Y non-flood samples. The results show that the RF
+model achieved an overall accuracy of 98%, with a precision and recall for the flood class of 0.85 and 0.91,
+respectively. The F1 score of 0.88 indicates a good balance between precision and recall in flood prediction.
+In addition to the classification performance summarised in Table 2, the regression model for flood depth
+was evaluated separately. The flood depth model yielded an MAE of 0.0267 m and an RMSE of 0.1198 m,
+indicating that the flood depth prediction errors were relatively small.
+To further assess model robustness and sensitivity to data partitioning, a 5-fold cross-validation was
+conducted on the training dataset. The classification model yielded a mean AUC of 0.9954 with a standard
+deviation of 0.0003 across folds, indicating highly stable performance under different data splits. The final
+independent test evaluation produced an AUC of 0.9959 and a flood depth RMSE of 0.1749 m, confirming
+the consistency of the integrated modelling framework under both cross-validation and hold-out testing.
+For the classification model, further performance is illustrated by the AUC‒ROC curve shown in
+Figure 9. The AUC value of 0.99 indicates that the RF model has a very strong ability to distinguish
+between flood and non-flooded classes. The ROC curve, which approaches the top-left corner of the graph,
+demonstrates high sensitivity and specificity, reinforcing the results observed in the confusion matrix.
+Although the AUC value indicates excellent classification performance, this high accuracy should be
+interpreted cautiously. Part of the strong performance may be influenced by spatial autocorrelation among
+GEOMATICS, NATURAL HAZARDS AND RISK 15
+Figure 9. Performance of random forest models on the basis of AUC‒ROC curves.
+predictor variables and by the fact that the training labels were derived from hydrodynamic model outputs
+rather than independent multi-event field observations. Therefore, the reported performance primarily
+reflects the internal consistency of the integrated modelling framework within the studied event.
+To provide additional field-based support, post-event observations were conducted in selected down-
+stream locations where flood marks were identified. These flood marks confirmed the occurrence of
+inundation in areas predicted by the model, providing qualitative validation of the simulated spatial
+patterns. However, a comprehensive satellite-based validation or multi-event calibration was not per-
+formed, and the interpretation of the results should therefore consider the limited scope of validation
+undertaken in this study.
+In addition, uncertainty inherent in the hydrodynamic simulations may propagate into the machine
+learning predictions, as the RF model was trained using depth and inundation outputs generated by HEC-
+RAS 2D Rain-on-Grid. Sources of uncertainty in the hydrodynamic model may include DEM resolution,
+surface roughness parameterisation, rainfall input accuracy, and boundary condition assumptions.
+Consequently, any structural or parametric uncertainty in the hydrodynamic simulations may be implicitly
+learned and reproduced by the RF model. While this integrated approach enhances computational
+efficiency, the resulting predictions should therefore be interpreted as conditioned on the reliability of
+the underlying hydrodynamic simulation. Therefore, the RF model does not represent an independent
+predictive system but rather reflects and propagates the assumptions and uncertainties embedded in the
+underlying hydrodynamic simulation.
+These findings align with those of previous studies that highlighted the advantages of RF models in
+predicting flood susceptibility. RF can handle complex, nonlinear data and process large numbers of
+predictor variables while providing feature importance to identify the dominant factors in flood suscepti-
+bility (Pouyan et al. 2021). In addition, RF has been shown to produce accurate flow characteristics in
+rainfall‒runoff simulations and is robust against overfitting, which is often a limitation of simpler
+prediction models such as logistic regression (Lee et al. 2017; Bhusal et al. 2022). The RF model is also
+capable of capturing small-scale variability in flood risk more effectively, enabling the detection of subtle
+yet important patterns of flood loss that might be overlooked by other models (Mobley et al. 2021; Yuan
+et al. 2023).
+Nevertheless, some limitations of RF should be noted. Instability in results can occur when data samples
+exhibit high variability in individual decision trees, although this effect is partially mitigated by the aggregation
+process (Lee et al. 2017: 201). In addition, RF requires significant time and computational resources for
+training, especially when working with large datasets (Feng et al. 2015). Compared with other algorithms such
+as support vector machines (SVMs) or neural networks, RFs are relatively easier to interpret because they
+provide insight into the importance of each variable in the model (Muñoz et al. 2018; Li et al. 2019). However,
+16 A. S. SOMA ET AL.
+other approaches such as Long Short-Term Memory (LSTM) networks are primarily designed for temporal
+sequence modelling and may achieve higher accuracy in dynamic time-series flood forecasting contexts. Since
+the present study focuses on spatial susceptibility mapping based on event-based hydrodynamic outputs, such
+sequential models were not considered within this framework (Wedajo et al. 2024).
+The model was trained using data derived from a single major flood event (21 December 2024), which
+was selected due to its high rainfall intensity and well-documented inundation patterns across the
+watershed. While this approach enables detailed event-specific hazard mapping and consistent integration
+between hydrodynamic simulations and machine learning labels, it may limit the model’s generalisability
+to floods with different rainfall characteristics, antecedent soil moisture conditions, or hydrological
+responses. Therefore, the current framework primarily reflects susceptibility patterns associated with the
+analysed event. Future studies incorporating multiple flood events and temporal variability would further
+strengthen the robustness and transferability of the model. The transferability of the proposed framework
+to other watersheds require consideration of several factors, including the availability of multi-event flood
+datasets, recalibration of model parameters to reflect local hydrological conditions, and adaptation of input
+variables to watershed-specific characteristics.
+In addition, most predictor variables used in this study represent static spatial characteristics, such as
+elevation, slope, drainage density, and distance to river, and do not explicitly capture temporal variability.
+Consequently, the resulting flood susceptibility map reflects spatial susceptibility under the analysed event
+conditions rather than a fully dynamic temporal flood forecasting framework. Nevertheless, the proposed
+hybrid approach is adaptable and can incorporate temporally varying inputs, such as updated land-cover
+datasets or projected rainfall scenarios under climate change, to evaluate future flood risk dynamics.
+Overall, the RF model's performance in this study demonstrates that this approach can be a reliable tool for
+flood susceptibility mapping in the Takkalasi watershed.
+4.4 Hazard mapping and potential for expansion
+The developed random forest (RF) model produced three main maps: the flood probability map, the flood
+susceptibility map, and the flood depth map. These maps provide a comprehensive spatial overview of the
+potential flood hazards in the Takkalasi watershed.
+The visualisation of the flood probability map (Figure 10a) shows that areas with high probabilities
+(0.8–1) are generally distributed along the main river channel and floodplains in the downstream areas of
+the watershed. This finding is consistent with the hydrodynamic simulation results obtained in this study,
+which indicate dominant inundation in areas with low and flat topography. The flood susceptibility map
+(Figure 10b) further classifies hazard zones into five categories: very low, low, medium, high, and very
+high. Areas with high to very high susceptibility are concentrated around downstream riverbanks and
+areas with low drainage density. Moreover, the flood depth map (Figure 10c) indicates that the inundation
+depths at some downstream locations can exceed 3 meters. This high flood depth suggests significant
+runoff contributions from upstream areas, exacerbated by limited natural drainage capacity and flat
+topography in downstream regions.
+On the basis of these results, RF-derived flood hazard mapping can serve as an essential tool for spatial
+planning and risk mitigation. The expansion potential of this model can be enhanced by integrating land
+cover change and climate change scenarios. For example, uncontrolled urbanisation in upstream areas
+increases impervious surfaces, thereby increasing runoff coefficients and exacerbating flood risks in
+downstream areas (Du et al. 2018; Ahmadisharaf and Kalyanapu 2019; Chukwuma et al. 2021).
+Conversely, the conversion of agricultural land into settlements reduces the natural water retention
+capacity and increases peak flows (Yu et al. 2015; Giofandi et al. 2024).
+In addition, climate change projections indicate a potential increase in extreme rainfall intensity in
+tropical regions such as the Takkalasi watershed. If this trend occurs, the areas categorised as high or very
+high susceptibility on the flood susceptibility map (Figure 10b) are likely to expand significantly (Hirwa
+et al. 2023; Zhu et al. 2024). Thus, integrating flood susceptibility maps with land cover change and climate
+change scenarios will allow for more accurate simulations of future flood risk dynamics (Lee et al. 2017;
+Shrestha et al. 2025). The proposed framework also has the potential to be extended to other watersheds
+without the need to develop complex hydrodynamic models from scratch. By leveraging similar spatial
+GEOMATICS, NATURAL HAZARDS AND RISK 17
+Figure 10. Maps generated from the random forest model: (a) flood probability map, (b) flood susceptibility map, and (c)
+flood depth map.
+datasets (e.g. DEM, land cover, TWI, SPI, river distance, and rainfall data), the RF model can be retrained
+to predict flood probability, depth, and susceptibility in other locations. This approach can significantly
+reduce time and resource requirements, particularly in regions with limited hydrological data.
+From a practical perspective, the generated flood probability, susceptibility, and depth maps can support
+local disaster management agencies and spatial planners in several ways. First, the maps can assist in
+identifying priority zones for structural mitigation measures, such as drainage improvement, riverbank
+reinforcement, and retention basin construction. Second, the susceptibility classes can inform zoning
+regulations by restricting high-risk development in flood-prone downstream areas. Third, the depth map
+provides quantitative information that can be integrated into evacuation planning and emergency response
+scenarios. By translating hydrodynamic simulations into accessible spatial products, this framework
+enables evidence-based decision-making in regions with limited hydrological monitoring infrastructure.
+Furthermore, from an operational perspective, the hydrodynamic simulation component (HEC-RAS 2D
+Rain-on-Grid) requires relatively high computational resources, particularly for fine-resolution grids.
+However, once the machine learning model is trained, flood prediction can be performed rapidly with
+minimal computational cost. This substantially improves workflow scalability and enables potential
+application in near-real-time or scenario-based flood risk assessment.
+5. Conclusion
+This study demonstrates that integrating the HEC-RAS 2D Rain-on-Grid algorithm with the random forest (RF)
+model provides an effective framework for event-based flood hazard mapping. The approach produced flood
+probability, susceptibility, and depth maps with high predictive performance (AUC = 0.996) and low flood depth
+prediction error (RMSE = 0.12 m). The results highlight the important roles of upstream–downstream rainfall
+synchronisation, flat downstream topography, limited drainage networks, and land cover conditions in shaping
+flood inundation patterns, while feature importance analysis confirms the dominant influence of topographic
+variables such as vertical distance to rivers, elevation, and slope. It should be noted that the present analysis is
+based on a single flood event and therefore reflects event-specific flood characteristics rather than generalised
+flood behaviour across different hydrological conditions. Accordingly, the predicted flood probability should be
+interpreted as a model-based likelihood under the analysed event scenario rather than a statistical probability
+18 A. S. SOMA ET AL.
+derived from multi-event frequency analysis. While the proposed framework shows potential for application in
+other watersheds, its transferability requires careful consideration of local hydrological conditions, data availability,
+and model recalibration. This hybrid hydrodynamic–machine learning approach provides a useful basis for
+supporting preliminary flood hazard assessment and can contribute to risk-informed decision-making when
+combined with additional data and multi-event analysis.
+Acknowledgements
+The authors would like to express their sincere gratitude to the Institute for Research and Community Service of
+Hasanuddin University and the members of the Forest Hydrology and Watershed Management Research Group for
+their support, research facilities, and collaborative environment that made this study possible.
+Author contributions
+CRediT: Andang Suryana Soma: Project administration, Conceptualization, Data curation, Formal analysis, Investigation,
+Methodology, Supervision, Writing – original draft, Writing – review & editing; Munajat Nursaputra: Conceptualization,
+Data curation, Formal analysis, Investigation, Methodology, Visualization, Writing – original draft, Writing – review &
+editing; Syaeful Rahmat: Investigation, Writing – review & editing; Abdul Rachman Rasyid: Writing – review & editing;
+Chairil A: Writing – review & editing; Jun Sakamoto: Writing – review & editing.
+Disclosure statement
+The authors declare that the research was conducted in the absence of any commercial or financial relationships that
+could be construed as a potential conflict of interest.
+Funding
+This work was supported by the Thematic Research Group (TRG) Batch 1 Programme of Hasanuddin University
+under Grant Number 00518/UN4.22/PT.01.03/2025.
+ORCID
+Andang Suryana Soma 0000-0002-7277-6129
+Munajat Nursaputra 0000-0001-9470-5148
+Syaeful Rahmat 0009-0008-6326-0287
+Abdul Rachman Rasyid 0000-0002-2663-0786
+Chairil A 0000-0002-1123-0894
+Jun Sakamoto 0000-0002-1765-7661
+Data availability statement
+The data that support the findings of this study are available from the corresponding author upon reasonable request.
+Model configuration files, training datasets, and simulation results can be shared for research and non-commercial use.
+References
+Abdelkarim A, Gaber A, Alkadi II, Alogayell HM. 2019. Integrating remote sensing and hydrologic modeling to assess
+the impact of land-use changes on the increase of flood risk: a case study of the Riyadh–Dammam train track, Saudi
+Arabia. Sust. 11(21):6003. https://doi.org/10.3390/su11216003
+Ahmadisharaf E, Kalyanapu A. 2019. A coupled probabilistic hydrologic and hydraulic modelling framework to
+investigate the uncertainty of flood loss estimates. J Flood Risk Manag. 12(S2):e12536. https://doi.org/10.1111/
+jfr3.12536
+Ansori MB, Lasminto U, Gde Kartika AA. 2023. Reliability of runoff hydrograph model for extreme rainfall events
+using HEC-RAS 2D flow hydrodynamics rain-on-grid. IOP Conf Ser Earth Environ Sci. 1276(1):012034. https://
+doi.org/10.1088/1755-1315/1276/1/012034
+Asante KO et al. 2008. Technical Manual for the Geospatial Stream Flow Model(GeoSFM). U. S. Geological Survey.
+Bhat MS, Alam A, Ahmad B, Kotlia BS, Farooq H, Taloor AK. 2019. Flood frequency analysis of river jhelum in
+kashmir basin. Holocene Civiliz. 507:288–294. https://doi.org/10.1016/j.quaint.2018.09.039
+GEOMATICS, NATURAL HAZARDS AND RISK 19
+Bhuiyan S, Bataille CP, McGrath H. 2022. Harmonizing and extending fragmented 100 year flood hazard maps in
+Canada’s capital region using random forest classification. Water. 14(23):3801. https://doi.org/10.3390/w14233801
+Bhusal A, Parajuli U, Regmi S, Kalra A. 2022. Application of machine learning and process-based models for rainfall-
+runoff simulation in DuPage river basin, Illinois. Hydrology. 9(7):117. https://doi.org/10.3390/hydrology9070117
+BNPB. 2025. Data dan Informasi Bencana Indonesia (DIBI). Badan Nasional Penanggulangan Bencana. https://
+dibi.bnpb.go.id/
+Breiman L. 2001. Random forests. Mach Learn. 45(1):5–32. https://doi.org/10.1023/A:1010933404324
+Bui DT et al. 2018. Novel hybrid evolutionary algorithms for spatial prediction of floods. Sci Rep. 8(1):15364. https://
+doi.org/10.1038/s41598-018-33755-7
+Bui D, Tien Bui D, Pradhan B, Nampak H, Tran Q, Nguyen Q. 2016. Hybrid artificial intelligence approach based on neural
+fuzzy inference model and metaheuristic optimization for flood susceptibility modelling in A high-frequency tropical
+cyclone area using GIS. J Hydrol. (Accepted, in press). 540:317–330. https://doi.org/10.1016/j.jhydrol.2016.06.027
+Cabrera JS, Lee HS. 2018. Impacts of climate change on flood-prone areas in davao oriental, Philippines. Water.
+10(7):893. https://doi.org/10.3390/w10070893
+Chapi K et al. 2017. A novel hybrid artificial intelligence approach for flood susceptibility assessment. Environ Model
+Softw. 95:229–245. https://doi.org/10.1016/j.envsoft.2017.06.012
+Choubin B, Moradi E, Golshan M, Adamowski J, Sajedi-Hosseini F, Mosavi A. 2019. An ensemble prediction of
+flood susceptibility using multivariate discriminant analysis, classification and regression trees, and support vector
+machines. Sci Total Environ. 651(Pt 2):2087–2096. https://doi.org/10.1016/j.scitotenv.2018.10.064
+Chukwuma EC, Okonkwo C, Ojediran J, Anizoba D, Ubah J, Nwachukwu C. 2021. A GIS based flood vulnerability
+modelling of anambra state using an integrated IVFRN-DEMATEL-ANP model. Heliyon. 7(9):e08048. https://
+doi.org/10.1016/j.heliyon.2021.e08048
+Chyon M, Biswas S, Mondal MS, Roy B, Rahman A. 2023. Integrated assessment of flood risk in arial khan floodplain
+of Bangladesh under changing climate and socioeconomic conditions. J Flood Risk Manag. 16(2):e12876. https://
+doi.org/10.1111/jfr3.12876
+Composto RW, Tulbure MG, Tiwari V, Gaines MD, Caineta J. 2025. Quantifying urban flood extent using satellite
+imagery and machine learning. Nat Hazards. 121:175–199. https://doi.org/10.1007/s11069-024-06817-5
+Darabi H, Choubin B, Rahmati O, Torabi Haghighi A, Pradhan B, Kløve B. 2019. Urban flood risk mapping using the
+GARP and QUEST models: a comparative study of machine learning techniques. J Hydrol. 569:142–154. https://
+doi.org/10.1016/j.jhydrol.2018.12.002
+Devi NN, Kuiry SN. 2024. A novel local‐inertial formulation representing subgrid scale topographic effects for urban
+flood simulation. Water Resour Res. 60:e2023WR035334. https://doi.org/10.1029/2023wr035334
+Du J, Cheng L, Zhang Q, Yang Y, Xu W. 2018. Different flooding behaviors due to varied urbanization levels within
+river basin: a case study from the xiang river basin, China. Int J Disaster Risk Sci. 10(1):89–102. https://doi.org/
+10.1007/s13753-018-0195-4
+El-Bagoury H, Gad A. 2024. Integrated hydrological modeling for watershed analysis, flood prediction, and mitigation
+using meteorological and morphometric data, SCS-CN, HEC-HMS/RAS, and QGIS. Water. 16(2):356. https://
+doi.org/10.3390/w16020356
+Elkhrachy I et al. 2021. Sentinel‐1 remote sensing data and hydrologic engineering centres river analysis system
+two‐dimensional integration for flash flood detection and modelling in new Cairo city, Egypt. J Flood Risk Manag.
+14:e12692. https://doi.org/10.1111/jfr3.12692
+Ennouini W, Fenocchi A, Petaccia G, Persi E, Sibilla S. 2024. A complete methodology to assess hydraulic risk in small
+ungauged catchments based on HEC-RAS 2D rain-on-grid simulations. Nat Hazards. 120(8):7381–7409. https://
+doi.org/10.1007/s11069-024-06515-2
+Esfandiari M, Jabari S, Mcgrath H, Coleman D. 2020. Flood mapping using random forest and identifying the
+essential conditioning factors; A case study in fredericton, new Brunswick, Canada. ISPRS Ann Photogramm
+Remote Sens Spat Inf Sci. V-3-2020:609–615. https://doi.org/10.5194/isprs-annals-V-3-2020-609-2020
+Farid M, Pusparani HH, Kusuma MSB, Natasaputra S. 2017. Study on effectiveness of flood control based on risk
+level: case study of kampung melayu village and bukit duri village. Matec Web Conf. 101:05003. https://doi.org/
+10.1051/matecconf/201710105003
+Fawcett T. 2006. An introduction to ROC analysis. Pattern Recognit Lett. 27(8):861–874. https://doi.org/10.1016/
+j.patrec.2005.10.010
+Feng Q, Liu J, Gong J. 2015. Urban flood mapping based on unmanned aerial vehicle remote sensing and random
+forest Classifier—A case of yuyao, China. Water. 7(4):1437–1455. https://doi.org/10.3390/w7041437
+Fitri TY, Adiwibowo S, Pravitasari AE. 2022. The impact of land-use changes and economic losses of paddy field
+conversion: a case study of ciampea sub-district, bogor regency, west java province. Iop Conf Ser Earth Environ Sci.
+950(1):012104. https://doi.org/10.1088/1755-1315/950/1/012104
+Fowé T et al. 2018. Trends in flood events and their relationship to extreme rainfall in an urban area of sahelian West
+Africa: the case study of Ouagadougou, Burkina Faso. J Flood Risk Manag. 12(S1):e12692. https://doi.org/10.1111/
+jfr3.12507
+Gericke OJ, Smithers J. 2017. Direct estimation of catchment response time parameters in medium to large
+catchments using observed streamflow data. Hydrol Process. 31(5):1125–1143. https://doi.org/10.1002/hyp.11102
+20 A. S. SOMA ET AL.
+Gigović L, Pamučar D, Bajić Z, Drobnjak S. 2017. Application of GIS-Interval rough AHP methodology for flood
+hazard mapping in urban areas. Water. 9(6):360. https://doi.org/10.3390/w9060360
+Giofandi EA, Tjahjono B, Rachman LM. 2024. Understanding the impact of land use change on urban flood
+susceptibility mapping assessment: a review. J Degraded Min Lands Manag. 11(3):6025–6035. https://doi.org/
+10.15243/jdmlm.2024.113.6025
+Glenn EP, Morino K, Nagler P, Murray R, Pearlstein S, Hultine K. 2012. Roles of saltcedar (Tamarix spp.) and
+capillary rise in salinizing a non-flooding terrace on a flow-regulated desert river. J Arid Environ. 79:56–65. https://
+doi.org/10.1016/j.jaridenv.2011.11.025
+González-Arqueros ML, Mendoza ME, Bocco G, Castillo BS. 2018. Flood susceptibility in rural settlements in remote
+zones: the case of a mountainous basin in the sierra-costa region of Michoacán, Mexico. J Environ Manage.
+223:685–693. https://doi.org/10.1016/j.jenvman.2018.06.075
+Hao L et al. 2015. Urbanization dramatically altered the water balances of a paddy field-dominated basin in Southern
+China. Hydrol Earth Syst Sci. 19(7):3319–3331. https://doi.org/10.5194/hess-19-3319-2015
+Hariri S, Weill S, Gustedt J, Charpentier I. 2022. A balanced watershed decomposition method for rain-on-grid
+simulations in HEC-RAS. J Hydroinformatics. 24(2):315–332. https://doi.org/10.2166/hydro.2022.078
+Hikmah Y. 2023. Logistic modeling to predict the interest of the Indonesian people for buying flood impacted
+insurance products. BAREKENG: Jurnal Ilmu Matematika dan Terapan. 17(1):0323–0330. https://doi.org/
+10.30598/barekengvol17iss1pp0323-0330
+Hirwa H, Ngwijabagabo H, Minani M, Tuyishime SPC, Habimana I. 2023. Geospatial assessment of urban flood
+susceptibility using AHP-Based multi-criteria technique: case study of musanze, Rwanda. Rwanda J Eng Sci
+Technol Environ. 5(1). https://doi.org/10.4314/rjeste.v5i1.6
+Huffman GJ et al. 2019. GPM IMERG final precipitation L3 half hourly 0.1 degree x 0.1 degree V06. Goddard Earth
+Sciences Data and Information Services Center (GES DISC). Goddard Earth Sci Data Inf Serv Cent GES DISC:
+Greenbelt, MD [published online ahead of print].
+Imai Y, Muto Y, Kamada M. 2022. Change in floodwater retention function of a paddy field due to cultivation
+abandonment in a depopulating rural region in Japan. In: Nakamura F, editor. Green Infrastructure and Climate
+Change Adaptation. Ecological Research Monographs. Springer: Singapore. p 161–173. https://doi.org/10.1007/
+978-981-16-6791-6_10
+IPCC (2021) Climate Change 2021: The Physical Science Basis. Contribution of Working Group I to the Sixth
+Assessment Report of the Intergovernmental Panel on Climate Change [Masson-Delmotte, V. et al.]. Cambridge
+University Press, Cambridge, United Kingdom and New York, NY, USA, pp 2391. https://doi.org/10.1017/
+9781009157896
+Jebur MN, Pradhan B, Tehrany MS. 2014. Optimization of landslide conditioning factors using very high-resolution
+airborne laser scanning (LiDAR) data at catchment scale. Remote Sens Environ. 152:150–165. https://doi.org/
+10.1016/j.rse.2014.05.013
+Khosravi K et al. 2019. A comparative assessment of flood susceptibility modeling using multi-criteria decision-making
+analysis and machine learning methods. J Hydrol. 573:311–323. https://doi.org/10.1016/j.jhydrol.2019.03.073
+Khosravi K, Nohani E, Maroufinia E, Pourghasemi H. 2016. A GIS-based flood susceptibility assessment and its
+mapping in Iran: a comparison between frequency ratio and weights-of-evidence bivariate statistical models with
+multi-criteria decision-making technique. Nat Hazards. 83:947–987. https://doi.org/10.1007/s11069-016-2357-2
+Kia MB, Pirasteh S, Pradhan B, Mahmud AR, Sulaiman WNA, Moradi A. 2012. An artificial neural network model for
+flood simulation using GIS: johor river basin, Malaysia. Environ Earth Sci. 67(1):251–264. https://doi.org/10.1007/
+s12665-011-1504-z
+Kumar A, Singh AK, Taloor AK. 2024. Geographically distributed trend and variability analysis of rainfall over the
+state of haryana, India, using climate hazards group InfraRed precipitation with station (CHIRPS) data dataset.
+Arab J Geosci. 17(11):304. https://doi.org/10.1007/s12517-024-12110-3
+Lee S, Kim J, Jung H. 2017. Spatial prediction of flood susceptibility using random-forest and boosted-tree models in Seoul
+metropolitan city, korea. Geomat Nat Hazards Risk. 8(2):1185–1203. https://doi.org/10.1080/19475705.2017.1308971
+Leggesse ES, Derseh WA, Zimale FA, Tilahun SA, Meshesha MA. 2024. Urban flash flood hazard mapping using machine
+learning, bahir dar, Ethiopia. J Hydroinformatics. 26(9):2124–2145. https://doi.org/10.2166/hydro.2024.277
+Li X, Yan D, Wang K, Weng B, Qin T, Liu S. 2019. Flood risk assessment of global watersheds based on multiple
+machine learning models. Water Switz. 11(8):1654. https://www.scopus.com/inward/record.uri?eid=2-s2.0-8507055
+7660&doi=10.3390%2fw11081654&partnerID=40&md5=80a7b62a70a7eb273fc1b517879d4d2f
+Liu Z, Xiong Y, Xu J. 2023. Flood simulation and flood risk reduction strategy in irrigated areas. Water. 15(1):192.
+https://doi.org/10.3390/w15010192
+Malekipirbazari M, Aksakalli V. 2015. Risk assessment in social lending via random forests. Expert Syst Appl.
+42:4621–4631. https://doi.org/10.1016/j.eswa.2015.02.001
+Mangkhaseum S, Duwal S, Bhattarai Y, Hanazawa A. 2024. Harnessing multisatellite remote sensing data and
+machine learning for flood risk assessment in Nam Ngum River Basin, Lao PDR. Proc. SPIE Future Sensing
+Technologies. 13083. https://doi.org/10.1117/12.3022819
+Marleny FD, Mambang M. 2022. Predictive modeling classification of post-flood and abrasion effects with deep
+learning approach. Tiers Inf Technol J. 3(1):1–10. https://doi.org/10.38043/tiers.v3i1.3604
+GEOMATICS, NATURAL HAZARDS AND RISK 21
+Meraj G et al. 2019. An integrated geoinformatics and hydrological modelling-based approach for effective flood
+management in the jhelum basin, NW Himalaya. Proceedings. 7(1):8. https://doi.org/10.3390/ECWS-3-05804
+Mobley WH, Sebastian A, Blessing R, Highfield WE, Stearns L, Brody SD. 2021. Quantification of continuous flood
+hazard using random forest classification and flood insurance claims at large spatial scales: a pilot study in southeast
+texas. Nat Hazards Earth Syst Sci. 21(2):807–822. https://doi.org/10.5194/nhess-21-807-2021
+Muñoz P, Orellana-Alvear J, Willems P, Célleri R. 2018. Flash-flood forecasting in an andean mountain
+Catchment—Development of a step-wise methodology based on the random forest algorithm. Water. 10(11):1519.
+https://doi.org/10.3390/w10111519
+Najibi N, Devineni N. 2018. Recent trends in the frequency and duration of global floods. Earth Syst Dyn.
+9(2):757–783. https://doi.org/10.5194/esd-9-757-2018
+Nam DH, Hoa TD, Duong PC, Thuan DH, Mai DT. 2019. Assessment of flood extremes using downscaled CMIP5
+high-resolution ensemble projections of near-term climate for the upper thu bon catchment in Vietnam. Water.
+11(4):634. https://doi.org/10.3390/w11040634
+Nguyen P-L, Bador M, Alexander LV, Lane TP, Funk CC. 2020. On the robustness of annual daily precipitation
+maxima estimates over monsoon Asia. Front Clim. 2:578785. https://doi.org/10.3389/fclim.2020.578785.
+Pal M. 2005. Random forest classifier for remote sensing classification. Int J Remote Sens - INT J REMOTE SENS.
+26:217–222. https://doi.org/10.1080/01431160412331269698
+Poudyal CP, Chang C, Oh H-J, Lee S. 2010. Landslide susceptibility maps comparing frequency ratio and artificial
+neural networks: a case study from the Nepal himalaya. Environ Earth Sci. 61(5):1049–1064. https://doi.org/
+10.1007/s12665-009-0426-5
+Pouyan S, Pourghasemi HR, Bordbar M, Rahmanian S, Clague JJ. 2021. A multi-hazard map-based flooding, gully
+erosion, forest fires, and earthquakes in Iran. Sci Rep. 11:14889. https://doi.org/10.1038/s41598-021-94266-6
+Power S, Callaghan J. 2016. The frequency of major flooding in coastal southeast Australia has significantly increased
+since the late 19th century. J South Hemisphere Earth Syst Sci. 66(1):2–11. https://doi.org/10.1071/ES16002
+Predick KI, Turner MG. 2008. Landscape configuration and flood frequency influence invasive shrubs in floodplain
+forests of the wisconsin river (USA). J Ecol. 96(1):91–102. https://doi.org/10.1111/j.1365-2745.2007.01329.x
+Quang NH et al. 2019. Hydrological/Hydraulic modeling-based thresholding of multi Sar remote sensing data for
+flood monitoring in regions of the Vietnamese lower Mekong river basin. Water. 12(1):71. https://doi.org/10.3390/
+w12010071
+Quinlan JR. 1986. Induction of decision trees. Mach Learn. 1(1):81–106. https://doi.org/10.1007/BF00116251
+Rahman M et al. 2021. Application of stacking hybrid machine learning algorithms in delineating multi-type flooding
+in Bangladesh. J Environ Manage. 295:113086. https://doi.org/10.1016/j.jenvman.2021.113086
+Rahmati O, Pourghasemi H, Zeinivand H. 2015. Flood susceptibility mapping using frequency ratio and weights-of-
+evidence models in the golestan province, Iran. Geocarto Int. 31:42–70. https://doi.org/10.1080/10106049.2015.1041559
+Ramachandran A et al. 2019. Climate change impact on fluvial flooding in the Indian sub-basin: a case study on the
+adyar sub-basin. PLoS One. 14(5):e0216461. https://doi.org/10.1371/journal.pone.0216461
+Reddy PS, Bhavani R. 2023. Hydrological modeling of urban flooding in nandigama: land use dynamics and climate
+influence. Iop Conf Ser Earth Environ Sci. 1280(1):012056. https://doi.org/10.1088/1755-1315/1280/1/012056
+Schoppa L, Disse M, Bachmair S. 2020. Evaluating the performance of random forest for large-scale flood discharge
+simulation. J Hydrol. 590:125531. https://doi.org/10.1016/j.jhydrol.2020.125531
+Shabani AA, Woznicki SA, Mehaffey M, Butcher J, Wool TA, Whung P. 2021. A coupled hydrodynamic (HEC‐RAS
+2d) and water quality model (WASP) for simulating flood‐induced soil, sediment, and contaminant transport. J
+Flood Risk Manag. 14(4):e12747. https://doi.org/10.1111/jfr3.12747
+Shahabi H et al. 2021. Flash flood susceptibility mapping using a novel deep learning model based on deep belief network,
+back propagation and genetic algorithm. Geosci Front. 12(3):101100. https://doi.org/10.1016/j.gsf.2020.10.007
+Shrestha BB, Rasmy M, Ushiyama T, Acierto RA, Kuribayashi D, Kubota K. 2025. Assessing climate change-driven
+social flood exposures and flood damage to residential areas in the solo river basin of Indonesia. Modeling Earth
+Systems and Environment. 11(2):144. https://doi.org/10.1007/s40808-025-02330-1
+Taloor AK et al. 2024. Estimation of MFFPI for flood hazards assessment using geospatial technology in the tawi
+basin, India. Geosystems Geoenvironment. 3(1):100233. https://doi.org/10.1016/j.geogeo.2023.100233
+Taloor AK et al. 2025. Integrated optical and Sar data analysis for the monsoonal flood hazard mapping in the tawi
+basin northwest himalaya. Phys Chem Earth Parts ABC. 139:103948. https://doi.org/10.1016/j.pce.2025.103948
+Tamiru H, Wagari M. 2021. Machine-learning and HEC-RAS integrated models for flood inundation mapping in
+baro river basin, Ethiopia. Model Earth Syst Environ. 8(2):2291–2303. https://doi.org/10.1007/s40808-021-01175-8
+Tehrany MS, Kumar L. 2018. The application of a Dempster–Shafer-based evidential belief function in flood
+susceptibility mapping and comparison with frequency ratio and logistic regression methods. Environ Earth Sci.
+77(13):490. https://doi.org/10.1007/s12665-018-7667-0
+Tehrany MS, Pradhan B, Jebur MN. 2013. Spatial prediction of flood susceptible areas using rule based decision tree
+(DT) and a novel ensemble bivariate and multivariate statistical models in GIS. J Hydrol. 504:69–79. https://doi.org/
+10.1016/j.jhydrol.2013.09.034
+Tehrany MS, Pradhan B, Jebur MN. 2014. Flood susceptibility mapping using a novel ensemble weights-of-evidence
+and support vector machine models in GIS. J Hydrol. 512:332–343. https://doi.org/10.1016/j.jhydrol.2014.03.008
+22 A. S. SOMA ET AL.
+Tien Bui D et al. 2019. A new intelligence approach based on GIS-based multivariate adaptive regression splines and
+metaheuristic optimization for predicting flash flood susceptible areas at high-frequency tropical typhoon area. J
+Hydrol. 575:314–326. https://doi.org/10.1016/j.jhydrol.2019.05.046
+Tin Kam Ho. 1998. The random subspace method for constructing decision forests. IEEE Trans Pattern Anal Mach
+Intell. 20(8):832–844. https://doi.org/10.1109/34.709601
+Vojtek M, Vojteková J. 2019. Flood susceptibility mapping on a national scale in Slovakia using the analytical
+hierarchy process. Water. 11(2):364. https://doi.org/10.3390/w11020364
+Wedajo GK, Lemma TD, Gedefa TF, Gamba P. 2024. Integrating satellite images and machine learning for flood
+prediction and susceptibility mapping for the case of amibara, awash basin, Ethiopia. Remote Sens. 16(12):2163.
+https://doi.org/10.3390/rs16122163
+Xu Y, Dai Y, Dong ZY, Zhang R, Meng K. 2013. Extreme learning machine-based predictor for real-time frequency
+stability assessment of electric power systems. Neural Comput Appl. 22:501–508. https://doi.org/10.1007/s00521-
+011-0803-3
+Youssef DrA, Pradhan B, Alsefry S. 2015. Flash flood susceptibility assessment in jeddah city (Kingdom of Saudi
+Arabia) using bivariate and multivariate statistical models. Environ Earth Sci. 75:12. https://doi.org/10.1007/
+s12665-015-4830-8
+Yu M, Li Q, Lu G, Wang H. 2015. Investigation into impacts of land-use changes on floods in the upper huaihe river
+basin, China. Proc Int Assoc Hydrol Sci. 370:103–108. https://doi.org/10.5194/piahs-370-103-2015
+Yuan F et al. 2023. Predicting road flooding risk with crowdsourced reports and fine-grained traffic data. Comput
+Urban Sci. 3(1):15. https://doi.org/10.1007/s43762-023-00082-1
+Zhong S, Qian Y, Zhao C, Leung R, Yang X. 2015. A case study of urbanization impact on summer precipitation in the
+greater Beijing metropolitan area: urban heat island versus aerosol effects. J Geophys Res Atmospheres.
+120(20):10,903–10,914. https://doi.org/10.1002/2015jd023753
+Zhu K, Wang Z, Lai C, Li S, Zeng Z, Chen X. 2024. Evaluating factors affecting flood susceptibility in the Yangtze river
+delta using machine learning methods. Int J Disaster Risk Sci. 15(5):738–753. https://doi.org/10.1007/s13753-024-
+00590-6
