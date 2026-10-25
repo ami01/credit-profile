@@ -98,7 +98,8 @@ papers re-dated when a publisher put its archive online). Set *Use* to *in* to c
 
 Source files live in `web/` (`core/` is shared logic, `app/` the page). Rebuild the single file
 with `python3 web/tools/build.py`; refresh the topic lexicon with `python3 web/tools/build_lexicon.py`.
-Tests: `node --test web/test/*.test.js extension/test/*.test.js`.
+Tests: `node --test web/test/*.test.js extension/test/*.test.js`. In a real Firefox (online):
+`node extension/test/firefox-e2e.js /path/to/firefox`.
 
 ## Command line (online fetch)
 

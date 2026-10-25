@@ -372,6 +372,12 @@ test("merge: same title and year but different DOIs stay separate; statement rol
   const b = CP.makeWork({ title: "Lysosomal hydrolases of the epidermis", year: 1975, doi: "10.1000/b" });
   const c = CP.makeWork({ title: "Lysosomal hydrolases of the epidermis", year: 1975 });   // no DOI: same paper as one of them
   assert.equal(CP.mergeWorks([a, b, c]).length, 2);
+  // versions of one article have their own DOIs: one paper
+  assert.equal(CP.conceptDoi("10.7554/elife.106976.3"), "10.7554/elife.106976");
+  assert.equal(CP.conceptDoi("10.12688/f1000research.12345.2"), "10.12688/f1000research.12345");
+  for (const d of ["10.7554/elife.106976", "10.1371/journal.pone.0267212", "10.3390/w12061549", "10.1088/1361-6501/aea4e3"]) assert.equal(CP.conceptDoi(d), d);
+  const v = (doi) => CP.makeWork({ title: "Cardiolipin deficiency", year: 2026, doi });
+  assert.equal(CP.mergeWorks([v("10.7554/elife.106976"), v("10.7554/elife.106976.3"), v("10.7554/elife.106977")]).length, 2);
   const ris = CP.makeWork({ title: "T", year: 2021, doi: "10.1000/x", authors: [{ name: "Jane Doe" }] });
   const jats = CP.makeWork({ title: "T", year: 2021, doi: "10.1000/x", authors: [{ name: "Jane Doe" }], statement: "Methodology, J.D." });
   const [m] = CP.mergeWorks([ris, jats]);

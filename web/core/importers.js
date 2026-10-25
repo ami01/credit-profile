@@ -114,10 +114,11 @@
   CP.mergeWorks = function (works) {
     const byKey = new Map(), alias = new Map();
     for (const w of works) {
-      const keys = [w.doi && "doi:" + w.doi, titleKey(w)].filter(Boolean);
+      const keys = [w.doi && "doi:" + CP.conceptDoi(w.doi), titleKey(w)].filter(Boolean);
       let hit = keys.map((k) => alias.get(k)).find(Boolean);
-      // two different DOIs are two papers, even with the same title and year (series parts "I", "II"; replies)
-      if (hit && w.doi && hit.doi && w.doi !== hit.doi) hit = null;
+      // two different DOIs are two papers, even with the same title and year (series parts "I", "II"; replies),
+      // unless they are versions of one article
+      if (hit && w.doi && hit.doi && CP.conceptDoi(w.doi) !== CP.conceptDoi(hit.doi)) hit = null;
       if (!hit) { byKey.set(w.key, w); keys.forEach((k) => alias.has(k) || alias.set(k, w)); continue; }
       for (const f of ["doi", "title", "year", "venue", "type", "abstract", "url", "statement", "cited", "oa", "openalex", "position", "storedPosition", "storedCorresponding"])
         if (hit[f] == null && w[f] != null) hit[f] = w[f];

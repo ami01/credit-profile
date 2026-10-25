@@ -7,7 +7,8 @@ Everything the Chrome Web Store (also used by Edge Add-ons) and Firefox Add-ons 
 3. **Privacy policy URL:** both stores need a public URL for [`PRIVACY.md`](PRIVACY.md). While the repository is private,
    it has to be hosted somewhere public (a gist, or the repo's GitHub Pages once public).
 
-Checked: Chrome loads the build with all icons; `npx web-ext lint` on the Firefox build gives 0 errors, 0 warnings.
+Checked: Chrome loads the build with all icons; `npx web-ext lint` on the Firefox build gives 0 errors, 0 warnings;
+`node extension/test/firefox-e2e.js /path/to/firefox` passes in Firefox 158 (page, Crossref and Europe PMC, and Collect).
 
 ## Both stores
 

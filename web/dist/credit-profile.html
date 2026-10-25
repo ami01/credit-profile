@@ -261,6 +261,9 @@ var CP_LEXICON = {"built":"2026-10-21","source":"OpenAlex topics (CC0)","subfiel
     const m = CP.DOI_RE.exec(decodeURIComponent(String(s || "").replace(/%(?![0-9a-f]{2})/gi, "%25")));
     return m ? m[1].replace(/[.,;:)\]]+$/, "").toLowerCase() : null;
   };
+  /** A version's DOI -> the article's: eLife '10.7554/elife.106976.3' and F1000-platform
+      '10.12688/f1000research.12345.2' give each version its own DOI. Other DOIs are unchanged. */
+  CP.conceptDoi = (doi) => doi && doi.replace(/^(10\.7554\/elife\.\d+|10\.12688\/[a-z0-9-]+\.\d+)\.\d+$/, "$1");
 
   /** Map a role label or CRediT term URI to a ROLES slug, or null. */
   CP.roleSlug = function (text, uri) {
@@ -478,10 +481,11 @@ var CP_LEXICON = {"built":"2026-10-21","source":"OpenAlex topics (CC0)","subfiel
   CP.mergeWorks = function (works) {
     const byKey = new Map(), alias = new Map();
     for (const w of works) {
-      const keys = [w.doi && "doi:" + w.doi, titleKey(w)].filter(Boolean);
+      const keys = [w.doi && "doi:" + CP.conceptDoi(w.doi), titleKey(w)].filter(Boolean);
       let hit = keys.map((k) => alias.get(k)).find(Boolean);
-      // two different DOIs are two papers, even with the same title and year (series parts "I", "II"; replies)
-      if (hit && w.doi && hit.doi && w.doi !== hit.doi) hit = null;
+      // two different DOIs are two papers, even with the same title and year (series parts "I", "II"; replies),
+      // unless they are versions of one article
+      if (hit && w.doi && hit.doi && CP.conceptDoi(w.doi) !== CP.conceptDoi(hit.doi)) hit = null;
       if (!hit) { byKey.set(w.key, w); keys.forEach((k) => alias.has(k) || alias.set(k, w)); continue; }
       for (const f of ["doi", "title", "year", "venue", "type", "abstract", "url", "statement", "cited", "oa", "openalex", "position", "storedPosition", "storedCorresponding"])
         if (hit[f] == null && w[f] != null) hit[f] = w[f];

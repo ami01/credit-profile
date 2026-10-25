@@ -60,6 +60,9 @@
     const m = CP.DOI_RE.exec(decodeURIComponent(String(s || "").replace(/%(?![0-9a-f]{2})/gi, "%25")));
     return m ? m[1].replace(/[.,;:)\]]+$/, "").toLowerCase() : null;
   };
+  /** A version's DOI -> the article's: eLife '10.7554/elife.106976.3' and F1000-platform
+      '10.12688/f1000research.12345.2' give each version its own DOI. Other DOIs are unchanged. */
+  CP.conceptDoi = (doi) => doi && doi.replace(/^(10\.7554\/elife\.\d+|10\.12688\/[a-z0-9-]+\.\d+)\.\d+$/, "$1");
 
   /** Map a role label or CRediT term URI to a ROLES slug, or null. */
   CP.roleSlug = function (text, uri) {

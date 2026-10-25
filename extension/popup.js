@@ -7,13 +7,15 @@
   const SOURCE = { page: "Listed on this article page", crossref: "Deposited with Crossref by the publisher", europepmc: "From the Europe PMC full text" };
   const store = chrome.storage.local;
 
+  // one paper, also when the page and Crossref give different versions' DOIs (eLife '...106976' and '...106976.3')
+  const same = (a, b) => !!(a.doi && b.doi && CP.conceptDoi(a.doi) === CP.conceptDoi(b.doi));
   async function collected() { return (await store.get("collected")).collected || []; }
   async function refreshButtons(current) {
     const rows = await collected();
     $("download").textContent = `Download collected (${rows.length})`;
     $("download").disabled = $("clear").disabled = !rows.length;
     if (current) {
-      const have = rows.some((r) => r.doi && r.doi === current.doi);
+      const have = rows.some((r) => same(r, current));
       $("collect").disabled = have || !current.contributors.length;
       $("collect").textContent = have ? "Collected" : "Collect this paper";
     }
@@ -66,7 +68,7 @@
   await refreshButtons(current);
 
   $("collect").onclick = async () => {
-    const rows = (await collected()).filter((x) => !(x.doi && x.doi === current.doi));
+    const rows = (await collected()).filter((x) => !same(x, current));
     await store.set({ collected: rows.concat([current]) });
     refreshButtons(current);
   };
