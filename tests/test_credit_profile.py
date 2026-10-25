@@ -166,6 +166,13 @@ class Parsers(unittest.TestCase):
         self.assertEqual(r["contributors"][1]["degree"], {"supervision": "lead"})
         self.assertIsNone(cp.roles_from_crossref(CROSSREF_PLAIN["message"]))
 
+class SplitName(unittest.TestCase):
+    def test_trailing_initials(self):
+        self.assertEqual(cp.split_name("Doe JA")["family"], "Doe")
+        self.assertEqual(cp.split_name("Deepika K S"), {"name": "Deepika K S", "family": "K S", "given": "Deepika"})
+        self.assertEqual(cp.split_name("Sravani V")["family"], "Sravani")                 # reference list: "Doe J"
+        self.assertEqual(cp.split_name("Sravani V", initials_last=False), {"name": "Sravani V", "family": "V", "given": "Sravani"})
+
 class Match(unittest.TestCase):
     C = [{"name": "Anna Müller", "family": "Müller", "orcid": None},
          {"name": "Bruno Rossi", "family": "Rossi", "orcid": "0000-0001-0000-0001"}]
@@ -589,6 +596,8 @@ class ArticlePages(unittest.TestCase):
                 self.assertEqual([r["doi"], r["year"], len(r["contributors"])], [e["doi"], e["year"], e["n_authors"]])
                 self.assertEqual([sorted(c["roles"]) for c in r["contributors"]], e["roles"])
                 self.assertEqual(r["statement"], e["statement"])
+                if "names" in e:
+                    self.assertEqual([[c["name"], c["family"]] for c in r["contributors"]], e["names"])
 
 class PdfStatements(unittest.TestCase):
     """Real pdftotext output: page furniture dropped, the section ends at the next heading, and the

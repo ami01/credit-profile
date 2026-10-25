@@ -20,6 +20,10 @@ test("splitName handles comma, Vancouver, particles", () => {
   assert.deepEqual(CP.splitName("Doe, Jane A."), { name: "Jane A. Doe", family: "Doe", given: "Jane A." });
   assert.equal(CP.splitName("Doe JA").family, "Doe");
   assert.equal(CP.splitName("Ludwig van Beethoven").family, "van Beethoven");
+  // a run of single capitals after a given name is the family name; one trailing capital is ambiguous
+  assert.deepEqual(CP.splitName("Deepika K S"), { name: "Deepika K S", family: "K S", given: "Deepika" });
+  assert.equal(CP.splitName("Sravani V").family, "Sravani");                               // reference list: "Doe J"
+  assert.deepEqual(CP.splitName("Sravani V", { initialsLast: false }), { name: "Sravani V", family: "V", given: "Sravani" });
 });
 
 test("BibTeX: braces, quotes, @string, accents, WoS ORCIDs, and-splitting", () => {
@@ -279,6 +283,7 @@ test("article pages: shared fixture cases (tests/fixtures/article_html.json), sa
     assert.deepEqual([w.doi, w.year, w.authors.length], [e.doi, e.year, e.n_authors], c.name);
     assert.deepEqual(w.authors.map((a) => a.roles.slice().sort()), e.roles, c.name);
     assert.equal(w.statement, e.statement, c.name);
+    if (e.names) assert.deepEqual(w.authors.map((a) => [a.name, a.family]), e.names, c.name);
   }
 });
 

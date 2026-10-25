@@ -87,7 +87,9 @@
   };
 
   /** "Doe, Jane A." | "Jane A. Doe" | "Doe JA" -> {name, family, given} */
-  CP.splitName = function (raw) {
+  // initialsLast: false -> a trailing capital is not an initial ("Sravani V" is Sravani V); article page
+  // metadata gives names in the order they are written, Vancouver "Doe JA" is for reference lists
+  CP.splitName = function (raw, { initialsLast = true } = {}) {
     const s = String(raw || "").replace(/\s+/g, " ").replace(/[{}]/g, "").trim();
     if (!s) return { name: "", family: "", given: "" };
     if (s.includes(",")) {
@@ -96,8 +98,12 @@
       return { name: (given + " " + family.trim()).trim(), family: family.trim(), given };
     }
     const parts = s.split(" ");
+    // a given name and then 2+ single capitals: those are the family name ("Deepika K S", as in South India)
+    let run = 0;
+    while (run < parts.length - 1 && /^[A-Z]$/.test(parts[parts.length - 1 - run])) run++;
+    if (run >= 2) return { name: s, family: parts.slice(-run).join(" "), given: parts.slice(0, -run).join(" ") };
     // Vancouver style "Doe JA": trailing token of 1-3 capitals is initials
-    if (parts.length > 1 && /^[A-Z]{1,3}$/.test(parts[parts.length - 1])) {
+    if (initialsLast && parts.length > 1 && /^[A-Z]{1,3}$/.test(parts[parts.length - 1])) {
       const given = parts.pop().split("").join(". ") + ".";
       return { name: given + " " + parts.join(" "), family: parts.join(" "), given };
     }

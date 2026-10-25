@@ -448,7 +448,7 @@
     }
     if (!authors.length) authors = [].concat(ld.author || []).map((a) => ({ name: typeof a === "string" ? a : a.name || "", orcid: CP.bareOrcid(a.identifier || a["@id"] || "") })).filter((a) => a.name);
     if (!authors.length) authors = metas.filter((m) => m.k === "dc.creator" || m.k === "dc.contributor").map((m) => ({ name: m.v, orcid: null }));
-    authors = authors.map((a) => Object.assign(CP.splitName(a.name), { orcid: a.orcid }));
+    authors = authors.map((a) => Object.assign(CP.splitName(a.name, { initialsLast: false }), { orcid: a.orcid }));
     const doi = CP.normDoi(meta("citation_doi", "prism.doi", "dc.identifier", "bepress_citation_doi") || "");
     const title = meta("citation_title", "dc.title") || ld.headline || meta("og:title");
     if (!doi && !title) return null;

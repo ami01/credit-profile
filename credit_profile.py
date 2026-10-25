@@ -151,8 +151,10 @@ def bare_orcid(s):
 
 PARTICLES = re.compile(r"^(van|von|der|den|de|del|della|da|di|du|le|la|al|el|bin|ibn)$", re.I)
 
-def split_name(raw):
-    """'Doe, Jane A.' | 'Jane A. Doe' | 'Doe JA' -> {name, family, given} (port of CP.splitName)"""
+def split_name(raw, initials_last=True):
+    """'Doe, Jane A.' | 'Jane A. Doe' | 'Doe JA' | 'Deepika K S' -> {name, family, given} (port of CP.splitName).
+    initials_last=False: a trailing capital is not an initial ("Sravani V" is Sravani V); article page
+    metadata gives names in the order they are written, Vancouver "Doe JA" is for reference lists."""
     s = " ".join(re.sub(r"[{}]", "", raw or "").split())
     if not s: return {"name": "", "family": "", "given": ""}
     if "," in s:
@@ -160,8 +162,13 @@ def split_name(raw):
         family, given = family.strip(), given.strip()
         return {"name": f"{given} {family}".strip(), "family": family, "given": given}
     parts = s.split(" ")
+    # a given name and then 2+ single capitals: those are the family name ("Deepika K S", as in South India)
+    run = 0
+    while run < len(parts) - 1 and re.fullmatch(r"[A-Z]", parts[-1 - run]): run += 1
+    if run >= 2:
+        return {"name": s, "family": " ".join(parts[-run:]), "given": " ".join(parts[:-run])}
     # Vancouver style "Doe JA": trailing token of 1-3 capitals is initials
-    if len(parts) > 1 and re.fullmatch(r"[A-Z]{1,3}", parts[-1]):
+    if initials_last and len(parts) > 1 and re.fullmatch(r"[A-Z]{1,3}", parts[-1]):
         given = ". ".join(parts.pop()) + "."
         return {"name": given + " " + " ".join(parts), "family": " ".join(parts), "given": given}
     i = len(parts) - 1
@@ -380,7 +387,7 @@ def parse_article_html(doc):
         authors = [{"name": v, "orcid": None} for k, v in metas if k in ("dc.creator", "dc.contributor")]
     cs = []
     for a in authors:
-        sp = split_name(a["name"])
+        sp = split_name(a["name"], initials_last=False)
         cs.append({"name": sp["name"], "family": sp["family"], "given": sp["given"], "orcid": a["orcid"], "roles": [], "degree": {}})
     doi = norm_doi(meta("citation_doi", "prism.doi", "dc.identifier", "bepress_citation_doi"))
     title = meta("citation_title", "dc.title") or ld.get("headline") or meta("og:title")
