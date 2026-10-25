@@ -1283,7 +1283,17 @@ def svg_index(who, ag):
     order = sorted(ROLES, key=lambda s: -(first[s]["index"] if first[s]["index"] is not None else -1))
     two = len(series) == 2
     W, L, R, top, row = 760, 190, 130, 96 if two else 84, 36 if two else 28
-    H = top + row * len(order) + 30
+    # a chart shared on its own should say what the field series rests on, as the text profile does
+    notes, fi = [], ag.get("field")
+    if two:
+        cs = fi["cohorts"]
+        notes += [f'Field cohort {c["subfield"]["name"]}: {c["with_roles"]} papers with roles (random sample'
+                  f'{", PMC only" if c.get("pmc_only") else ""}); {c["compared"]} of this author\'s papers compared.' for c in cs]
+        if any(c["with_roles"] < 100 for c in cs): notes.append("Small cohort (under 100 papers with roles): the field index is noisy.")
+        miss = sum(n for _, n in fi["missing"])
+        if miss: notes.append(f"Not compared with the field: {miss} paper{'s' if miss != 1 else ''} in subfields without a cohort.")
+    Hc = top + row * len(order) + 30
+    H = Hc + (16 * len(notes) + 8 if notes else 0)
     lo_b, hi_b = -3, 3                                  # log2 bounds: 1/8 .. 8
     X = lambda v: L + (min(max(math.log2(max(v, 1e-9)), lo_b), hi_b) - lo_b) / (hi_b - lo_b) * (W - L - R)
     base = " and ".join(lab.lower() for lab, _, _ in series)
@@ -1305,8 +1315,8 @@ def svg_index(who, ag):
     for v, lab in ((0.125, "⅛×"), (0.25, "¼×"), (0.5, "½×"), (1, "1×"), (2, "2×"), (4, "4×"), (8, "8×")):
         x = X(v)
         o.append(f'<line class="{"ref" if v == 1 else "grid"}" x1="{x:.1f}" x2="{x:.1f}" y1="{top-10}" '
-                 f'y2="{H-24}"{DASH if v == 1 else ""}/>'
-                 f'<text class="t2" x="{x:.1f}" y="{H-8}" font-size="10.5" text-anchor="middle">{lab}</text>')
+                 f'y2="{Hc-24}"{DASH if v == 1 else ""}/>'
+                 f'<text class="t2" x="{x:.1f}" y="{Hc-8}" font-size="10.5" text-anchor="middle">{lab}</text>')
     o.append(f'<text class="t2" x="{X(1)+4:.1f}" y="{top-14}" font-size="10.5">typical (1×)</text>')
     for j, s in enumerate(order):
         yc = top + j * row + (12 if two else 8)
@@ -1326,6 +1336,8 @@ def svg_index(who, ag):
                      f'r="{4.5 if two else 5}"/></g>'
                      f'<text class="t1" x="{W-R+12}" y="{y+4}" font-size="{11 if two else 12}">{st["index"]:.2f} '
                      f'<tspan class="t2">({st["lo"]:.2f}–{st["hi"]:.2f})</tspan></text>')
+    for i, t in enumerate(notes):
+        o.append(f'<text class="t2" x="16" y="{Hc + 14 + 16 * i}" font-size="11.5">{esc(t)}</text>')
     o.append("</svg>")
     return "\n".join(o)
 

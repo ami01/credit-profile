@@ -405,6 +405,9 @@ class Field(unittest.TestCase):
         s = open(svg_p, encoding="utf-8").read()
         import xml.etree.ElementTree as ET; ET.fromstring(s)
         self.assertIn("Field cohort", s); self.assertIn("Co-authors", s)
+        # shared on its own, the chart says what the field series rests on
+        self.assertIn("5 of this author's papers compared", s); self.assertIn("Small cohort", s)
+        self.assertIn("Not compared with the field: 1 paper in subfields without a cohort", s)
         row = [l for l in open(csv_p) if l.startswith("Investigation")][0].strip().split(",")
         self.assertEqual(row[-3], "1.0")                            # field_index column
 
