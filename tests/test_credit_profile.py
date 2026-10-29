@@ -530,6 +530,24 @@ class Local(unittest.TestCase):
         self.assertEqual([(r["title"], r["roles"]) for r in rows], [("Paper A", ["conceptualization", "writing-review-editing"])])
         self.assertIn("Nothing was sent anywhere", err)
 
+    def test_duplicates_with_and_without_doi(self):
+        # seen in a Zotero export: a copy without the DOI, before or after the one with it; as the report page
+        # (CP.mergeWorks) they are one paper, but two DOIs with the same title and year stay two papers
+        bib = os.path.join(self.tmp, "lib.bib")
+        with open(bib, "w") as f:
+            f.write("@incollection{a1, title = {Paper {A}}, author = {Doe, Jane and Li, Bo}, year = {2024}}\n"
+                    "@incollection{a2, title = {Paper A}, author = {Doe, Jane and Li, Bo}, year = {2024}, doi = {10.1000/a},\n"
+                    "  file = {Full Text PDF:files/a.txt:text/plain}}\n"
+                    "@article{b1, title = {Paper B}, author = {Doe, Jane}, year = {2020}, doi = {10.1000/b}}\n"
+                    "@article{b2, title = {Paper {B}}, author = {Doe, Jane}, year = {2020}}\n"
+                    "@article{c1, title = {Reply}, author = {Doe, Jane}, year = {2021}, doi = {10.1000/c1}}\n"
+                    "@article{c2, title = {Reply}, author = {Doe, Jane}, year = {2021}, doi = {10.1000/c2}}\n")
+        (who, rows), err = self.run_local(bib)
+        self.assertEqual([(r["title"], r["doi"]) for r in rows],
+                         [("Paper A", "10.1000/a"), ("Paper B", "10.1000/b"), ("Reply", "10.1000/c1"), ("Reply", "10.1000/c2")])
+        self.assertEqual(rows[0]["roles"], ["conceptualization", "writing-review-editing"])   # the later copy's file is read
+        self.assertIn("2 duplicates", err)
+
 class SplitAuthors(unittest.TestCase):
     """OpenAlex sometimes splits one person into several records with the same ORCID (seen: 258 and
     12 works, the second holding the newest papers). --orcid takes them all."""

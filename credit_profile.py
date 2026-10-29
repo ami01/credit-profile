@@ -1150,16 +1150,33 @@ def read_refs(path):
                          "files": _file_paths(f.get("file"))})
     return recs
 
+def merge_refs(recs):
+    """Reference managers keep duplicates, often one copy with a DOI and one without. As CP.mergeWorks: the
+    same DOI, or the same title and year, is one paper, unless both have DOIs and they differ (series parts
+    "I", "II"; replies). The first copy is kept; the others fill its gaps and add their files."""
+    out, alias = [], {}
+    for rec in recs:
+        keys = [k for k in (rec["doi"] and "doi:" + rec["doi"],
+                            rec["title"] and f"t:{fold(rec['title'])[:90]}|{rec['year'] or ''}") if k]
+        hit = next((alias[k] for k in keys if k in alias), None)
+        if hit and rec["doi"] and hit["doi"] and rec["doi"] != hit["doi"]: hit = None
+        if not hit:
+            hit = dict(rec, files=list(rec["files"])); out.append(hit)
+        else:
+            for f in ("doi", "title", "year", "venue", "type"):
+                if not hit[f] and rec[f]: hit[f] = rec[f]
+            if not hit["authors"]: hit["authors"] = rec["authors"]
+            hit["files"] += [p for p in rec["files"] if p not in hit["files"]]
+        for k in keys + [k for k in (hit["doi"] and "doi:" + hit["doi"],) if k]: alias.setdefault(k, hit)
+    return out
+
 def cmd_local(args):
     recs = read_refs(args.refs)
     names = [n.strip() for n in args.author.split(";") if n.strip()]
     tgt = {"orcid": bare_orcid(args.orcid) if args.orcid else None, "names": names}
-    base, rows, seen, other = os.path.dirname(os.path.abspath(args.refs)), [], set(), 0
-    for rec in recs:
-        key = rec["doi"] or (fold(rec["title"] or ""), rec["year"])
-        if key in seen: continue          # reference managers keep duplicates
-        seen.add(key)
-        cs = [dict(split_name(a), orcid=None, roles=[], degree={}, corresponding=None) for a in rec["authors"]]
+    base, rows, other = os.path.dirname(os.path.abspath(args.refs)), [], 0
+    for rec in merge_refs(recs):
+        cs =[dict(split_name(a), orcid=None, roles=[], degree={}, corresponding=None) for a in rec["authors"]]
         i, how = match(tgt, cs, None, len(cs))
         if i is None: other += 1; continue
         n = len(cs)
