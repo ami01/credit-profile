@@ -567,9 +567,18 @@ def _name_first(contribs, t, found, unresolved):
 
 def _names_then_roles(contribs, t, found, unresolved):
     """eLife: "Name, Name, Role, Role; Name, Role"; ACS: "Name role, role; Name role" (no comma after the name)"""
-    for clause in re.split(r";|\.\s+(?=[A-Z])", t):   # "H.G.A Data curation, Investigation. S.M.R. Data curation"
+    # not at the dot of initials: "H.G.A Data curation, Investigation. S.M.R. Data curation"
+    for clause in re.split(r";|(?<!\b[A-Z])(?<!\b[A-Z][a-z])\.\s+(?=[A-Z])", t):
         items = [x.strip(" .") for x in clause.split(",") if x.strip(" .")]
         slugs = [role_slug(re.sub(r"[—–-]", " ", x)) for x in items]
+        # MDPI without a colon: "M.M. Conceptualization, methodology, data analysis" / "D.A., M.A.H. and A.M.E.
+        # Supervision": the names end in the item where the first role starts; non-CRediT phrases after it are skipped
+        h = next((j for j, x in enumerate(items) if not slugs[j] and _names_then_role(contribs, x)), None)
+        if h is not None and all(who_is(contribs, x) is not None for x in items[:h]):
+            lead = _names_then_role(contribs, items[h])
+            for i in [who_is(contribs, x) for x in items[:h]] + lead[0]:
+                found[i] += [x for x in [lead[1]] + [y for y in slugs[h + 1:] if y] if x not in found[i]]
+            continue
         k = next((j for j in range(len(items)) if all(slugs[j:])), None)
         if k is None and len(items) == 1 and not slugs[0]: k = 1   # "Jay Falletta formal analysis": one role
         if not k: continue                 # needs a name before the roles
@@ -585,6 +594,18 @@ def _names_then_roles(contribs, t, found, unresolved):
                 if slugs[k:]: unresolved.append(tok)   # a clause with no role names no one
             else: found[i] += [x for x in extra + slugs[k:] if x not in found[i]]
 
+def _names_then_role(contribs, tok):
+    """"M.A.H. and A.M.E. Supervision" -> ([indices], slug): initials, then the first role; else None"""
+    w = tok.split()
+    for j in range(1, len(w)):
+        slug = role_slug(re.sub(r"[—–-]", " ", " ".join(w[j:])))
+        if not slug: continue
+        names = _people(" ".join(w[:j]))
+        if not all(re.fullmatch(r"(?:[A-Z][a-z]?\.[\s-]*){1,5}", x) for x in names): return None   # initials only
+        ids = [who_is(contribs, x) for x in names]
+        return (ids, slug) if ids and None not in ids else None
+    return None
+
 def parse_statement(contribs, statement):
     """Assign roles from a statement onto contribs (in place, only to those without roles).
     Each shape is tried; the one that gives roles to the most authors is kept. -> (assigned, unresolved tokens)"""
@@ -593,6 +614,7 @@ def parse_statement(contribs, statement):
     t = re.sub(r"©[\s\S]*$", "", t)                                       # a page's footer run into the text
     t = re.sub(r"All authors (?:have )?read[^.]*(?:\.|$)", " ", t, flags=re.I)  # only that sentence: roles may follow
     t = re.sub(r"\s*\((?:lead|equal|supporting)\)", "", t, flags=re.I)
+    t = re.sub(r"\breview,\s*(and|&)\s*editing\b", r"review \1 editing", t, flags=re.I)   # "Supervision, review, and editing"
     t = ROLE_COLON.sub("; ", " ".join(t.split()))
     # also as "X: conceptualization, methodology" for "X contributed toward conceptualization, methodology"
     # (only CRediT role names count, so "contributed to the study design" still gives nothing)

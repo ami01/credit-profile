@@ -140,9 +140,18 @@
 
   /** eLife: "Name, Name, Role, Role; Name, Role"; ACS: "Name role, role; Name role" (no comma after the name) */
   function namesThenRoles(authors, t, found, unresolved) {
-    for (const clause of t.split(/;|\.\s+(?=[A-Z])/)) {   // "H.G.A Data curation, Investigation. S.M.R. Data curation"
+    // not at the dot of initials: "H.G.A Data curation, Investigation. S.M.R. Data curation"
+    for (const clause of t.split(/;|(?<!\b[A-Z][a-z]?)\.\s+(?=[A-Z])/)) {
       const items = clause.split(",").map((x) => x.replace(/^[\s.]+|[\s.]+$/g, "")).filter(Boolean);
       const slugs = items.map(slugOf);
+      // MDPI without a colon: "M.M. Conceptualization, methodology, data analysis" / "D.A., M.A.H. and A.M.E.
+      // Supervision": the names end in the item where the first role starts; non-CRediT phrases after it are skipped
+      const h = items.findIndex((x, j) => !slugs[j] && namesThenRole(authors, x));
+      if (h >= 0 && items.slice(0, h).every((x) => whoIs(authors, x) != null)) {
+        const lead = namesThenRole(authors, items[h]), ids = items.slice(0, h).map((x) => whoIs(authors, x)).concat(lead.ids);
+        ids.forEach((i) => add(found[i], [lead.slug].concat(slugs.slice(h + 1).filter(Boolean))));
+        continue;
+      }
       let k = items.findIndex((_, j) => slugs.slice(j).every(Boolean));
       if (k === -1 && items.length === 1 && !slugs[0]) k = 1;   // "Jay Falletta formal analysis": one role
       if (k < 1) continue;                 // needs a name before the roles
@@ -161,6 +170,20 @@
     }
   }
 
+  /** "M.A.H. and A.M.E. Supervision" -> {ids, slug}: initials, then the first role; else null */
+  function namesThenRole(authors, tok) {
+    const w = tok.split(/\s+/);
+    for (let j = 1; j < w.length; j++) {
+      const slug = slugOf(w.slice(j).join(" "));
+      if (!slug) continue;
+      const names = people(w.slice(0, j).join(" "));
+      if (!names.every((x) => /^(?:[A-Z][a-z]?\.[\s-]*){1,5}$/.test(x))) return null;   // initials only: "Jay Falletta formal analysis" is handled below
+      const ids = names.map((x) => whoIs(authors, x));
+      return ids.length && ids.every((i) => i != null) ? { ids, slug } : null;
+    }
+    return null;
+  }
+
   /** Assign roles from a statement onto authors (in place). Each shape is tried; the one that gives roles to the
       most authors is kept (on a tie the earlier, with its unresolved names). -> {assigned, unresolved:[tokens]} */
   CP.parseStatement = function (authors, statement) {
@@ -169,6 +192,7 @@
       .replace(/©[\s\S]*$/, "")                                         // a page's footer run into the text
       .replace(/All authors (?:have )?read[^.]*(?:\.|$)/gi, " ")        // only that sentence: roles may follow
       .replace(/\s*\((?:lead|equal|supporting)\)/gi, "")
+      .replace(/\breview,\s*(and|&)\s*editing\b/gi, "review $1 editing")   // "Supervision, review, and editing"
       .replace(/\s+/g, " ").trim().replace(ROLE_COLON, "; ");
     // also as "X: conceptualization, methodology" for "X contributed toward conceptualization, methodology"
     // (only CRediT role names count, so "contributed to the study design" still gives nothing)

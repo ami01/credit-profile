@@ -114,6 +114,12 @@
       "authors": ["Septianto Aldiansyah", "Farida Wardani"],
       "statement": "This paper was composed by collaboration among all authors. S.A. and F.W. designed this study, F.W. helped improve its progression and clarity, S.A. and F.W. wrote this paper, and F.W. helped in revising the paper.",
       "roles": [[], []], "assigned": 0, "unresolved": []
+    },
+    {
+      "name": "MDPI with no colon after the initials, a non-CRediT phrase, 'review, and editing' (Geomatics 2026, 10.3390/geomatics6040078)",
+      "authors": ["Mostafa Mashal", "Doaa Amin", "Mona A. Hagras", "Ashraf M. Elmoustafa"],
+      "statement": "M.M. Conceptualization, methodology, data analysis, writing—original draft. D.A., M.A.H. and A.M.E. Supervision, review, and editing. All authors have read and agreed to the published version of the manuscript.",
+      "roles": [["conceptualization", "methodology", "writing-original-draft"], ["supervision", "writing-review-editing"], ["supervision", "writing-review-editing"], ["supervision", "writing-review-editing"]], "assigned": 4, "unresolved": []
     }
   ]
 }
