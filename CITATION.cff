@@ -7,11 +7,13 @@ authors:
     given-names: Aman
     affiliation: "University of Nova Gorica"
 license: MIT
+version: 0.1.2
+date-released: 2026-12-29
 repository-code: "https://github.com/ami01/credit-profile"
 identifiers:
   - type: doi
-    value: 10.5281/zenodo.23762504
-    description: "Archived release 0.1.1"
+    value: 10.5281/zenodo.25757871
+    description: "Archived release 0.1.2"
 preferred-citation:
   type: article
   title: "credit-profile: CRediT contributor-role profiles of researchers from open metadata and from full texts"

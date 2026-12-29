@@ -1,7 +1,7 @@
 # credit-profile
 
 [![arXiv](https://img.shields.io/badge/arXiv-2612.43606-b31b1b.svg)](https://arxiv.org/abs/2612.43606)
-[![DOI](https://img.shields.io/badge/Zenodo-10.5281%2Fzenodo.23762504-1682d4.svg)](https://doi.org/10.5281/zenodo.23762504)
+[![DOI](https://img.shields.io/badge/Zenodo-10.5281%2Fzenodo.25757871-1682d4.svg)](https://doi.org/10.5281/zenodo.25757871)
 [![tests](https://github.com/ami01/credit-profile/actions/workflows/tests.yml/badge.svg)](https://github.com/ami01/credit-profile/actions/workflows/tests.yml)
 
 CRediT contributor-role profiles for researchers: what roles an author actually
@@ -327,7 +327,8 @@ Please cite the preprint; GitHub's "Cite this repository" button gives the same 
 }
 ```
 
-To name the exact software you used, add the archived release: [doi:10.5281/zenodo.23762504](https://doi.org/10.5281/zenodo.23762504) (version 0.1.1).
+To name the exact software you used, add the archived release: [doi:10.5281/zenodo.25757871](https://doi.org/10.5281/zenodo.25757871) (version 0.1.2).
+The preprint cites version 0.1.1, [doi:10.5281/zenodo.23762504](https://doi.org/10.5281/zenodo.23762504).
 
 ## Contributing and support
 
