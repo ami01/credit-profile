@@ -40,7 +40,7 @@ Who did what on this paper: each author's CRediT roles, from the article page, C
 **Images:** `images/screenshot-1.png`, `images/screenshot-2.png` (1280×800); Chrome's small promo tile
 `images/promo-small.png` (440×280); store icon `../icons/icon-128.png`.
 
-**Language:** English. **Support / homepage:** leave empty while the repository is private.
+**Language:** English. **Support / homepage:** https://github.com/ami01/credit-profile (issues for support).
 **Developer / publisher name:** credit-profile.
 
 ## Chrome Web Store: privacy tab

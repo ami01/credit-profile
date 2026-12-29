@@ -1,4 +1,4 @@
-// End-to-end check of the Firefox build in a real, headless Firefox (online: live eLife, Crossref, Europe PMC).
+// End-to-end check of the Firefox build in a real, headless Firefox (online: live PLOS, Crossref, Europe PMC).
 //   python3 extension/build.py && node extension/test/firefox-e2e.js /path/to/firefox
 // Not part of the offline tests. Driven over WebDriver BiDi (Firefox 138+; Node 22+ for WebSocket).
 // Test-only changes go to a temporary copy of extension/dist/firefox: host access to the article site stands in
@@ -9,16 +9,16 @@ const FIREFOX = process.argv[2];
 if (!FIREFOX) { console.error("usage: node extension/test/firefox-e2e.js /path/to/firefox"); process.exit(2); }
 const UUID = "6f0e6d2e-1c1a-4c55-9f3e-0c7d2a4b9e11", ID = "credit-profile@ami01.github.io", PORT = 9461;
 // [name, address of the tab, source the popup must report, papers Collect adds]
-const CASES = [["page", "https://elifesciences.org/articles/106976", "page", 1],                      // roles listed per author
-               // DOI in the address only; a version DOI of the paper collected above, so nothing new to collect
-               ["crossref", "https://api.crossref.org/works/10.7554/elife.106976.3", "crossref", 0],
+const CASES = [["page", "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0321637", "page", 1],   // roles listed per author (eLife refuses automated browsers)
+               // DOI in the address only
+               ["crossref", "https://api.crossref.org/works/10.7554/elife.106976.3", "crossref", 1],
                ["europepmc", "https://api.crossref.org/works/10.1371/journal.pone.0267212", "europepmc", 1]];   // no Crossref roles
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "cp-ff-")), EXT = path.join(tmp, "ext"), PROFILE = path.join(tmp, "profile");
 fs.cpSync(path.join(__dirname, "..", "dist", "firefox"), EXT, { recursive: true });
 const man = JSON.parse(fs.readFileSync(path.join(EXT, "manifest.json")));
-man.host_permissions.push("https://elifesciences.org/*"); man.background = { scripts: ["test-open.js"] };
+man.host_permissions.push("https://journals.plos.org/*"); man.background = { scripts: ["test-open.js"] };
 fs.writeFileSync(path.join(EXT, "manifest.json"), JSON.stringify(man));
 fs.writeFileSync(path.join(EXT, "test-open.js"), `browser.runtime.onMessage.addListener(async (m) => {
   const page = await browser.tabs.create({ url: m.url });
@@ -37,7 +37,7 @@ fs.writeFileSync(path.join(PROFILE, "user.js"), [
 ].join("\n"));
 // system access: reading the popup page (a privileged context) from the test
 const proc = spawn(FIREFOX, ["--headless", `--remote-debugging-port=${PORT}`, "-remote-allow-system-access", "--profile", PROFILE, "--no-remote", "about:blank"],
-  { stdio: ["ignore", "ignore", "pipe"] });
+  { stdio: ["ignore", "ignore", "pipe"], env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1" } });
 let log = ""; proc.stderr.on("data", (d) => (log += d));
 const done = (code) => { proc.kill(); setTimeout(() => { fs.rmSync(tmp, { recursive: true, force: true }); process.exit(code); }, 500); };
 
@@ -62,7 +62,7 @@ const done = (code) => { proc.kill(); setTimeout(() => { fs.rmSync(tmp, { recurs
   for (const [name, url, want, adds] of CASES) {
     await evalIn(start, `browser.runtime.sendMessage(${JSON.stringify({ url, name })}).catch(() => 0), 1`);
     const pop = await find(new RegExp("popup\\.html.*t=" + name));
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 200; i++) {   // Europe PMC full text can take up to a minute
       await sleep(500);
       const txt = (await evalIn(pop, "document.body.innerText")) || "";
       if (!txt.includes("Reading this page") && /Where we looked|went wrong/.test(txt)) break;

@@ -129,7 +129,7 @@
       h("div", { class: "who" },
         h("div", null, h("div", { class: "small muted" }, "Profile of"), h("div", { class: "name" }, t.name || "—"),
           h("div", { class: "small muted" }, t.orcid ? "ORCID " + t.orcid + " · " : "", `found on ${f} of ${all} loaded papers`,
-            byHow.orcid ? ` (${byHow.orcid} by ORCID)` : "", byHow.openalex ? ` (${byHow.openalex} by OpenAlex id)` : "")),
+            byHow.orcid ? ` (${byHow.orcid} by ORCID)` : "", byHow.openalex ? ` (${byHow.openalex} as matched in the file)` : "")),
         h("label", { class: "field-label" }, "Pick from the files", sel),
         h("label", { class: "field-label" }, "or type name variants (separate with ;)", nameIn),
         h("label", { class: "field-label" }, "ORCID iD", orcidIn), apply),

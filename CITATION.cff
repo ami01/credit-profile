@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use credit-profile, please cite the preprint."
+title: "credit-profile: CRediT contributor-role profiles of researchers"
+type: software
+authors:
+  - family-names: Arora
+    given-names: Aman
+    affiliation: "University of Nova Gorica"
+license: MIT
+repository-code: "https://github.com/ami01/credit-profile"
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.23762504
+    description: "Archived release 0.1.1"
+preferred-citation:
+  type: article
+  title: "credit-profile: CRediT contributor-role profiles of researchers from open metadata and from full texts"
+  authors:
+    - family-names: Arora
+      given-names: Aman
+      affiliation: "University of Nova Gorica"
+  year: 2026
+  month: 10
+  journal: "arXiv"
+  doi: 10.48550/arXiv.2612.43606
+  url: "https://arxiv.org/abs/2612.43606"
+  notes: "Preprint, arXiv:2612.43606 [cs.DL]"

@@ -25,7 +25,7 @@ subfield, built once with `cohort` and reused for every author in that field.
 Env: CROSSREF_MAILTO / OPENALEX_MAILTO (polite pools), OPENALEX_API_KEY (optional),
 CREDIT_CACHE (default ~/.cache/credit-profile; responses are cached per URL).
 """
-__version__ = "0.1.0"
+__version__ = "0.1.2"
 
 import argparse, csv, hashlib, html, json, math, os, re, shutil, subprocess, sys, time, unicodedata
 import urllib.error, urllib.parse, urllib.request

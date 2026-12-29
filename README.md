@@ -1,12 +1,21 @@
 # credit-profile
 
+[![arXiv](https://img.shields.io/badge/arXiv-2612.43606-b31b1b.svg)](https://arxiv.org/abs/2612.43606)
+[![DOI](https://img.shields.io/badge/Zenodo-10.5281%2Fzenodo.23762504-1682d4.svg)](https://doi.org/10.5281/zenodo.23762504)
+[![tests](https://github.com/ami01/credit-profile/actions/workflows/tests.yml/badge.svg)](https://github.com/ami01/credit-profile/actions/workflows/tests.yml)
+
 CRediT contributor-role profiles for researchers: what roles an author actually
 declared across their published papers (Conceptualization, Methodology, Data
 curation, …), compared with their co-authors and with their field.
 
 One Python module, standard library only (Python 3.9+). No API key required.
 
-**Status: early release (0.1.0).** Offline tests, plus checks against the live services
+**Preprint:** Aman Arora (2026), *credit-profile: CRediT contributor-role profiles of researchers from open
+metadata and from full texts*, [arXiv:2612.43606](https://arxiv.org/abs/2612.43606) (not yet peer reviewed). It describes
+the design, the validation (identical roles for 995 of 1,066 authors, 93.3%) and how many papers carry roles in practice.
+See [How to cite](#how-to-cite).
+
+**Status: early release (0.1.2).** Offline tests, plus checks against the live services
 (OpenAlex, Crossref, Europe PMC, NCBI, publisher pages) in October 2026; see *Checked live*.
 
 **[Tutorial: profiles from full texts](examples/README.md)** with 35 open-access example articles.
@@ -35,6 +44,9 @@ as a `.jsonl` and drop it on the report page.
 ```bash
 python3 extension/build.py     # -> extension/dist/chrome, extension/dist/firefox (+ .zip for the stores)
 ```
+
+Firefox: install it from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/credit-profile-credit-roles/).
+To run your own build:
 
 Chrome / Edge: `chrome://extensions` → Developer mode → Load unpacked → `extension/dist/chrome`.
 Firefox: `about:debugging` → This Firefox → Load Temporary Add-on → `extension/dist/firefox/manifest.json`.
@@ -122,8 +134,8 @@ access to: open-access copies, your institution's subscriptions, or a publisher'
 service. `credit-profile` downloads nothing itself and reads only the files you give it.
 
 Open sources cover few papers: for most authors a few percent carry machine-readable roles. Full texts close
-much of the gap. One researcher's 68 papers in a review library: 22 with roles from the library's PDFs and
-XML (32%), against 1 from open sources.
+much of the gap. One researcher's 66 papers in a review library: 22 with roles from the library's PDFs and
+XML (33%), against 1 from open sources.
 
 A profile built offline, names blurred:
 
@@ -160,8 +172,8 @@ credit-profile fulltext jane.jsonl papers/    # read the files you saved there; 
 
 It reads saved article pages (`.html`), JATS (`.xml`), text (`.txt`) and PDFs (through
 `pdftotext`; macOS `brew install poppler`, Debian/Ubuntu `apt install poppler-utils`). A file is
-matched to its paper by the DOI in its metadata, its file name (`10.3390_w12061549.pdf`) or the
-first of the author's DOIs in its text. Article pages often list each author's roles (eLife, PLOS,
+matched to its paper by its own DOI (in the metadata or on the first page), a DOI in its file name
+(`10.3390_w12061549.pdf`) or the work's title on the first page, never by a DOI elsewhere in the text. Article pages often list each author's roles (eLife, PLOS,
 IOP) or carry an "Author contributions" statement (MDPI, Elsevier, PLOS and eLife PDFs); both are
 read. In PDFs, running heads, feet and page numbers are removed first, since statements often cross a
 page break. Works that
@@ -296,6 +308,37 @@ rarely contains enough papers per author to rank them.
 python3 -m unittest discover tests      # CLI: offline, fixtures only
 node --test web/test/*.test.js extension/test/*.test.js   # report page core and extension: offline
 ```
+
+## How to cite
+
+Please cite the preprint; GitHub's "Cite this repository" button gives the same reference ([`CITATION.cff`](CITATION.cff)).
+
+```bibtex
+@misc{arora2026creditprofile,
+  title         = {credit-profile: {CRediT} contributor-role profiles of researchers from open metadata and from full texts},
+  author        = {Arora, Aman},
+  year          = {2026},
+  eprint        = {2612.43606},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.DL},
+  doi           = {10.48550/arXiv.2612.43606},
+  url           = {https://arxiv.org/abs/2612.43606}
+}
+```
+
+To name the exact software you used, add the archived release: [doi:10.5281/zenodo.23762504](https://doi.org/10.5281/zenodo.23762504) (version 0.1.1).
+
+## Contributing and support
+
+Bug reports, article pages that are read wrongly, and questions are welcome as
+[issues](https://github.com/ami01/credit-profile/issues). See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## Acknowledgements
+
+This work was completed during the author's SMASH postdoctoral fellowship at the University of Nova Gorica, funded by the
+European Union's Horizon Europe research and innovation programme under the Marie Skłodowska-Curie COFUND grant agreement
+No 101081355. The software and its documentation were produced with the assistance of Claude (Anthropic) under the author's
+direction; the preprint has the full statement.
 
 ## License
 
