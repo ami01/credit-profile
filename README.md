@@ -23,7 +23,8 @@ See [How to cite](#how-to-cite).
 
 ## Install
 
-The report page needs no install: open it in a browser (below). For the command line:
+The report page needs no install: [open it online](https://ami01.github.io/credit-profile/) ([demo](https://ami01.github.io/credit-profile/#demo)) or use the file
+offline (below). Your files are read in the browser and never uploaded. For the command line:
 
 ```bash
 pipx install git+https://github.com/ami01/credit-profile   # or: uv tool install git+https://github.com/ami01/credit-profile
